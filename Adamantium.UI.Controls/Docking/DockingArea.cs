@@ -2118,6 +2118,7 @@ public class DockingArea : Panel
 
             var fresh = window.Handle == IntPtr.Zero;
             window.Content = area;
+            window.SeenWith = Owner.HostWindow;
             if (fresh)
             {
                 window.Show();
@@ -2199,6 +2200,7 @@ public class DockingArea : Panel
             // The window holds an AREA, not the bare content - that is why a floating panel can be docked INTO: it has
             // its own root, tab strip and compass.
             window.Content = area;
+            window.SeenWith = Owner.HostWindow;
             window.Show();
             area.Rebuild();
 

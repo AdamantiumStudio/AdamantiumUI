@@ -16,7 +16,8 @@ using Adamantium.UI.Threading;
 namespace Adamantium.UI.Platforms.IOS;
 
 /// <summary>iPadOS through UIKit, which keeps the main thread for itself: the application runs its loop there from
-/// within UIKit's own, and lets UIKit's go on whenever it waits. One scene holds all its windows.</summary>
+/// within UIKit's own, and lets UIKit's go on whenever it waits. Its windows are in scenes: in the first, or in one of
+/// their own (<see cref="OpenScene"/>).</summary>
 internal sealed class IOSPlatform : IApplicationPlatform
 {
     // Core Foundation takes no infinity.
@@ -28,13 +29,17 @@ internal sealed class IOSPlatform : IApplicationPlatform
     private readonly WindowSystemQueue _work;
     private readonly CFRunLoopSource _wake;
     private readonly List<IOSWindowWorker> _windows = [];
+
+    // The application's first is always there, though UIKit may have none for it.
+    private readonly List<IOSScene> _scenes = [new IOSScene()];
     private IntPtr _observer;
+    private IntPtr _onRefused;
     private Action _run;
     private bool _isStarted;
-    private bool _isSceneActive;
 
     public IOSPlatform()
     {
+        ActiveScene = _scenes[0];
         _work = new WindowSystemQueue(Wake);
         _wake = new CFRunLoopSource(_work.Execute);
         KeyRepeat = new IOSKeyRepeat(Input.KeyRepeatDelay, Input.KeyRepeatInterval);
@@ -66,21 +71,15 @@ internal sealed class IOSPlatform : IApplicationPlatform
     /// <summary>The key held down on an attached keyboard, of which there is one for all windows.</summary>
     internal IOSKeyRepeat KeyRepeat { get; }
 
-    /// <summary>The scene the windows are in; null while the user has it closed.</summary>
-    internal IntPtr Scene { get; private set; }
-
-    /// <summary>Whether the user can see the scene. Out of sight nothing is drawn: iPadOS ends an application that
-    /// gives the GPU work there.</summary>
-    internal bool IsSceneInSight { get; private set; }
+    /// <summary>The scene the user works in, or did last.</summary>
+    internal IOSScene ActiveScene { get; private set; }
 
     /// <summary>Where the keyboard on the display is or is about to be, in its points; empty for none.</summary>
     internal CGRect KeyboardFrame { get; private set; }
 
-    /// <summary>The pixels per point of the display the scene is on.</summary>
-    internal double Scale { get; private set; } = 1;
-
-    /// <summary>The frames a second that display shows.</summary>
-    internal double RefreshRate { get; private set; }
+    /// <summary>Whether a window can have a scene of its own: the device and the application's Info.plist let it.
+    /// </summary>
+    internal bool CanOpenScenes => Adamantium.IOS.UIKit.UIApplication.SupportsMultipleScenes;
 
     public static void Initialize(IContainerRegistry container)
     {
@@ -95,6 +94,7 @@ internal sealed class IOSPlatform : IApplicationPlatform
     {
         _run = run;
         _observer = IOSSceneObserver.Create(this);
+        _onRefused = IOSSceneObserver.CreateRefusal(_observer);
         Adamantium.IOS.UIKit.UIApplication.Main();
     }
 
@@ -148,9 +148,11 @@ internal sealed class IOSPlatform : IApplicationPlatform
     {
         for (var index = _windows.Count - 1; index >= 0; index--)
         {
-            if (_windows[index].IsShown && _windows[index].IsAt(point))
+            // Each scene measures from its own corner, and the pointer pressed last in the active one.
+            var window = _windows[index];
+            if (window.Scene == ActiveScene && window.IsShown && window.IsAt(point))
             {
-                return _windows[index].Handle;
+                return window.Handle;
             }
         }
 
@@ -169,35 +171,71 @@ internal sealed class IOSPlatform : IApplicationPlatform
 
     internal void Unregister(IOSWindowWorker window) => _windows.Remove(window);
 
-    /// <summary>Notes that <paramref name="window"/> lies over the others from now on.</summary>
-    internal void PutInFront(IOSWindowWorker window)
+    /// <summary>Notes that <paramref name="window"/> lies over the others from now on, and under those seen with it.
+    /// They all, those behind first.</summary>
+    internal List<IOSWindowWorker> PutInFront(IOSWindowWorker window)
     {
-        if (_windows.Remove(window))
-        {
-            _windows.Add(window);
-        }
+        var group = FindGroup(window);
+        _windows.RemoveAll(group.Contains);
+        _windows.AddRange(group);
+        return group;
     }
+
+    /// <summary>Whether nothing lies over <paramref name="window"/> but those seen with it.</summary>
+    internal bool IsInFront(IOSWindowWorker window)
+    {
+        var group = FindGroup(window);
+        return _windows.FindLast(other => other.IsShownIn(window.Scene) && !group.Contains(other)) is not { } other ||
+               _windows.IndexOf(other) < _windows.IndexOf(window);
+    }
+
+    // The window, then all that belong to it or came out of it, or out of those, as they lie over each other.
+    private List<IOSWindowWorker> FindGroup(IOSWindowWorker window)
+    {
+        List<IOSWindowWorker> found = [window];
+        for (var index = 0; index < found.Count; index++)
+        {
+            var current = found[index];
+            found.AddRange(_windows.FindAll(other => other.IsSeenWith(current) && !found.Contains(other)));
+        }
+
+        return [window, .. _windows.FindAll(other => other != window && found.Contains(other))];
+    }
+
+    /// <summary>The window of that handle; null for none.</summary>
+    internal IOSWindowWorker FindWindow(IntPtr handle) => _windows.Find(window => window.Handle == handle);
 
     /// <summary>Whether floating windows lie over <paramref name="window"/>, which they stay over, and nothing else
     /// does.</summary>
     internal bool IsUnderFloatingAlone(IOSWindowWorker window) =>
-        _windows.FindLast(shown => shown.IsShown) != window &&
-        _windows.FindLast(shown => shown.IsShown && !shown.Floats) == window;
+        FindFront(window.Scene) != window &&
+        _windows.FindLast(shown => shown.IsShownIn(window.Scene) && !shown.Floats) == window;
 
-    /// <summary>The window that fills the scene, over which the others float; null while none is shown.</summary>
-    internal IOSWindowWorker FindFilling() => _windows.Find(window => window.IsShown && !window.Floats);
+    /// <summary>The window that fills <paramref name="scene"/>, over which the others float; null while none is shown.
+    /// </summary>
+    internal IOSWindowWorker FindFilling(IOSScene scene) =>
+        _windows.Find(window => window.IsShownIn(scene) && !window.Floats);
 
-    /// <summary>The scene has another size: keeps the floating windows where they can be reached.</summary>
-    internal void PlaceFloating()
+    /// <summary><paramref name="scene"/> has another size: keeps its floating windows where they can be reached.
+    /// </summary>
+    internal void PlaceFloating(IOSScene scene)
     {
-        foreach (var window in _windows)
+        foreach (var window in FindWindows(scene))
         {
             window.PlaceFloating();
         }
     }
 
-    /// <summary>Gives the keyboard to the window the user sees, if any is shown.</summary>
-    internal void ActivateFront() => _windows.FindLast(window => window.IsShown)?.Activate();
+    /// <summary>Gives the keyboard to the window the user sees in <paramref name="scene"/>, if any is shown.</summary>
+    internal void ActivateFront(IOSScene scene) => FindFront(scene)?.TakeKeyboard();
+
+    /// <summary>Whether <paramref name="window"/> has the keyboard: every scene has a window that would, and the user
+    /// works in one of the scenes.</summary>
+    internal bool IsActive(IOSWindowWorker window) => window.Scene.IsActive && UIWindow.IsKey(window.Handle);
+
+    private IOSWindowWorker FindFront(IOSScene scene) => _windows.FindLast(window => window.IsShownIn(scene));
+
+    private List<IOSWindowWorker> FindWindows(IOSScene scene) => _windows.FindAll(window => window.Scene == scene);
 
     /// <summary>Runs <paramref name="action"/> on the main thread, the only one UIKit may be called from: at once when
     /// called there, else queued.</summary>
@@ -220,55 +258,193 @@ internal sealed class IOSPlatform : IApplicationPlatform
         }
     }
 
-    /// <summary>The user opened the application, or opened it again: its windows go into <paramref name="scene"/>, and
-    /// the first starts it.</summary>
-    internal void TakeScene(IntPtr scene)
+    /// <summary>Opens a scene for <paramref name="window"/>, which is seen once iPadOS gives it: beside the others, or
+    /// in their place on a full screen.</summary>
+    internal void OpenScene(IOSWindowWorker window)
     {
-        if (Scene != IntPtr.Zero || !UIScene.TakesWindows(scene))
+        if (window.Scene.Window == window)
+        {
+            CloseScene(window.Scene);
+        }
+
+        var scene = new IOSScene(window);
+        _scenes.Add(scene);
+        Move(window, scene);
+        scene.Open(_onRefused);
+    }
+
+    /// <summary>Has <paramref name="window"/> seen in <paramref name="scene"/>, with all that are seen with it.
+    /// </summary>
+    internal void Move(IOSWindowWorker window, IOSScene scene)
+    {
+        foreach (var other in FindGroup(window).FindAll(other => other.Scene != scene))
+        {
+            other.GoInto(scene);
+        }
+    }
+
+    /// <summary>Closes the scene of one window. Any other left in it goes to where the user works.</summary>
+    internal void CloseScene(IOSScene scene)
+    {
+        _scenes.Remove(scene);
+        GoOnWithout(scene);
+
+        var left = FindWindows(scene);
+        foreach (var window in left)
+        {
+            window.GoInto(ActiveScene);
+        }
+
+        ShowActiveInstead(scene);
+        scene.Close();
+        Raise(left);
+    }
+
+    // Over what their scene shows, as they lay over each other.
+    private static void Raise(List<IOSWindowWorker> windows)
+    {
+        foreach (var window in windows.FindAll(window => window.IsShown))
+        {
+            window.ComeInFront();
+        }
+    }
+
+    /// <summary>Closes the first scene once nothing is shown in it and the user has others: its windows wait to be
+    /// shown again.</summary>
+    internal void CloseFirstIfEmpty()
+    {
+        var first = _scenes[0];
+        var windows = FindWindows(first);
+        if (first.Handle == IntPtr.Zero || FindOther(first) == null ||
+            windows.Exists(window => window.IsShown || window.IsAboutToShow))
         {
             return;
         }
 
-        Scene = NSObject.Retain(scene);
-        IOSSceneObserver.Follow(_observer, scene);
-        ReadDisplay();
-        TakeAppearance();
-        foreach (var window in _windows)
+        GoOnWithout(first);
+        foreach (var window in windows)
+        {
+            window.LeaveScene();
+        }
+
+        ShowActiveInstead(first);
+        first.Close();
+    }
+
+    /// <summary>Brings <paramref name="scene"/> in front of the user.</summary>
+    internal void Activate(IOSScene scene) => scene.Activate(_onRefused);
+
+    /// <summary>iPadOS gives no scene: the windows that wait for one share that of the others.</summary>
+    internal void GiveUpScenes()
+    {
+        foreach (var scene in _scenes.FindAll(scene => scene.IsAwaited))
+        {
+            var waiting = _windows.FindAll(window => window.IsShownIn(scene));
+            scene.GiveUp();
+            if (scene == _scenes[0])
+            {
+                waiting.ForEach(window => window.GoInto(ActiveScene));
+                Raise(waiting);
+            }
+            else
+            {
+                CloseScene(scene);
+            }
+
+            waiting.ForEach(window => window.ShareScene());
+        }
+    }
+
+    private void GoOnWithout(IOSScene scene)
+    {
+        if (ActiveScene == scene)
+        {
+            ActiveScene = FindOther(scene) ?? _scenes[0];
+        }
+    }
+
+    // For one about to be closed, not after: a full screen would show the home screen for seconds. With nothing to show
+    // the home screen is right.
+    private void ShowActiveInstead(IOSScene scene)
+    {
+        if (scene.IsActive && FindFront(ActiveScene) != null)
+        {
+            Activate(ActiveScene);
+        }
+    }
+
+    private IOSScene FindOther(IOSScene scene) =>
+        _scenes.Find(other => other != scene && other.Handle != IntPtr.Zero);
+
+    /// <summary>The user opened the application, or opened it again, or a window of it: its windows go into the scene
+    /// of <paramref name="handle"/>, and the first starts it.</summary>
+    internal void TakeScene(IntPtr handle)
+    {
+        if (!UIScene.TakesWindows(handle))
+        {
+            return;
+        }
+
+        if (FindSceneFor(handle) is not { } scene)
+        {
+            // Asked for by the user, not the application: closed as it comes into sight.
+            return;
+        }
+
+        scene.Take(handle);
+        IOSSceneObserver.Follow(_observer, handle);
+        TakeAppearance(handle);
+        foreach (var window in FindWindows(scene))
         {
             window.JoinScene();
         }
 
-        ActivateFront();
+        ActivateFront(scene);
+        CloseFirstIfEmpty();
         if (!_isStarted)
         {
             _isStarted = true;
+            Adamantium.IOS.UIKit.UIApplication.SetDelegate(_observer);
             // Not from within the notification: UIKit has yet to finish launching.
             IOSSceneObserver.StartLater(_observer);
         }
     }
 
-    internal void LeaveScene(IntPtr scene)
+    /// <summary>UIKit let go of a scene: closed by the user, or out of sight for long and to come again.</summary>
+    internal void LeaveScene(IntPtr handle)
     {
-        if (Scene != scene)
+        if (FindScene(handle) is not { } scene)
         {
             return;
         }
 
-        foreach (var window in _windows)
+        foreach (var window in FindWindows(scene))
         {
             window.LeaveScene();
         }
 
-        UIScene.SetDelegate(Scene, IntPtr.Zero);
-        NSObject.Release(Scene);
-        Scene = IntPtr.Zero;
-        KeyboardFrame = default;
+        scene.Leave();
+        if (scene == ActiveScene)
+        {
+            KeyboardFrame = default;
+        }
     }
 
-    internal void SetSceneActive(bool isActive)
+    /// <summary>The user closed the scene of <paramref name="identifier"/>, and with it the window it was opened for.
+    /// The windows of the first wait for the user to open the application again.</summary>
+    internal void DiscardScene(string identifier)
     {
-        _isSceneActive = isActive;
-        if (!isActive)
+        if (_scenes.Find(scene => scene.Identifier == identifier) is { } discarded)
+        {
+            discarded.ForgetSession();
+            discarded.Window?.CloseByUser();
+        }
+    }
+
+    internal void SetSceneInFront(IntPtr handle, bool isInFront)
+    {
+        FindScene(handle)?.SetInFront(isInFront);
+        if (!isInFront)
         {
             // Keys that come up from now on are told to another application.
             ReleaseKeys();
@@ -295,45 +471,59 @@ internal sealed class IOSPlatform : IApplicationPlatform
         }
     }
 
-    internal void SetSceneInSight(bool isInSight)
+    internal void SetSceneInSight(IntPtr handle, bool isInSight)
     {
-        IsSceneInSight = isInSight;
-        foreach (var window in _windows)
+        if (FindScene(handle) is not { } scene)
         {
-            window.FollowSight();
-        }
-    }
+            if (isInSight && UIScene.TakesWindows(handle))
+            {
+                // Or closed out of sight, which iPadOS puts off, and opened again by the user meanwhile.
+                CloseEmpty(handle);
+            }
 
-    /// <summary>The scene may be on another display, or that one shows more pixels a point now: its windows are drawn
-    /// at its pixels, as often as it shows them.</summary>
-    internal void TakeDisplay()
-    {
-        var (scale, refreshRate) = (Scale, RefreshRate);
-        ReadDisplay();
-        if (scale == Scale && refreshRate == RefreshRate)
-        {
-            // Told of every step of a resize too.
             return;
         }
 
-        foreach (var window in _windows)
+        scene.SetInSight(isInSight);
+        foreach (var window in FindWindows(scene))
         {
-            window.TakeDisplay();
+            window.FollowSight();
+        }
+
+        if (isInSight)
+        {
+            TakeAppearance(handle);
         }
     }
 
-    private void ReadDisplay()
+    /// <summary>A scene may be on another display, or that one shows more pixels a point now: its windows are drawn at
+    /// its pixels, as often as it shows them.</summary>
+    internal void TakeDisplay(IntPtr handle)
     {
-        var screen = UIScene.ScreenOf(Scene);
-        Scale = UIScreen.NativeScaleOf(screen);
-        RefreshRate = UIScreen.MaximumFramesPerSecondOf(screen);
+        // Told of every step of a resize too.
+        if (FindScene(handle) is { } scene && scene.ReadDisplay())
+        {
+            foreach (var window in FindWindows(scene))
+            {
+                window.TakeDisplay();
+            }
+        }
     }
 
-    internal void TakeAppearance() => SystemAppearance.PrefersDark = UITraitCollection.IsDark(Scene);
+    /// <summary>Whether the system is dark, by a scene in sight: iPadOS turns one out of sight dark and light in turn,
+    /// for its pictures of both.</summary>
+    internal void TakeAppearance(IntPtr handle)
+    {
+        if (FindScene(handle) is { IsInSight: true } || !_scenes.Exists(scene => scene.IsInSight))
+        {
+            SystemAppearance.PrefersDark = UITraitCollection.IsDark(handle);
+        }
+    }
 
     /// <summary>Tells the windows which of them has the keyboard now; the one that had it first.</summary>
     internal void TellActiveWindow()
     {
+        ActiveScene = _scenes.Find(scene => scene.IsActive) ?? ActiveScene;
         foreach (var window in _windows)
         {
             if (!IsActive(window))
@@ -357,7 +547,31 @@ internal sealed class IOSPlatform : IApplicationPlatform
         Environment.Exit(Environment.ExitCode);
     }
 
-    private bool IsActive(IOSWindowWorker window) => _isSceneActive && UIWindow.IsKey(window.Handle);
+    // A scene the application has no window for. Not from within what UIKit tells of it.
+    private void CloseEmpty(IntPtr handle)
+    {
+        var empty = new IOSScene();
+        empty.Take(handle);
+        InvokeAsync(() =>
+        {
+            // First, as in ShowActiveInstead.
+            Activate(ActiveScene);
+            empty.Close();
+        });
+    }
+
+    private IOSScene FindScene(IntPtr handle) => _scenes.Find(scene => scene.Handle == handle);
+
+    // The one that was of the same session, else one asked for, else the first if it has something to show, or there is
+    // nothing else to.
+    private IOSScene FindSceneFor(IntPtr handle)
+    {
+        var identifier = UISceneSession.IdentifierOf(UIScene.SessionOf(handle));
+        var first = _scenes[0];
+        return _scenes.Find(scene => scene.Identifier == identifier) ??
+               _scenes.Find(scene => scene.IsAwaited) ??
+               (first.Handle == IntPtr.Zero && (FindFront(first) != null || FindOther(first) == null) ? first : null);
+    }
 
     private static CFRunLoopResult Answer(double seconds)
     {

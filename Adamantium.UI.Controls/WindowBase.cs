@@ -72,6 +72,7 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
     private int _lastAsked;
     private ScreenInfo _centeredOn;
     private IWindow _owner;
+    private readonly WeakReference<IWindow> _seenWith = new(null);
     private readonly object _ownedLock = new();
     private readonly List<IWindow> _owned = [];
     private bool _ownsNoMore;
@@ -706,6 +707,15 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
     /// <summary>Whether, where a window fills all there is - a page in a browser, an iPad - this one lies over the
     /// others as large as it is.</summary>
     internal bool FloatsOverOthers { get; init; }
+
+    /// <summary>The window that one which floats came out of, and is seen with where windows are apart from each other,
+    /// as on an iPad; of one that came out of a floating one, the first. Unlike an <see cref="Owner"/> it does not
+    /// close this one, which may outlive it and so does not hold it.</summary>
+    internal IWindow SeenWith
+    {
+        get => _seenWith.TryGetTarget(out var window) ? window : null;
+        set => _seenWith.SetTarget(value is WindowBase { SeenWith: { } first } ? first : value);
+    }
 
     /// <summary>Shows the caption, unless the window's author said otherwise.</summary>
     internal void ShowCaption()

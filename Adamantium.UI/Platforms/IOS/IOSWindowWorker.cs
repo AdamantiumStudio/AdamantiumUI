@@ -12,8 +12,9 @@ using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Platforms.IOS;
 
-/// <summary>A window on an iPad: a UIWindow over the whole scene, or a smaller one that floats over it. UIKit is called
-/// on the main thread, the application's own; what it tells reaches the window as the next frame begins.</summary>
+/// <summary>A window on an iPad: a UIWindow over the whole of a scene, or a smaller one that floats over it. UIKit is
+/// called on the main thread, the application's own; what it tells reaches the window as the next frame begins.
+/// </summary>
 internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) : IWindowWorkerService
 {
     // How the window follows a caret that goes under the keyboard, or from under it; the curve is UIViewAnimationCurve's.
@@ -54,6 +55,9 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     /// <summary>The UIWindow; null once closed.</summary>
     internal IntPtr Handle { get; private set; }
 
+    /// <summary>The scene the window is in, or waits for.</summary>
+    internal IOSScene Scene { get; private set; }
+
     internal bool IsShown { get; private set; }
 
     /// <summary>Whether the window lies over the others as large as it is, and not over the whole scene.</summary>
@@ -81,12 +85,9 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         Trackpad = new IOSTrackpad(window, context, platform.Input);
         Presses = new IOSPresses(window, context, platform.Input, platform.KeyRepeat, TextInput);
         window.Closed += OnWindowClosed;
-
-        // Not the one the application began with: only its own caption can close it.
-        if (window is WindowBase { ActivateOnShow: true } another &&
-            context.UIApplication.MainWindow is { } main && !ReferenceEquals(main, window))
+        if (IsAnother && !IsForScene)
         {
-            another.ShowCaption();
+            ShowCaption();
         }
 
         platform.RunOnMainThread(Open);
@@ -121,7 +122,7 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         {
             _corner = frame.Origin;
             _raised = Math.Min(_raised, MeasureCovered());
-            platform.PlaceFloating();
+            platform.PlaceFloating(Scene);
         }
 
         UIView.SetFrame(_content, FindPlace());
@@ -137,7 +138,7 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     /// <summary>Puts a floating window where it is wanted, or as near to there as the scene has room.</summary>
     internal void PlaceFloating()
     {
-        if (!Floats || Handle == IntPtr.Zero || platform.FindFilling() is not { } filling)
+        if (!Floats || Handle == IntPtr.Zero || platform.FindFilling(Scene) is not { } filling)
         {
             return;
         }
@@ -167,7 +168,15 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         FollowKeyboard(CaretSlideSeconds, EaseInOut);
     }
 
-    /// <summary>Whether the window is at a point of the display, in pixels.</summary>
+    internal bool IsShownIn(IOSScene scene) => IsShown && Scene == scene;
+
+    /// <summary>Whether the window is shown as soon as its first frame is drawn.</summary>
+    internal bool IsAboutToShow => _window.ShouldDisplayWindow;
+
+    /// <summary>Whether the window belongs to that of <paramref name="other"/>, or came out of it.</summary>
+    internal bool IsSeenWith(IOSWindowWorker other) => SeenWith is { } window && ReferenceEquals(window, other._window);
+
+    /// <summary>Whether the window is at a point of its scene, in pixels.</summary>
     internal bool IsAt(PixelPoint point)
     {
         if (!Floats)
@@ -199,10 +208,10 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     /// pixels does not.</summary>
     internal void TakeDisplay()
     {
-        _scale = platform.Scale;
+        _scale = Scene.Scale;
         UIView.SetContentScale(_content, _scale);
         SizeLayer(UIView.BoundsOf(_content).Size);
-        _window.DisplayRefreshRate = platform.RefreshRate;
+        _window.DisplayRefreshRate = Scene.RefreshRate;
         context.Dispatcher.Post(() =>
         {
             TakeSize();
@@ -213,10 +222,55 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         });
     }
 
-    /// <summary>Goes into the scene the user opened after closing the one before.</summary>
+    /// <summary>Goes from its scene into <paramref name="scene"/>, one there is or one it is to wait for.</summary>
+    internal void GoInto(IOSScene scene)
+    {
+        Scene = scene;
+        if (scene.Handle == IntPtr.Zero)
+        {
+            LeaveScene();
+        }
+        else
+        {
+            JoinScene();
+        }
+
+        FollowSight();
+    }
+
+    /// <summary>Is seen among the other windows, as iPadOS gives it no scene of its own.</summary>
+    internal void ShareScene()
+    {
+        if (IsAnother)
+        {
+            ShowCaption();
+        }
+
+        if (_window.ActivateOnShow)
+        {
+            Activate();
+        }
+    }
+
+    /// <summary>The user closed the scene of the window, and so the window; one that does not let itself be closed gets
+    /// another scene.</summary>
+    internal void CloseByUser() => context.Dispatcher.Post(() =>
+    {
+        if (!_window.IsClosed)
+        {
+            _window.Close();
+        }
+
+        if (!_window.IsClosed && IsShown)
+        {
+            platform.RunOnMainThread(() => platform.OpenScene(this));
+        }
+    });
+
+    /// <summary>UIKit's scene is there: the one before was closed, or taken back.</summary>
     internal void JoinScene()
     {
-        UIWindow.SetScene(Handle, platform.Scene);
+        UIWindow.SetScene(Handle, Scene.Handle);
         TakeDisplay();
         UIWindow.SetHidden(Handle, !IsShown);
         SetTitle(_window.Title);
@@ -230,16 +284,16 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
 
     /// <summary>Has the window drawn while the user can see the scene, shown or not: its first frame shows it.</summary>
     internal void FollowSight() =>
-        ((UIApplication)context.UIApplication).SetWindowHidden(_window, !platform.IsSceneInSight);
+        ((UIApplication)context.UIApplication).SetWindowHidden(_window, !Scene.IsInSight);
 
     internal void BecomeActive() => context.Dispatcher.Post(() =>
     {
         // Another window may have the keyboard by now, and is told of it next.
-        if (!_window.IsClosed && !_window.IsActive && UIWindow.IsKey(Handle))
+        if (!_window.IsClosed && !_window.IsActive && platform.IsActive(this))
         {
             _window.BecomeActive(context.UIApplication);
             TextInput.TakeKeys();
-            if (Floats)
+            if (Floats && !platform.IsInFront(this))
             {
                 // UIKit gave it the keyboard for a touch, and left it under the other floating ones.
                 Activate();
@@ -256,11 +310,27 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         }
     });
 
+    /// <summary>Of the scene, as the application switcher names it, where the scene is this window's.</summary>
     public void SetTitle(string title) => platform.RunOnMainThread(() =>
     {
-        if (ReferenceEquals(context.UIApplication.MainWindow, _window) && platform.Scene != IntPtr.Zero)
+        if (Scene.Window == this || Scene.Window == null && ReferenceEquals(context.UIApplication.MainWindow, _window))
         {
-            UIScene.SetTitle(platform.Scene, title);
+            Scene.SetTitle(title);
+        }
+    });
+
+    /// <summary>A window that belongs to another is seen in the scene of that one, and closed by its own caption.
+    /// </summary>
+    public void SetOwner(IWindow owner) => platform.RunOnMainThread(() =>
+    {
+        if (owner != null && IsAnother)
+        {
+            ShowCaption();
+        }
+
+        if (IsShown)
+        {
+            GoTo(owner);
         }
     });
 
@@ -270,20 +340,52 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
 
     public void Activate() => platform.RunOnMainThread(() =>
     {
-        if (!IsShown)
+        // One that waits for its scene is brought in front along with it.
+        if (!IsShown || Scene.IsAwaited)
         {
             return;
         }
 
+        if (platform.ActiveScene != Scene)
+        {
+            platform.Activate(Scene);
+        }
+
+        TakeKeyboard();
+    });
+
+    /// <summary>Becomes the window of its scene that has the keyboard, in front of the others but the floating ones. A
+    /// window that belongs to it, such as a dialog, stays over it and has the keyboard then.</summary>
+    internal void TakeKeyboard()
+    {
         if (platform.IsUnderFloatingAlone(this))
         {
             UIWindow.MakeKey(Handle);
+        }
+        else
+        {
+            ComeInFront();
+        }
+    }
+
+    /// <summary>Lies over the others of its scene, under those seen with it, one of which may have the keyboard then.
+    /// </summary>
+    internal void ComeInFront()
+    {
+        var shown = platform.PutInFront(this).FindAll(window => window.IsShownIn(Scene));
+        if (Scene.Handle == IntPtr.Zero)
+        {
+            // They come in this order once the scene is there.
             return;
         }
 
-        platform.PutInFront(this);
-        UIWindow.MakeKeyAndVisible(Handle);
-    });
+        foreach (var window in shown)
+        {
+            UIWindow.MakeKeyAndVisible(window.Handle);
+        }
+
+        UIWindow.MakeKey((shown.FindLast(window => !window.Floats) ?? this).Handle);
+    }
 
     public PixelPoint ScreenToClient(PixelPoint screen)
     {
@@ -380,11 +482,12 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
 
     private void Open()
     {
-        Handle = UIWindow.Create(platform.Scene);
+        Scene = platform.ActiveScene;
+        Handle = UIWindow.Create(Scene.Handle);
         UpdateOverlayTraits();
         if (Floats)
         {
-            _wanted = new Rect(FiniteOrZero(_window.Left) / platform.Scale, FiniteOrZero(_window.Top) / platform.Scale,
+            _wanted = new Rect(FiniteOrZero(_window.Left) / Scene.Scale, FiniteOrZero(_window.Top) / Scene.Scale,
                 FiniteOrZero(_window.ClientWidth), FiniteOrZero(_window.ClientHeight));
             CALayer.SetShadow(UIView.LayerOf(Handle), ShadowDrop, ShadowRadius, ShadowOpacity);
             PlaceFloating();
@@ -502,19 +605,33 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
             return;
         }
 
-        UIWindow.SetHidden(Handle, false);
         if (!wasShown)
         {
             platform.PutInFront(this);
+            GoTo(SeenWith);
+            if (IsAnother && IsForScene)
+            {
+                platform.OpenScene(this);
+                return;
+            }
         }
 
-        if (_window.ActivateOnShow)
+        UIWindow.SetHidden(Handle, false);
+        if (!_window.ActivateOnShow)
         {
-            Activate();
+            return;
         }
+
+        if (!wasShown)
+        {
+            // Over the window it comes back to, and under what floats over it.
+            ComeInFront();
+        }
+
+        Activate();
     });
 
-    // The keys go to the window seen next.
+    // The keys go to the window seen next: of the same scene, or whichever iPadOS shows once its own is closed.
     private void Disappear()
     {
         var hadKeys = UIWindow.IsKey(Handle);
@@ -522,20 +639,61 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         if (hadKeys)
         {
             platform.ReleaseKeys();
-            platform.ActivateFront();
+        }
+
+        if (Scene.Window == this)
+        {
+            platform.CloseScene(Scene);
+        }
+        else if (hadKeys)
+        {
+            platform.ActivateFront(Scene);
+        }
+
+        platform.CloseFirstIfEmpty();
+    }
+
+    // Not the one the application began with, and one the user works in.
+    private bool IsAnother => _window.ActivateOnShow && _window is not SplashWindow &&
+                              context.UIApplication.MainWindow is { } main && !ReferenceEquals(main, _window);
+
+    // Whether a window that is another gets a scene: one that belongs to a window is seen with that one.
+    private bool IsForScene => !Floats && _window.Owner == null && platform.CanOpenScenes;
+
+    // A window that shares a scene is closed by its own caption alone.
+    private void ShowCaption() => (_window as WindowBase)?.ShowCaption();
+
+    // The window it belongs to or came out of, if any.
+    private IWindow SeenWith => _window.Owner ?? (_window as WindowBase)?.SeenWith;
+
+    // Into the scene of another window, if there is one; its own is closed then.
+    private void GoTo(IWindow other)
+    {
+        if (other == null || platform.FindWindow(other.Handle) is not { } worker || worker.Scene == Scene)
+        {
+            return;
+        }
+
+        var own = Scene;
+        platform.Move(this, worker.Scene);
+        if (own.Window == this)
+        {
+            platform.CloseScene(own);
+            ComeInFront();
+            Activate();
         }
     }
 
     // How much of the window's bottom the keyboard covers: one that stands there, not one the user floats over it.
     private double MeasureCovered()
     {
-        if (platform.KeyboardFrame.Size.Height <= 0)
+        if (platform.KeyboardFrame.Size.Height <= 0 || Scene.Handle == IntPtr.Zero)
         {
             return 0;
         }
 
         var height = UIView.BoundsOf(_root).Size.Height;
-        var keyboard = UIView.ConvertFromScreen(_root, platform.KeyboardFrame, UIScene.ScreenOf(platform.Scene));
+        var keyboard = UIView.ConvertFromScreen(_root, platform.KeyboardFrame, UIScene.ScreenOf(Scene.Handle));
         return keyboard.Origin.Y + keyboard.Size.Height >= height
             ? Math.Clamp(height - keyboard.Origin.Y, 0, UIView.BoundsOf(_belowStatusBar).Size.Height)
             : 0;
@@ -544,7 +702,7 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     // Of a floating window, as an entry of the one that fills the scene under it.
     private double FindRaise()
     {
-        var filling = Floats ? platform.FindFilling() : this;
+        var filling = Floats ? platform.FindFilling(Scene) : this;
         if (filling == null)
         {
             return 0;
