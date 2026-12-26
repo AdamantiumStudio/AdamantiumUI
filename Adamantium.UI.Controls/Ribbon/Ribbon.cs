@@ -542,6 +542,7 @@ public class Ribbon : Selector
         }
 
         set.DataContext = item;
+        AddLogicalChild(set);
 
         var group = new RibbonContextualGroup { Key = $"{nameof(RibbonTabSet)}{++_tabSetCount}" };
         Mirror(group, nameof(RibbonContextualGroup.Header), set, nameof(RibbonTabSet.Header));
@@ -575,6 +576,7 @@ public class Ribbon : Selector
         }
 
         ContextualGroups.Remove(shown.Group);
+        RemoveLogicalChild(shown.Set);
         Follow((nameof(_tabSets), item), null);
     }
 

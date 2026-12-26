@@ -115,6 +115,7 @@ public class RibbonSplitButton : RibbonDropDownButton
             return;
         }
 
+        SetCurrentValue(IsDropDownOpenProperty, false);
         base.OnClick();
     }
 

@@ -254,6 +254,24 @@ public class RibbonMenuButtonTests
         });
     }
 
+    // Its menu is not dismissed by the button's own press, so the body puts it away itself.
+    [Test]
+    public void PressingTheBody_WithTheMenuOpen_RunsTheCommand_AndPutsTheMenuAway()
+    {
+        var (button, command) = ArrangedSplitButton();
+        button.DropDownMenu = MenuWith("At dawn");
+        button.IsDropDownOpen = true;
+
+        PressAndRelease(button, ActionWidth / 2, 15);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(command.Runs, Is.EqualTo(1));
+            Assert.That(button.IsDropDownOpen, Is.False);
+            Assert.That(button.DropDownMenu.IsOpen, Is.False);
+        });
+    }
+
     // The arrow is the MENU. It must not run the action - a split button exists precisely because those are two things.
     [Test]
     public void PressingTheArrow_DropsTheMenuAndLeavesTheCommandAlone()

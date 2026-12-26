@@ -572,19 +572,8 @@ public class DataGridRow : Panel
             Children.Add(_number);
         }
 
-        // Unbounded ONLY when the digits change, or when this strip is coming back from hidden. Asking every pass
-        // alternates the available size with the bounded measure below, so neither call can hit the measure cache.
-        // Per ROW, not off the grid's width: the first row to report makes that non-zero and the widest never measures.
-        var returning = _number.Visibility != Visibility.Visible;
         _number.Visibility = Visibility.Visible;
-
-        if (_number.Number != Number || returning)
-        {
-            _number.Number = Number;
-            _number.Measure(Size<double>.Infinity);
-            Owner.ReportRowNumberWidth(_number.DesiredSize.Width);
-        }
-
+        _number.Number = Number;
         RefreshNumberSelection();
     }
 
