@@ -171,25 +171,28 @@ internal sealed class IOSPlatform : IApplicationPlatform
 
     internal void Unregister(IOSWindowWorker window) => _windows.Remove(window);
 
-    /// <summary>Notes that <paramref name="window"/> lies over the others from now on, but those seen with it, which
-    /// stay over it.</summary>
-    internal void PutInFront(IOSWindowWorker window)
+    /// <summary>Notes that <paramref name="window"/> lies over the others from now on, and under those seen with it.
+    /// They all, those behind first.</summary>
+    internal List<IOSWindowWorker> PutInFront(IOSWindowWorker window)
     {
-        if (!_windows.Remove(window))
-        {
-            return;
-        }
-
-        _windows.Add(window);
-        foreach (var other in FindSeenWith(window))
-        {
-            PutInFront(other);
-        }
+        var group = FindGroup(window);
+        _windows.RemoveAll(group.Contains);
+        _windows.AddRange(group);
+        return group;
     }
 
-    /// <summary>The windows that belong to <paramref name="window"/> or came out of it, those behind first.</summary>
-    internal List<IOSWindowWorker> FindSeenWith(IOSWindowWorker window) =>
-        _windows.FindAll(other => other.IsSeenWith(window));
+    // The window, then all that belong to it or came out of it, or out of those, as they lie over each other.
+    private List<IOSWindowWorker> FindGroup(IOSWindowWorker window)
+    {
+        List<IOSWindowWorker> found = [window];
+        for (var index = 0; index < found.Count; index++)
+        {
+            var current = found[index];
+            found.AddRange(_windows.FindAll(other => other.IsSeenWith(current) && !found.Contains(other)));
+        }
+
+        return [window, .. _windows.FindAll(other => other != window && found.Contains(other))];
+    }
 
     /// <summary>The window of that handle; null for none.</summary>
     internal IOSWindowWorker FindWindow(IntPtr handle) => _windows.Find(window => window.Handle == handle);
@@ -266,13 +269,9 @@ internal sealed class IOSPlatform : IApplicationPlatform
     /// </summary>
     internal void Move(IOSWindowWorker window, IOSScene scene)
     {
-        window.GoInto(scene);
-        foreach (var other in FindSeenWith(window))
+        foreach (var other in FindGroup(window).FindAll(other => other.Scene != scene))
         {
-            if (other.Scene != scene)
-            {
-                Move(other, scene);
-            }
+            other.GoInto(scene);
         }
     }
 
@@ -280,21 +279,19 @@ internal sealed class IOSPlatform : IApplicationPlatform
     internal void CloseScene(IOSScene scene)
     {
         _scenes.Remove(scene);
-        Leave(scene, FindOther(scene) ?? _scenes[0]);
+        GoOnWithout(scene);
+
         var left = FindWindows(scene);
         foreach (var window in left)
         {
             window.GoInto(ActiveScene);
-            if (window.IsShown)
-            {
-                PutInFront(window);
-            }
         }
 
+        ShowActiveInstead(scene);
         scene.Close();
-        if (left.Exists(window => window.IsShown))
+        if (left.FindLast(window => window.IsShown) is { } front)
         {
-            ActivateFront(ActiveScene);
+            front.TakeKeyboard();
         }
     }
 
@@ -303,17 +300,19 @@ internal sealed class IOSPlatform : IApplicationPlatform
     internal void CloseFirstIfEmpty()
     {
         var first = _scenes[0];
-        if (first.Handle == IntPtr.Zero || FindFront(first) != null || FindOther(first) is not { } next)
+        if (first.Handle == IntPtr.Zero || FindFront(first) != null || FindOther(first) == null)
         {
             return;
         }
 
-        Leave(first, next);
+        GoOnWithout(first);
+
         foreach (var window in FindWindows(first))
         {
             window.LeaveScene();
         }
 
+        ShowActiveInstead(first);
         first.Close();
     }
 
@@ -340,15 +339,19 @@ internal sealed class IOSPlatform : IApplicationPlatform
         }
     }
 
-    // The user goes on in the next, brought in front first: else a full screen shows the home screen for seconds.
-    private void Leave(IOSScene scene, IOSScene next)
+    private void GoOnWithout(IOSScene scene)
     {
         if (ActiveScene == scene)
         {
-            ActiveScene = next;
+            ActiveScene = FindOther(scene) ?? _scenes[0];
         }
+    }
 
-        if (scene.IsActive)
+    // For one about to be closed, not after: a full screen would show the home screen for seconds. With nothing to show
+    // the home screen is right.
+    private void ShowActiveInstead(IOSScene scene)
+    {
+        if (scene.IsActive && FindFront(ActiveScene) != null)
         {
             Activate(ActiveScene);
         }
@@ -381,6 +384,7 @@ internal sealed class IOSPlatform : IApplicationPlatform
         }
 
         ActivateFront(scene);
+        CloseFirstIfEmpty();
         if (!_isStarted)
         {
             _isStarted = true;
@@ -534,7 +538,7 @@ internal sealed class IOSPlatform : IApplicationPlatform
         empty.Take(handle);
         InvokeAsync(() =>
         {
-            // First, as in Leave.
+            // First, as in ShowActiveInstead.
             Activate(ActiveScene);
             empty.Close();
         });
@@ -542,13 +546,15 @@ internal sealed class IOSPlatform : IApplicationPlatform
 
     private IOSScene FindScene(IntPtr handle) => _scenes.Find(scene => scene.Handle == handle);
 
-    // The one that was of the same session, else one asked for, else the first.
+    // The one that was of the same session, else one asked for, else the first if it has something to show, or there is
+    // nothing else to.
     private IOSScene FindSceneFor(IntPtr handle)
     {
         var identifier = UISceneSession.IdentifierOf(UIScene.SessionOf(handle));
+        var first = _scenes[0];
         return _scenes.Find(scene => scene.Identifier == identifier) ??
                _scenes.Find(scene => scene.IsAwaited) ??
-               (_scenes[0].Handle == IntPtr.Zero ? _scenes[0] : null);
+               (first.Handle == IntPtr.Zero && (FindFront(first) != null || FindOther(first) == null) ? first : null);
     }
 
     private static CFRunLoopResult Answer(double seconds)

@@ -238,9 +238,15 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     /// <summary>Is seen among the other windows, as iPadOS gives it no scene of its own.</summary>
     internal void ShareScene()
     {
-        ShowCaption();
-        platform.PutInFront(this);
-        Activate();
+        if (IsAnother)
+        {
+            ShowCaption();
+        }
+
+        if (_window.ActivateOnShow)
+        {
+            Activate();
+        }
     }
 
     /// <summary>The user closed the scene of the window, and so the window; one that does not let itself be closed gets
@@ -349,23 +355,25 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     /// window that belongs to it, such as a dialog, stays over it and has the keyboard then.</summary>
     internal void TakeKeyboard()
     {
-        if (!platform.IsUnderFloatingAlone(this))
-        {
-            platform.PutInFront(this);
-            UIWindow.MakeKeyAndVisible(Handle);
-            foreach (var other in platform.FindSeenWith(this))
-            {
-                if (other.IsShownIn(Scene))
-                {
-                    other.TakeKeyboard();
-                }
-            }
-        }
-
         if (platform.IsUnderFloatingAlone(this))
         {
             UIWindow.MakeKey(Handle);
         }
+        else
+        {
+            ComeInFront();
+        }
+    }
+
+    private void ComeInFront()
+    {
+        var shown = platform.PutInFront(this).FindAll(window => window.IsShownIn(Scene));
+        foreach (var window in shown)
+        {
+            UIWindow.MakeKeyAndVisible(window.Handle);
+        }
+
+        UIWindow.MakeKey((shown.FindLast(window => !window.Floats) ?? this).Handle);
     }
 
     public PixelPoint ScreenToClient(PixelPoint screen)
@@ -598,10 +606,18 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         }
 
         UIWindow.SetHidden(Handle, false);
-        if (_window.ActivateOnShow)
+        if (!_window.ActivateOnShow)
         {
-            Activate();
+            return;
         }
+
+        if (!wasShown)
+        {
+            // Over the window it comes back to, and under what floats over it.
+            ComeInFront();
+        }
+
+        Activate();
     });
 
     // The keys go to the window seen next: of the same scene, or whichever iPadOS shows once its own is closed.
