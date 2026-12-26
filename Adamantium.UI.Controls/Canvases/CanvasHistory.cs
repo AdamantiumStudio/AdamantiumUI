@@ -41,6 +41,8 @@ public sealed class CanvasHistory : System.ComponentModel.INotifyPropertyChanged
         Changed?.Invoke(this, EventArgs.Empty);
         PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(CanUndo)));
         PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(CanRedo)));
+        PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(NextUndo)));
+        PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(NextRedo)));
     }
 
     /// <summary>Whether there is anything left to take back. A button with nothing to undo says so by being off: a

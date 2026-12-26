@@ -148,7 +148,8 @@ public class CanvasChromeLayer : Panel
     /// invalidating itself.</summary>
     public void SyncSelection()
     {
-        var anything = Owner is { } canvas && canvas.SelectionBounds is not null;
+        // As the frame: nothing on the plane is edited while its controls are used.
+        var anything = Owner is { IsDesignMode: true, SelectionBounds: not null };
 
         foreach (var pane in _panes)
         {

@@ -237,7 +237,18 @@ public partial class TreeDataGrid : Selector
     /// <summary>Height of one row, or <c>NaN</c> to take the height of what is in them. A number makes the vertical
     /// window arithmetic rather than a measurement, which is what a big table needs; the theme sets one.</summary>
     public static readonly AdamantiumProperty RowHeightProperty = AdamantiumProperty.Register(nameof(RowHeight),
-        typeof(Double), typeof(TreeDataGrid), new PropertyMetadata(Double.NaN, PropertyMetadataOptions.AffectsMeasure));
+        typeof(Double), typeof(TreeDataGrid), new PropertyMetadata(Double.NaN, PropertyMetadataOptions.AffectsMeasure,
+            OnRowHeightChanged));
+
+    // A row takes the height as it is bound: those in sight are bound again, and their host counts by the new one.
+    private static void OnRowHeightChanged(AdamantiumComponent d, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (d is not TreeDataGrid grid) return;
+
+        grid.RefreshRowExceptionHeights();
+        grid.RefreshRealizedRows();
+        (grid.ItemsHostPanel as IMeasurableComponent)?.InvalidateMeasure();
+    }
 
     public Double RowHeight
     {

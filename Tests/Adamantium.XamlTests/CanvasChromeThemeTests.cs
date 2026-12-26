@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
@@ -77,6 +78,29 @@ public class CanvasChromeThemeTests
         if (at is CanvasPane pane) into.Add(pane);
 
         foreach (var child in at.VisualChildren) Walk(child, into);
+    }
+
+    // Nothing on the plane is edited while its controls are used, so there is no bar that would edit it.
+    [Test]
+    [TestCase("Fluent")]
+    [TestCase("Graphite")]
+    [TestCase("MacOs")]
+    public void TheSelectionBar_IsThereInTheDesignModeAlone(string theme)
+    {
+        var canvas = Built(theme);
+        var scene = new CanvasScene();
+        canvas.Scene = scene;
+        var shape = new ShapeItem(CanvasShape.Rectangle, new Rect(0, 0, 60, 40), Brushes.White, 2);
+        scene.Add(shape);
+        canvas.Select(shape, false);
+        var bar = Panes(canvas).Single(pane => pane.Placement == CanvasPanePlacement.Selection);
+        Assert.That(bar.IsNeeded, Is.True, "precondition: something is selected");
+
+        canvas.IsDesignMode = false;
+        Assert.That(bar.IsNeeded, Is.False);
+
+        canvas.IsDesignMode = true;
+        Assert.That(bar.IsNeeded, Is.True);
     }
 
     [Test]

@@ -151,6 +151,34 @@ public class DataGridRowNumberThemeTests
         Assert.That(rows.Extent.Width, Is.LessThanOrEqualTo(scroller.ViewportSize.Width + 0.01));
     }
 
+    // The height the application changes is that of the rows in sight too, and of the length they scroll by.
+    [TestCase("Fluent")]
+    [TestCase("Graphite")]
+    [TestCase("MacOs")]
+    public void TheRowHeightChanged_IsTheRowsInSightAsWell(string theme)
+    {
+        Use(theme);
+        var grid = new TreeDataGrid
+        {
+            ItemsSource = Enumerable.Range(1, 100).Select(number => $"Star {number}").ToArray(), RowHeight = 24
+        };
+        grid.Columns.Add(new DataGridTextColumn { Header = "Star", Binding = new Binding("Length") });
+        var window = LayInWindow(grid);
+
+        grid.RowHeight = 40;
+        for (var pass = 0; pass < 3; pass++)
+        {
+            Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
+        }
+
+        var rows = grid.GetVisualDescendants().OfType<DataGridRow>().Where(row => row.Visibility == Visibility.Visible)
+            .ToList();
+        Assert.That(rows, Is.Not.Empty);
+        Assert.That(rows.Select(row => row.Bounds.Height), Is.All.EqualTo(40).Within(0.5));
+        Assert.That(grid.GetVisualDescendants().OfType<DataGridRowsPresenter>().Single().Extent.Height,
+            Is.EqualTo(4000).Within(1));
+    }
+
     private static Border LayInWindow(TreeDataGrid grid)
     {
         var host = new Border { Width = 600, Height = 300, Child = grid };

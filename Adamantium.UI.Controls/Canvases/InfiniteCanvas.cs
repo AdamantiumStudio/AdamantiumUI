@@ -1491,7 +1491,12 @@ public partial class InfiniteCanvas : Control, ISceneFollower, ITrackpadPanTarge
         _publishing = true;
         SetCurrentValue(SelectionProperty, _selection.ToArray());
         _publishing = false;
+        TellSelected();
+    }
 
+    // The selection is another, whoever made it - a press on the plane or the application.
+    private void TellSelected()
+    {
         HasSelection = _selection.Count > 0;
         FollowSelectionFrame();
 
@@ -1955,6 +1960,7 @@ public partial class InfiniteCanvas : Control, ISceneFollower, ITrackpadPanTarge
 
         // The frame is drawn in design mode only, so where it goes is worked out again.
         MarkChrome();
+        _chromeLayer?.SyncSelection();
         Repaint();
     }
 

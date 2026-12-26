@@ -43,7 +43,7 @@
          behind it - which is right for a static frame and wrong for a line that content scrolls under: what passes
          beneath shows through the hairline. This is ControlStrokeColorDefault already composited over the table's own
          CardBackgroundFillColorDefault, so the table looks the same and stops being see-through. -->
-    <PaletteColor Key="DataGridLineColor" Color="#3B3B3B"/>
+    <PaletteColor Key="DataGridLineColor" Color="#4D4D4D"/>
     <!-- What a search hit is washed with - see the macOS dark palette. -->
     <PaletteColor Key="DataGridSearchMatchColor" Color="#59FCE100"/>
     <!-- ...and the cell the search is ON - see the macOS dark palette. -->
