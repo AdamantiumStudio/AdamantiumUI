@@ -225,6 +225,51 @@ public class InputTests
             Is.EqualTo("true"));
     }
 
+    // Torn off, a pane is in a window of its own size, which goes with the mouse; let go of over the middle, it is back.
+    [Test]
+    public async Task APaneTornOff_FloatsOverThePage_AndIsDockedBack()
+    {
+        await _page.ClickAsync(Middle, Entry);
+        await _page.EvaluateAsync("""
+            document.getElementById('beside').style.cssText =
+                'position:fixed;left:0;top:0;width:480px;height:300px;z-index:1';
+            """);
+        await _page.EvaluateAsync("window.openDock()");
+        await WaitForAnotherAsync("canvas.width");
+        await Task.Delay(300);
+
+        await DragAsync(125, 18, 400, 200);
+        var corner = await WaitForAnotherAsync("Math.round(canvas.getBoundingClientRect().left)", "body");
+        await CarryAsync(400, 200, 460, 230);
+        var isWhole = await WaitForAnotherAsync("canvas.getBoundingClientRect().width === innerWidth", "body");
+        var carried = await WaitForAnotherAsync("Math.round(canvas.getBoundingClientRect().left)", "body");
+        await CarryAsync(460, 230, 240, 160);
+        await _page.ReleaseMouseAsync(240, 160);
+
+        Assert.That(isWhole, Is.EqualTo("false"));
+        Assert.That(int.Parse(carried) - int.Parse(corner), Is.EqualTo(60).Within(1));
+        await UntilAsync(async () => await _page.EvaluateAsync(
+            "[...document.querySelectorAll('body > canvas')].every(canvas => canvas.style.visibility === 'hidden')")
+            == bool.TrueString, "the pane is not docked back");
+    }
+
+    private async Task DragAsync(double x, double y, double toX, double toY)
+    {
+        await _page.MoveMouseAsync(x, y);
+        await _page.PressMouseAsync(x, y);
+        await CarryAsync(x, y, toX, toY);
+        await Task.Delay(500);
+    }
+
+    private async Task CarryAsync(double x, double y, double toX, double toY)
+    {
+        for (var step = 1; step <= 10; step++)
+        {
+            await _page.MoveMouseAsync(x + (toX - x) * step / 10, y + (toY - y) * step / 10, 1);
+            await Task.Delay(30);
+        }
+    }
+
     [Test]
     public async Task TheSplashWindow_IsShown_UntilTheWorkIsDone()
     {

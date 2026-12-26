@@ -54,6 +54,23 @@ public class AttachedPropertyOwnerTests
         });
     }
 
+    // Written as an element it looks like a property of the ribbon's own.
+    [Test]
+    public void AnAttachedPropertyOfTheElementsOwnType_IsSetByAnElement()
+    {
+        const string body = "<Ribbon><Ribbon.CommandContextMenuTemplate><DataTemplate><Border/></DataTemplate>" +
+                            "</Ribbon.CommandContextMenuTemplate></Ribbon>";
+
+        var code = AumlCodegenHarness.Generate(AumlCodegenHarness.WindowHeader + ">" + body + "</Window>", out var errors);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(errors, Is.Empty);
+            Assert.That(code, Does.Contain("Ribbon.SetCommandContextMenuTemplate("));
+            Assert.That(AumlValidator.Validate(Root + body + "</Window>", _model), Is.Empty);
+        });
+    }
+
     [TestCase("<Grid><Border Grid.Row=\"1\"/></Grid>")]
     [TestCase("<Border><ResourceContext.Resources></ResourceContext.Resources></Border>")]
     [TestCase("<Grid><Grid.RowDefinitions><RowDefinition/></Grid.RowDefinitions></Grid>")]

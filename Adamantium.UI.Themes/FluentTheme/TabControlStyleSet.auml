@@ -44,7 +44,7 @@
                          underneath it. -->
                     <Border x:Name="CloseBg" Width="24" Height="24" CornerRadius="4" Background="Transparent">
                         <Path x:Name="CloseGlyph" Data="M0,0 L8,8 M8,0 L0,8"
-                              Stroke="{ResourceReference TextFillColorSecondary}" StrokeThickness="1"
+                              Stroke="{TemplateBinding Foreground}" StrokeThickness="1"
                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -66,7 +66,7 @@
                 <ControlTemplate TargetType="ToggleButton">
                     <Border x:Name="PinBg" Width="24" Height="24" CornerRadius="4" Background="Transparent">
                         <Path x:Name="PinGlyph" Data="M5,2 L9,2 L9,4 L11,6 L11,7 L8,7 L8,10 L7,12 L6,10 L6,7 L3,7 L3,6 L5,4 Z"
-                              Stroke="{ResourceReference TextFillColorSecondary}" StrokeThickness="1"
+                              Stroke="{TemplateBinding Foreground}" StrokeThickness="1"
                               Fill="Transparent"
                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
@@ -78,8 +78,7 @@
                         <!-- PINNED: the tack fills in. Hollow against solid is how every editor tells the two apart, and
                              it is the button reporting its own state rather than a second thing to read elsewhere. -->
                         <PropertyTrigger Property="IsChecked" Value="true">
-                            <Setter TargetName="PinGlyph" Property="Fill" Value="{ResourceReference TextFillColorPrimary}"/>
-                            <Setter TargetName="PinGlyph" Property="Stroke" Value="{ResourceReference TextFillColorPrimary}"/>
+                            <Setter TargetName="PinGlyph" Property="Fill" Value="{TemplateBinding Foreground}"/>
                         </PropertyTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

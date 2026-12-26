@@ -157,6 +157,7 @@ public class DefaultAumlTransformer : IAumlTransformer
                     if (propertyNode.Property is AumlAstPropertyReference reference)
                     {
                         reference.OwnerType = ProcessTypeReference(reference.OwnerType, reference.GetLineInfo());
+                        reference.IsAttachedProperty |= propertyNode.IsElement && IsOnlyAttached(reference);
                         if (reference.IsAttachedProperty)
                         {
                             reference.TargetType = ProcessTypeReference(reference.TargetType, reference.GetLineInfo());
@@ -472,16 +473,21 @@ public class DefaultAumlTransformer : IAumlTransformer
             }
         }
 
+        // <Ribbon.CommandContextMenuTemplate> on a Ribbon itself: written as its own property, but it only attaches it.
+        bool IsOnlyAttached(AumlAstPropertyReference reference) =>
+            reference.OwnerType.IsResolved
+            && typeResolver.Resolve(reference.OwnerType.GetFullTypeName()) is { } owner
+            && NodeScan.Named(owner.GetAllProperties(), reference.Name) == null
+            && Attaches(owner, reference.Name);
+
+        static bool Attaches(IResolvedType owner, string property) =>
+            owner.Members.Any(m => m.Name == "Set" + property && m.MemberKind == ResolvedMemberKind.Method && m.IsStatic
+                                   && m.ParameterNames.Count == 2);
+
         void ReportNotAttached(AumlAstPropertyReference reference)
         {
-            if (!reference.OwnerType.IsResolved || typeResolver.Resolve(reference.OwnerType.GetFullTypeName()) is not { } owner)
-            {
-                return;
-            }
-
-            var setter = "Set" + reference.Name;
-            if (owner.Members.Any(m => m.Name == setter && m.MemberKind == ResolvedMemberKind.Method && m.IsStatic &&
-                                       m.ParameterNames.Count == 2))
+            if (!reference.OwnerType.IsResolved || typeResolver.Resolve(reference.OwnerType.GetFullTypeName()) is not { } owner
+                || Attaches(owner, reference.Name))
             {
                 return;
             }

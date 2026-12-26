@@ -58,6 +58,10 @@ internal static partial class BrowserPage
     [JSImport("captureMouse", Module)]
     public static partial void CaptureMouse(int id, bool isCaptured);
 
+    /// <summary>Has the window pressed last hear of the mouse wherever it goes, until the button is up.</summary>
+    [JSImport("holdMouse", Module)]
+    public static partial void HoldMouse();
+
     [JSImport("setCursor", Module)]
     public static partial void SetCursor(string name);
 
@@ -98,9 +102,19 @@ internal static partial class BrowserPage
     public static partial void RequestFrame();
 
     /// <summary>Makes a canvas in the place the page has for a window named <paramref name="name"/>, over the whole
-    /// page without one; true when it is over the page.</summary>
+    /// page without one; one that <paramref name="floats"/> lies over the page as large as it is, and the mouse goes
+    /// through it unless it <paramref name="takesInput"/>. True when it has no place.</summary>
     [JSImport("openCanvas", Module)]
-    public static partial bool OpenCanvas(int id, string name, double width, double height);
+    public static partial bool OpenCanvas(int id, string name, double width, double height, bool floats,
+        bool takesInput);
+
+    /// <summary>Moves a floating window's canvas: its corner on the page's visible part, in physical pixels.</summary>
+    [JSImport("placeCanvas", Module)]
+    public static partial void PlaceCanvas(int id, double left, double top);
+
+    /// <summary>Puts a floating window's canvas over the others.</summary>
+    [JSImport("raiseCanvas", Module)]
+    public static partial void RaiseCanvas(int id);
 
     /// <summary>The width and the height of a canvas in pixels, and their scale.</summary>
     [JSImport("getSize", Module)]

@@ -145,6 +145,15 @@ internal sealed class BrowserWindowInput : IDisposable
         MouseButtons pressed)
     {
         _input.MoveMouse(_window.PointToScreen(position), _window.DpiScale.X);
+        _input.Held = pressed;
+        var carried = _input.Carried;
+        if (carried != null && phase != PagePointerPhase.Cancel && pressed.HasFlag(MouseButtons.Left))
+        {
+            carried.Follow(_input.Position);
+            return;
+        }
+
+        _input.Carried = null;
 
         // One pressed outside and brought in is the page's; so are all once the browser takes the mouse away.
         if (_pressed == MouseButtons.None && phase != PagePointerPhase.Down)
@@ -177,6 +186,7 @@ internal sealed class BrowserWindowInput : IDisposable
         }
 
         _context.Pointers.SyncOsMouseCapture(_worker, ref _isMouseCaptured);
+        carried?.End();
 
         void Raise(RawPointerEventType type, MouseButtons button) => _context.Pointers.ProcessEvent(
             new RawPointerEventArgs(type, _window, position, modifiers | ModifiersOf(_pressed), time)

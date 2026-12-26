@@ -19,6 +19,5 @@ public class DockCompassWindow : Window
         ActivateOnShow = false;      // taking focus mid-drag would end the drag it is there to serve
     }
 
+    internal override bool FloatsOnPage => true;
 }
-
-

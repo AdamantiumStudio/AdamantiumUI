@@ -74,7 +74,7 @@ function listen(shown) {
     canvas.style.userSelect = 'none';
     canvas.style.webkitUserSelect = 'none';
     canvas.style.webkitTapHighlightColor = 'transparent';
-    canvas.style.touchAction = shown.coversPage ? 'none' : 'manipulation';
+    canvas.style.touchAction = shown.coversPage || shown.floats ? 'none' : 'manipulation';
     canvas.style.cursor = cursor;
 
     // Typed text goes here while an element takes it: a canvas has no input method, nor a phone's keyboard.
@@ -314,6 +314,13 @@ export function captureMouse(id, isCaptured) {
         }
     } catch {
         // The button is up already: the browser let the mouse go by itself.
+    }
+}
+
+/** Has the window pressed last hear of the mouse wherever it goes, until the button is up. */
+export function holdMouse() {
+    if (pressed) {
+        captureMouse(pressed.id, true);
     }
 }
 

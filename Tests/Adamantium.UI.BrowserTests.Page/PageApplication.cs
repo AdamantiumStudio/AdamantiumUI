@@ -2,7 +2,9 @@ using System.Runtime.InteropServices.JavaScript;
 using System.Runtime.Versioning;
 using Adamantium.UI.BrowserTests.Page.ViewModels;
 using Adamantium.Mathematics;
+using Adamantium.Navigation;
 using Adamantium.UI.Controls;
+using Adamantium.UI.Controls.Docking;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 
@@ -18,6 +20,19 @@ public partial class PageApplication : UIApplication
         SizeToContent = SizeToContent.WidthAndHeight,
         Content = new TextBlock { Text = "Ready to dock", Margin = new Thickness(20) }
     }.Show());
+
+    /// <summary>Opens a window of two documents to be dragged about.</summary>
+    [JSExport]
+    [SupportedOSPlatform("browser")]
+    internal static void OpenDock() => Current.Dispatcher.Post(() =>
+    {
+        var papers = new PaneGroup { Name = "papers", Zone = DockZone.Center };
+        papers.Items.Add(new Pane { Id = "Hull", Header = "Hull" });
+        papers.Items.Add(new Pane { Id = "Engine", Header = "Engine" });
+        var area = new DockingArea();
+        area.Children.Add(papers);
+        new Window { Content = area }.Show();
+    });
 
     /// <summary>Shows the splash window for so many milliseconds, as an application at work does.</summary>
     [JSExport]
