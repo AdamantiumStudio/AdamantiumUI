@@ -42,7 +42,7 @@ public class DockingArea : Panel
         _panesById = owner._panesById;
         // SetCurrentValue: a plain write is LOCAL and would outrank the theme or binding the owner's own value came from.
         SetCurrentValue(EdgeDockSizeProperty, owner.EdgeDockSize);
-        DividerThickness = owner.DividerThickness;
+        SetCurrentValue(DividerThicknessProperty, owner.DividerThickness);
 
         _layoutBuilt = true;   // its content came from a tear-off - there are no authored zones to build from
     }
@@ -3026,8 +3026,28 @@ public class DockingArea : Panel
         }
     }
 
-    /// <summary>Space left between two neighbors for the divider that will sit there.</summary>
-    public double DividerThickness { get; set; } = 4.0;
+    /// <summary>Space left between two neighbors for the divider that will sit there. The windows torn out of the area
+    /// take it from the area.</summary>
+    public static readonly AdamantiumProperty DividerThicknessProperty = AdamantiumProperty.Register(
+        nameof(DividerThickness), typeof(double), typeof(DockingArea), new PropertyMetadata(4.0, OnDividerThicknessChanged));
+
+    public double DividerThickness
+    {
+        get => GetValue<double>(DividerThicknessProperty);
+        set => SetValue(DividerThicknessProperty, value);
+    }
+
+    private static void OnDividerThicknessChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (component is not DockingArea area) return;
+
+        var thickness = area.DividerThickness;
+        foreach (var host in area._hostsByNode.Values) host.DividerThickness = thickness;
+
+        if (area._owner != null) return;
+
+        foreach (var satellite in area._satellites) satellite.SetCurrentValue(DividerThicknessProperty, thickness);
+    }
 
     // --- Tab policy -------------------------------------------------------------------------------------------------
     // Tab behavior, stated on the area and pushed onto every group it builds; the theme only decides the look.

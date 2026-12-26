@@ -7,6 +7,7 @@ using Adamantium.Mathematics;
 using Adamantium.Navigation;
 using Adamantium.UI.Controls.Docking;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Data;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
@@ -117,6 +118,31 @@ public class DockingAreaTests
 
         Assert.That(right.Bounds.X + right.Bounds.Width, Is.EqualTo(506).Within(0.5),
             "the far edge is still reached exactly - the divider comes out of the middle, not off the end");
+    }
+
+    [Test]
+    public void ABoundDividerThickness_ReachesThePanesAlreadyStanding()
+    {
+        var area = new DockingArea();
+        area.SetBinding(DockingArea.DividerThicknessProperty, new Binding("Value"));
+        var center = Group("scene", DockZone.Center);
+        var right = Group("inspector", DockZone.Right);
+        area.Children.Add(center);
+        area.Children.Add(right);
+        area.DataContext = new { Value = 6.0 };
+        area.Measure(new Size<double>(506, 400));
+        area.Arrange(new Rect(0, 0, 506, 400));
+        var before = right.Bounds.X - center.Bounds.Width;
+
+        area.DataContext = new { Value = 20.0 };
+        area.Measure(new Size<double>(506, 400));
+        area.Arrange(new Rect(0, 0, 506, 400));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(before, Is.EqualTo(6).Within(0.5));
+            Assert.That(right.Bounds.X - center.Bounds.Width, Is.EqualTo(20).Within(0.5));
+        });
     }
 
     /// <summary>

@@ -591,6 +591,25 @@ public class TabStripScrollerTests
             "not knowing the slot is not the same as knowing there is none");
     }
 
+    // A pinned tab stands in a row beside the strip: asked to show it, the strip panned after it on every settled pass.
+    [Test]
+    public void ATabNotOnTheStrip_IsNotPannedTo()
+    {
+        var onStrip = new Border { Width = 80, Height = 30 };
+        var strip = new TabStripScroller { Child = onStrip };
+        var pinned = new Border { Width = 80, Height = 30, Margin = new Thickness(400, 0, 0, 0) };
+        var rows = new Grid { Children = { pinned, strip } };
+        rows.Measure(new Size<double>(600, 100));
+        rows.Arrange(new Rect(0, 0, 600, 100));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(strip.ScrollIntoView(pinned), Is.True, "there is nothing to pan to");
+            Assert.That(strip.IsArrangeValid, Is.True, "the strip asked to be arranged again");
+            Assert.That(strip.ScrollIntoView(onStrip), Is.True);
+        });
+    }
+
     [Test]
     public void MaxOpenedTabs_OffByDefault()
     {

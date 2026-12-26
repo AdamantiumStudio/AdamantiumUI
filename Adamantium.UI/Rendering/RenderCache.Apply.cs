@@ -100,6 +100,17 @@ public partial class RenderCache
     // The glyph-arrival version this cache has adopted; per cache, since arrival is global and adoption is not.
     private int _seenGlyphVersion;
 
+    private bool HasEveryGlyph
+    {
+        get
+        {
+            // Letters another cache took in after this one looked are not in its texts yet, though none is on its way: a
+            // texture held as finished then would stay without them.
+            return !Adamantium.Graphics.Fonts.FontAtlasStore.HasPendingGlyphs &&
+                   _seenGlyphVersion == Adamantium.Graphics.Fonts.FontAtlasStore.LandedVersion;
+        }
+    }
+
     // Texts whose letters landed this frame; patched or walked once the frame's packets are applied.
     private readonly List<IUIComponent> _glyphArrivals = new();
     private readonly HashSet<IUIComponent> _glyphArrivalSet = new();

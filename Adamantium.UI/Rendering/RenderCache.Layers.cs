@@ -605,8 +605,8 @@ public partial class RenderCache
 
         if (hasText)
         {
-            reusable &= !FontAtlasStore.HasPendingGlyphs;
-            Mix(ref print, FontAtlasStore.LandedVersion);
+            reusable &= HasEveryGlyph;
+            Mix(ref print, _seenGlyphVersion);
         }
 
         var region = Intersect(Grow(ToFramebufferScissor(new Rect(left, top, right - left, bottom - top), fullScissor),

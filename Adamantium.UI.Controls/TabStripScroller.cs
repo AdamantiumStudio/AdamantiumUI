@@ -193,8 +193,12 @@ public class TabStripScroller : InputUIComponent, IContainer, IFingerScrolled
         if (element == null || Child is not IUIComponent child) return true;
 
         double start = 0;
-        for (var n = element; n != null && !ReferenceEquals(n, child); n = n.VisualParent)
-            start += IsHorizontal ? n.Bounds.X : n.Bounds.Y;
+        var node = element;
+        for (; node != null && !ReferenceEquals(node, child); node = node.VisualParent)
+            start += IsHorizontal ? node.Bounds.X : node.Bounds.Y;
+
+        // Not on this strip - a pinned tab, in the row of its own: there is nothing to pan to.
+        if (node == null) return true;
 
         return ScrollIntoView(start, IsHorizontal ? element.Bounds.Width : element.Bounds.Height);
     }
@@ -222,13 +226,16 @@ public class TabStripScroller : InputUIComponent, IContainer, IFingerScrolled
             return true;
         }
 
+        // Panned clear of the fading edge, not up to it. A tab wholly on the strip stays put even under the fade: it may be
+        // the one being pressed.
+        var clear = Math.Min(EdgeFadeExtent, (_viewport - size) / 2);
         if (start < _offset)
         {
-            _offset = Math.Clamp(start, 0, max);
+            _offset = Math.Clamp(start - clear, 0, max);
         }
         else if (start + size > _offset + _viewport)
         {
-            _offset = Math.Clamp(start + size - _viewport, 0, max);
+            _offset = Math.Clamp(start + size + clear - _viewport, 0, max);
         }
         else
         {

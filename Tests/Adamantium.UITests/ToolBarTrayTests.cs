@@ -1240,6 +1240,34 @@ public class ToolBarTrayTests
         });
     }
 
+    // The commands of such a bar are its source's, which the bar can not clear.
+    [TestCaseSource(nameof(StyleSets))]
+    public void AModelTakenOff_WhoseBarShowsCommandsFromASource_TakesItsBarWithIt(System.Type styleSet)
+    {
+        Use(styleSet);
+        var models = new TrackingCollection<object> { new BarModel("One"), new BarModel("Two") };
+        var commands = new TrackingCollection<string> { "Cut", "Copy" };
+        var tray = new ToolBarTray
+        {
+            ItemsSource = models,
+            ItemTemplate = new DataTemplate(() =>
+            {
+                var bar = new ToolBar { ItemsSource = commands };
+                Style(bar);
+                return new TemplateResult { RootComponent = bar };
+            })
+        };
+        Style(tray);
+        Shown(tray, 1000);
+
+        Assert.That(() => models.RemoveAt(0), Throws.Nothing);
+        Assert.Multiple(() =>
+        {
+            Assert.That(tray.Bars.Count(), Is.EqualTo(1));
+            Assert.That(commands, Has.Count.EqualTo(2), "the source is not the bar's to empty");
+        });
+    }
+
     // The menu stays open while it is worked in: a command run from it leaves it open.
     [TestCaseSource(nameof(StyleSets))]
     public void ACommandRunFromTheOverflowMenu_LeavesTheMenuOpen(System.Type styleSet)

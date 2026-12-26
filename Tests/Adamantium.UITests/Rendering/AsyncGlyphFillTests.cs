@@ -239,6 +239,77 @@ public class AsyncGlyphFillTests
         }
     }
 
+    // The overlay takes in every letter after the content looked for them and before it is drawn. The layer has none in
+    // that frame: its texture held as finished, it stayed without them for good.
+    [Test]
+    public void LettersTakenInByAnotherCache_StillReachTheirLayer()
+    {
+        var device = GpuTestDevice.Device;
+        var factory = new RenderUnitFactory(device, new FontResourceFactory());
+        using var renderer = new OffscreenTestRenderer(device, factory, Dim, Dim) { ClearColor = Colors.Black };
+
+        // Letters no other test here asks for.
+        var block = new TextBlock { Text = "i", Foreground = Brushes.White, FontSize = 31 };
+        var layer = new StackPanel { Orientation = Orientation.Vertical, IsLayer = true, Opacity = 0.9 };
+        layer.Children.Add(block);
+        var root = new VisualRoot(layer, Dim, Dim);
+
+        void Draw(int frames)
+        {
+            for (var frame = 0; frame < frames; frame++)
+            {
+                ((IMeasurableComponent)root).Measure(new Size<double>(Dim, Dim));
+                ((IMeasurableComponent)root).Arrange(new Rect(0, 0, Dim, Dim));
+                Assert.That(renderer.RenderFrame(root), Is.True, "off-screen frame must render");
+                TreeLoop.MarksOf(root).Clear();
+            }
+        }
+
+        var wasSynchronous = FontAtlasStore.SynchronousFill;
+        FontAtlasStore.SynchronousFill = false;
+        try
+        {
+            // One letter is there before the rest: the text is drawn in a batch, patched in place as they land.
+            Draw(frames: 1);
+            for (var sw = Stopwatch.StartNew(); FontAtlasStore.HasPendingGlyphs && sw.Elapsed.TotalSeconds < 5;)
+            {
+                Draw(frames: 1);
+            }
+
+            Draw(frames: 2);
+            var one = Ink(Pixels(renderer));
+            block.Text = "iBv6";
+            var taken = false;
+            var overlay = new TestControl
+            {
+                Bounds = new Rect(0, 0, 1, 1),
+                RenderSize = new Size<double>(1, 1),
+                RenderAction = _ =>
+                {
+                    var sw = Stopwatch.StartNew();
+                    while (FontAtlasStore.HasPendingGlyphs && sw.Elapsed.TotalSeconds < 5)
+                    {
+                        taken |= FontAtlasStore.PumpReadyGlyphs();
+                        System.Threading.Thread.Sleep(1);
+                    }
+                }
+            };
+            renderer.Adorners = [overlay];
+            Draw(frames: 3);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(taken, Is.True, "precondition: another cache took the letters in");
+                Assert.That(one, Is.GreaterThan(0), "precondition: the first letter shows");
+                Assert.That(Ink(Pixels(renderer)), Is.GreaterThan(one * 3), "and the layer shows them all");
+            });
+        }
+        finally
+        {
+            FontAtlasStore.SynchronousFill = wasSynchronous;
+        }
+    }
+
     // A one-shot render has no "next frame", so it must not hand back a picture with the text still missing: the
     // synchronous switch is what every bake path (RenderTargetBitmap, the designer preview, this test harness) turns on.
     [Test]

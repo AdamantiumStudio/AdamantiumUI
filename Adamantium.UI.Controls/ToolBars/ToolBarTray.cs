@@ -201,7 +201,11 @@ public class ToolBarTray : ItemsControl
         if (container is ToolBar bar)
         {
             bar.DataContext = null;
-            bar.Items.Clear();
+            // Items of a source are the source's: only those put on the bar itself are let go of.
+            if (bar.ItemsSource == null)
+            {
+                bar.Items.Clear();
+            }
         }
     }
 

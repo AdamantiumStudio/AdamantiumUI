@@ -47,7 +47,7 @@ public partial class ItemsControl : Control, IContainer, IKeyboardEntry, IItemsO
         new PropertyMetadata(null, OnDisplayMemberPathChanged));
 
     public static readonly AdamantiumProperty ItemTemplateSelectorProperty = AdamantiumProperty.Register(nameof(ItemTemplateSelector),
-        typeof(DataTemplateSelector), typeof(ItemsControl), new PropertyMetadata(null, OnRegenerateContainers));
+        typeof(DataTemplateSelector), typeof(ItemsControl), new PropertyMetadata(null, OnItemTemplateChanged));
 
     /// <summary>Visual shown in a virtualized slot whose real item hasn't been (re)bound yet this frame (a fast fling or a
     /// big fill exceeds the per-frame bind budget). One card is built and drawn at every such slot; its DataContext is
@@ -542,8 +542,9 @@ public partial class ItemsControl : Control, IContainer, IKeyboardEntry, IItemsO
         _ => Convert.ToString(item, Languages.Culture) ?? string.Empty
     };
 
-    /// <summary>Called when ItemTemplate changes, before containers regenerate. Overridden where the template drives the
-    /// backing list (TreeView resolves each node's children from the HierarchicalDataTemplate's ItemsSource path).</summary>
+    /// <summary>Called when ItemTemplate or ItemTemplateSelector changes, before containers regenerate. Overridden where
+    /// the template drives the backing list (TreeView resolves each node's children from the HierarchicalDataTemplate's
+    /// ItemsSource path).</summary>
     protected virtual void OnItemTemplateChangedCore() { }
 
     // ItemTemplate / ItemTemplateSelector / ItemContainerStyle changed: existing containers were projected through the

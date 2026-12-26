@@ -24,6 +24,7 @@ internal sealed class TreeFlattener
     private readonly Func<object, object> _detailsOf;
     private readonly Func<object, bool?> _hasChildren;
     private readonly string _childrenMember;
+    private readonly Func<object, string> _childrenMemberOf;
     private readonly string _hasChildrenMember;
     private readonly string _isExpandedMember;
     private readonly Dictionary<TreeRow, Subscription> _subs = new();
@@ -48,8 +49,11 @@ internal sealed class TreeFlattener
     public TreeFlattener(Func<object, IEnumerable> childrenOf, Func<object, bool> isExpanded = null,
         Func<object, bool> isSelected = null, Func<object, object> detailsOf = null, string childrenMember = null,
         Func<object, bool?> hasChildren = null, string hasChildrenMember = null, Predicate<object> filter = null,
-        string isExpandedMember = null, Func<IDispatcher> dispatcherOf = null)
+        string isExpandedMember = null, Func<IDispatcher> dispatcherOf = null,
+        Func<object, string> childrenMemberOf = null)
     {
+        // A tree of nodes of several kinds: each names its own member, in place of childrenMember.
+        _childrenMemberOf = childrenMemberOf;
         _filter = filter;
         _childrenOf = childrenOf;
         _isExpanded = isExpanded ?? (static _ => false);
@@ -73,7 +77,8 @@ internal sealed class TreeFlattener
     }
 
     // Whether a node's members are followed: what gives its children, says it has any, or says it is open.
-    private bool WatchesNodes => _childrenMember != null || _hasChildrenMember != null || _isExpandedMember != null;
+    private bool WatchesNodes => _childrenMember != null || _childrenMemberOf != null || _hasChildrenMember != null ||
+                                 _isExpandedMember != null;
 
     /// <summary>The visible rows in display order - the virtualized list binds to this.</summary>
     public FlatRowCollection Rows { get; } = [];
@@ -328,8 +333,9 @@ internal sealed class TreeFlattener
     private void OnNodePropertyChanged(object sender, PropertyChangedEventArgs e)
     {
         var all = string.IsNullOrEmpty(e.PropertyName);
-        if ((all || e.PropertyName == _childrenMember || e.PropertyName == _hasChildrenMember) &&
-            (_childrenMember != null || _hasChildrenMember != null) && !_rereads.Defer(sender))
+        var childrenMember = _childrenMemberOf == null ? _childrenMember : _childrenMemberOf(sender);
+        if ((all || e.PropertyName == childrenMember || e.PropertyName == _hasChildrenMember) &&
+            (childrenMember != null || _hasChildrenMember != null) && !_rereads.Defer(sender))
         {
             Reread(sender);
         }
