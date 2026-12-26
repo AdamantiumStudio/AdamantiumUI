@@ -12,13 +12,19 @@ using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Platforms.IOS;
 
-/// <summary>A window on an iPad: a UIWindow over the whole scene, which sizes it. UIKit is called on the main thread,
-/// the application's own; what it tells reaches the window as the next frame begins.</summary>
+/// <summary>A window on an iPad: a UIWindow over the whole scene, or a smaller one that floats over it. UIKit is called
+/// on the main thread, the application's own; what it tells reaches the window as the next frame begins.</summary>
 internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) : IWindowWorkerService
 {
     // How the window follows a caret that goes under the keyboard, or from under it; the curve is UIViewAnimationCurve's.
     private const double CaretSlideSeconds = 0.2;
     private const nint EaseInOut = 0;
+
+    // The shadow of a floating window, and how much is seen of it while it is carried over where it may be put.
+    private const double ShadowDrop = 8;
+    private const double ShadowRadius = 14;
+    private const float ShadowOpacity = 0.4f;
+    private const double CarriedAlpha = 0.7;
 
     private IWindow _window;
     private IntPtr _root;
@@ -31,6 +37,9 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     private IntPtr _text;
     private IOSBackdrop _backdrop;
     private bool _isTextSecret;
+
+    // Where a floating window was put, in points of the scene; how near it can be there, the scene decides.
+    private Rect _wanted;
 
     // How far what the window draws is slid up for the keyboard, in points.
     private double _raised;
@@ -46,6 +55,9 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
 
     internal bool IsShown { get; private set; }
 
+    /// <summary>Whether the window lies over the others as large as it is, and not over the whole scene.</summary>
+    internal bool Floats { get; private set; }
+
     internal IOSTouches Touches { get; private set; }
 
     internal IOSPointer Pointer { get; private set; }
@@ -59,11 +71,12 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     public void SetWindow(IWindow window)
     {
         _window = window;
+        Floats = window is WindowBase { FloatsOverOthers: true };
         TextInput = new IOSTextInput(window, context);
         TextInput.SetSecret(_isTextSecret);
         TextInput.CaretMoved += FollowCaret;
-        Touches = new IOSTouches(window, context, platform.Input, TextInput);
-        Pointer = new IOSPointer(window, context, platform.Input, TextInput);
+        Touches = new IOSTouches(window, context, platform.Input, platform.Carrier, TextInput);
+        Pointer = new IOSPointer(window, context, platform.Input, platform.Carrier, TextInput);
         Trackpad = new IOSTrackpad(window, context, platform.Input);
         Presses = new IOSPresses(window, context, platform.Input, platform.KeyRepeat, TextInput);
         window.Closed += OnWindowClosed;
@@ -91,20 +104,20 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     /// <summary>Lays what the window draws below the status bar, and has the window take the size that leaves.</summary>
     internal void LayOut()
     {
-        var bounds = UIView.BoundsOf(_root);
-        var insets = UIView.SafeAreaInsetsOf(_root);
-        LeaveRoomForButtons(insets);
-        var top = _window.UseCustomChrome ? insets.Top : FindTopBelowButtons(insets);
-        var frame = new CGRect(insets.Left, top, bounds.Size.Width - insets.Left - insets.Right,
-            bounds.Size.Height - top);
+        var frame = Floats ? UIView.BoundsOf(_root) : FindBelowStatusBar();
         if (frame == UIView.FrameOf(_belowStatusBar) || frame.Size.Width <= 0 || frame.Size.Height <= 0)
         {
             return;
         }
 
         UIView.SetFrame(_belowStatusBar, frame);
-        _corner = frame.Origin;
-        _raised = Math.Min(_raised, MeasureCovered());
+        if (!Floats)
+        {
+            _corner = frame.Origin;
+            _raised = Math.Min(_raised, MeasureCovered());
+            platform.PlaceFloating();
+        }
+
         UIView.SetFrame(_content, FindPlace());
         UIView.SetFrame(_text, FindPlace());
         SizeLayer(frame.Size);
@@ -115,8 +128,53 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         });
     }
 
+    /// <summary>Puts a floating window where it is wanted, or as near to there as the scene has room.</summary>
+    internal void PlaceFloating()
+    {
+        if (!Floats || Handle == IntPtr.Zero || platform.FindFilling() is not { } filling)
+        {
+            return;
+        }
+
+        var place = FloatingWindowPlace.Fit(_wanted, filling.Room);
+        _corner = new CGPoint(place.X, place.Y);
+        UIView.SetFrame(Handle, new CGRect(place.X, place.Y - _raised, place.Width, place.Height));
+        context.Dispatcher.Post(TellPosition);
+    }
+
+    /// <summary>Moves a floating window as its user carries it, in pixels.</summary>
+    internal void MoveTo(double left, double top)
+    {
+        UIView.SetAlpha(Handle, CarriedAlpha);
+        SetPosition(left, top);
+        TellPosition();
+        ((WindowBase)_window).RaiseWindowMoving();
+    }
+
+    /// <summary>The user let go of the window they carried.</summary>
+    internal void EndMove()
+    {
+        UIView.SetAlpha(Handle, 1);
+        ((WindowBase)_window).RaiseWindowMoveCompleted();
+        SlideAfterRelease();
+    }
+
+    /// <summary>Whether the window is at a point of the display, in pixels.</summary>
+    internal bool IsAt(PixelPoint point)
+    {
+        if (!Floats)
+        {
+            return true;
+        }
+
+        var frame = UIView.FrameOf(Handle);
+        var (x, y) = (point.X / _scale - frame.Origin.X, point.Y / _scale - frame.Origin.Y);
+        return x >= 0 && y >= 0 && x < frame.Size.Width && y < frame.Size.Height;
+    }
+
     /// <summary>Slides what the window draws, its size as it was, no further than the entry typed into needs to be above
-    /// the keyboard: in <paramref name="seconds"/>, along <paramref name="curve"/>.</summary>
+    /// the keyboard: in <paramref name="seconds"/>, along <paramref name="curve"/>. A floating one slides itself.
+    /// </summary>
     internal void FollowKeyboard(double seconds, nint curve) =>
         context.Dispatcher.Post(() => Slide(seconds, curve));
 
@@ -147,10 +205,16 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
 
     internal void BecomeActive() => context.Dispatcher.Post(() =>
     {
-        if (!_window.IsClosed && !_window.IsActive)
+        // Another window may have the keyboard by now, and is told of it next.
+        if (!_window.IsClosed && !_window.IsActive && UIWindow.IsKey(Handle))
         {
             _window.BecomeActive(context.UIApplication);
-            TextInput.FollowFocus();
+            TextInput.TakeKeys();
+            if (Floats)
+            {
+                // UIKit gave it the keyboard for a touch, and left it under the other floating ones.
+                Activate();
+            }
         }
     });
 
@@ -176,11 +240,19 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
 
     public void Activate() => platform.RunOnMainThread(() =>
     {
-        if (IsShown)
+        if (!IsShown)
         {
-            platform.PutInFront(this);
-            UIWindow.MakeKeyAndVisible(Handle);
+            return;
         }
+
+        if (platform.IsUnderFloatingAlone(this))
+        {
+            UIWindow.MakeKey(Handle);
+            return;
+        }
+
+        platform.PutInFront(this);
+        UIWindow.MakeKeyAndVisible(Handle);
     });
 
     public PixelPoint ScreenToClient(PixelPoint screen)
@@ -195,15 +267,26 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         return new PixelPoint(client.X + corner.X, client.Y + corner.Y);
     }
 
-    /// <summary>Nothing to do: the system places the window.</summary>
+    /// <summary>Of a floating window alone: the system places any other.</summary>
     public void SetPosition(double left, double top)
     {
+        if (Floats && double.IsFinite(left) && double.IsFinite(top))
+        {
+            _wanted = new Rect(left / _scale, top / _scale, _wanted.Width, _wanted.Height);
+            platform.RunOnMainThread(PlaceFloating);
+        }
     }
 
-    /// <summary>The scene has the last word: the window stays as large as it is.</summary>
+    /// <summary>The scene has the last word: a floating window grows no larger, any other stays as large as it is.
+    /// </summary>
     public void SetSize(double clientWidth, double clientHeight)
     {
-        if (_window is WindowBase window)
+        if (Floats && double.IsFinite(clientWidth) && double.IsFinite(clientHeight))
+        {
+            _wanted = new Rect(_wanted.X, _wanted.Y, clientWidth, clientHeight);
+            platform.RunOnMainThread(PlaceFloating);
+        }
+        else if (_window is WindowBase window)
         {
             window.StopFitting();
         }
@@ -235,11 +318,35 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
 
     public void BeginMoveDrag()
     {
+        var corner = FindCorner();
+        var pointer = platform.Input.Position;
+        Carry(new Vector2<double>(pointer.X - corner.X, pointer.Y - corner.Y));
+    }
+
+    public void BeginMoveDrag(Vector2<double> grab) => Carry(grab * _scale);
+
+    // From where it is seen: one slid up for the keyboard stays there.
+    private void Carry(Vector2<double> grab)
+    {
+        if (Floats && platform.Carrier.Carry(this, grab))
+        {
+            _wanted = new Rect(_corner.X, _corner.Y - _raised, _wanted.Width, _wanted.Height);
+            _raised = 0;
+            PlaceFloating();
+        }
     }
 
     private void Open()
     {
         Handle = UIWindow.Create(platform.Scene);
+        if (Floats)
+        {
+            _wanted = new Rect(FiniteOrZero(_window.Left) / platform.Scale, FiniteOrZero(_window.Top) / platform.Scale,
+                FiniteOrZero(_window.ClientWidth), FiniteOrZero(_window.ClientHeight));
+            CALayer.SetShadow(UIView.LayerOf(Handle), ShadowDrop, ShadowRadius, ShadowOpacity);
+            PlaceFloating();
+        }
+
         var bounds = UIView.BoundsOf(Handle);
         _root = IOSRootView.Create(this, bounds);
         _belowStatusBar = UIView.Create(ObjCRuntime.GetClass("UIView"), bounds);
@@ -285,6 +392,37 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         _window.Width = size.Width * _scale;
         _window.Height = size.Height * _scale;
         _window.UpdateClientSizeFromPlatform(size.Width, size.Height);
+    }
+
+    // The room for floating windows: all that is below the status bar.
+    private Rect Room
+    {
+        get
+        {
+            var frame = UIView.FrameOf(_belowStatusBar);
+            return new Rect(frame.Origin.X, frame.Origin.Y, frame.Size.Width, frame.Size.Height);
+        }
+    }
+
+    private static double FiniteOrZero(double value) => double.IsFinite(value) ? value : 0;
+
+    // Where it was put, not where the keyboard has it slid to for a while.
+    private void TellPosition()
+    {
+        if (!_window.IsClosed)
+        {
+            _window.UpdatePositionFromPlatform((int)Math.Round(_corner.X * _scale),
+                (int)Math.Round(_corner.Y * _scale));
+        }
+    }
+
+    private CGRect FindBelowStatusBar()
+    {
+        var bounds = UIView.BoundsOf(_root);
+        var insets = UIView.SafeAreaInsetsOf(_root);
+        LeaveRoomForButtons(insets);
+        var top = _window.UseCustomChrome ? insets.Top : FindTopBelowButtons(insets);
+        return new CGRect(insets.Left, top, bounds.Size.Width - insets.Left - insets.Right, bounds.Size.Height - top);
     }
 
     // Over a window smaller than the screen the system lays buttons of its own, from iPadOS 26 on: the window's caption
@@ -367,16 +505,29 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
             : 0;
     }
 
+    // Of a floating window, as an entry of the one that fills the scene under it.
     private double FindRaise()
     {
-        var height = UIView.BoundsOf(_belowStatusBar).Size.Height;
-        return Math.Round(EntryAboveKeyboard.FindRaise(_raised, TextInput.FindShown(), height, MeasureCovered()));
+        var filling = Floats ? platform.FindFilling() : this;
+        if (filling == null)
+        {
+            return 0;
+        }
+
+        var room = filling.Room;
+        var shown = TextInput.FindShown();
+        if (Floats && !shown.IsEmpty)
+        {
+            shown = new Rect(shown.X, shown.Y + _corner.Y - room.Y, shown.Width, shown.Height);
+        }
+
+        return Math.Round(EntryAboveKeyboard.FindRaise(_raised, shown, room.Height, filling.MeasureCovered()));
     }
 
     private CGRect FindPlace()
     {
         var size = UIView.BoundsOf(_belowStatusBar).Size;
-        return new CGRect(0, -_raised, size.Width, size.Height);
+        return new CGRect(0, Floats ? 0 : -_raised, size.Width, size.Height);
     }
 
     private PixelPoint FindCorner() =>
@@ -415,7 +566,7 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
             return;
         }
 
-        _slidesOnceReleased = Touches.AreDown || Pointer.IsDown;
+        _slidesOnceReleased = Touches.AreDown || Pointer.IsDown || platform.Carrier.IsCarrying(this);
         var raise = _slidesOnceReleased ? _raised : FindRaise();
         if (raise == _raised)
         {
@@ -423,6 +574,14 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         }
 
         _raised = raise;
+        if (Floats)
+        {
+            var size = UIView.BoundsOf(Handle).Size;
+            UIView.AnimateFrame(Handle, new CGRect(_corner.X, _corner.Y - _raised, size.Width, size.Height), seconds,
+                curve);
+            return;
+        }
+
         UIView.AnimateFrame(_content, FindPlace(), seconds, curve);
         UIView.AnimateFrame(_text, FindPlace(), seconds, curve);
     }
@@ -435,7 +594,9 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         _backdrop?.Detach();
         TextInput.CaretMoved -= FollowCaret;
         TextInput.Detach();
+        platform.Carrier.Forget(this);
         Touches.LetGo();
+        Pointer.LetGo();
         platform.Unregister(this);
         context.UIApplication.RemoveWindow(_window);
         _window.SetHandle(IntPtr.Zero);

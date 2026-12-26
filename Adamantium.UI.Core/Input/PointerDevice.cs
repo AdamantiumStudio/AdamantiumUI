@@ -97,6 +97,15 @@ public sealed class PointerDevice
         }
     }
 
+    /// <summary>What the pointer pressed is not held on for a long press: it carries a window now, say.</summary>
+    internal void EndHold(uint pointerId, uint timestamp)
+    {
+        if (_pointers.TryGetValue(pointerId, out var pointer))
+        {
+            Holding.Cancel(pointer, timestamp);
+        }
+    }
+
     /// <summary>Hands a step of a gesture on a trackpad to the element under the pointer that takes it, as a
     /// <see cref="Gestures.ManipulationEvent"/>. False when none does: the platform turns the wheel then.</summary>
     public bool ProcessTrackpad(RawTrackpadEventArgs e) => _trackpad.Take(e,

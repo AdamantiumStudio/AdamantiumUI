@@ -84,13 +84,18 @@ internal sealed class IOSTextInput : ITextInputTarget
     }
 
     /// <summary>Has the keys go where the focus is, and shows the keyboard or hides it.</summary>
-    internal void FollowFocus()
+    internal void FollowFocus() => Follow(_isTouched);
+
+    /// <summary>The window has the keys again: they go where its focus is, and the keyboard is as it was left.</summary>
+    internal void TakeKeys() => Follow(ShowsKeyboard);
+
+    private void Follow(bool showsKeyboard)
     {
         CaretMoved?.Invoke();
         TakesText = FindEntry() != null;
         var view = TakesText ? _textView : _keysView;
         var showedKeyboard = ShowsKeyboard;
-        ShowsKeyboard = _isTouched;
+        ShowsKeyboard = TakesText && showsKeyboard;
         if (view == IntPtr.Zero)
         {
             return;

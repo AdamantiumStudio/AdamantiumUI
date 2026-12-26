@@ -4,6 +4,8 @@
   caption of every theme goes on beside. On an iPad it follows the buttons iPadOS lays over a window smaller than the
   screen; a window without a caption begins below them.
 - The sandbox's music on an iPad: its track, pause and the next one are on the lock screen and in the Control Center.
+- On an iPad a tab torn off a docking area floats over the application as a window of its own size, which is carried by
+  its caption or its tab, with a finger, a mouse or a trackpad, and docks back.
 
 ### Changed
 

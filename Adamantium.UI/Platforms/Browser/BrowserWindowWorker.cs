@@ -38,7 +38,7 @@ internal sealed class BrowserWindowWorker : IWindowWorkerService
         _window = window;
         _canvas = _platform.Add(this);
         window.Closed += OnWindowClosed;
-        _floats = window is WindowBase { FloatsOnPage: true };
+        _floats = window is WindowBase { FloatsOverOthers: true };
         var isOverPage = BrowserPage.OpenCanvas(_canvas, window.GetType().Name, Extent(window.ClientWidth, window.Width),
             Extent(window.ClientHeight, window.Height), _floats);
 

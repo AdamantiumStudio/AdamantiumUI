@@ -42,6 +42,7 @@ internal sealed class IOSPlatform : IApplicationPlatform
         Mouse.Platform = Input;
         Keyboard.Platform = Input;
         PlatformSettings.Platform = Input;
+        Displays.Platform = new NoDesktop();
     }
 
     public event Action ModalLoopTick
@@ -55,6 +56,9 @@ internal sealed class IOSPlatform : IApplicationPlatform
     public bool HasPendingWork => _work.HasPending;
 
     internal IOSInput Input { get; } = new();
+
+    /// <summary>What carries a floating window: the pointer that does may have gone down in another.</summary>
+    internal IOSWindowCarrier Carrier { get; } = new();
 
     /// <summary>The key held down on an attached keyboard, of which there is one for all windows.</summary>
     internal IOSKeyRepeat KeyRepeat { get; }
@@ -138,7 +142,7 @@ internal sealed class IOSPlatform : IApplicationPlatform
     {
         for (var index = _windows.Count - 1; index >= 0; index--)
         {
-            if (_windows[index].IsShown)
+            if (_windows[index].IsShown && _windows[index].IsAt(point))
             {
                 return _windows[index].Handle;
             }
@@ -165,6 +169,24 @@ internal sealed class IOSPlatform : IApplicationPlatform
         if (_windows.Remove(window))
         {
             _windows.Add(window);
+        }
+    }
+
+    /// <summary>Whether floating windows lie over <paramref name="window"/>, which they stay over, and nothing else
+    /// does.</summary>
+    internal bool IsUnderFloatingAlone(IOSWindowWorker window) =>
+        _windows.FindLast(shown => shown.IsShown) != window &&
+        _windows.FindLast(shown => shown.IsShown && !shown.Floats) == window;
+
+    /// <summary>The window that fills the scene, over which the others float; null while none is shown.</summary>
+    internal IOSWindowWorker FindFilling() => _windows.Find(window => window.IsShown && !window.Floats);
+
+    /// <summary>The scene has another size: keeps the floating windows where they can be reached.</summary>
+    internal void PlaceFloating()
+    {
+        foreach (var window in _windows)
+        {
+            window.PlaceFloating();
         }
     }
 
