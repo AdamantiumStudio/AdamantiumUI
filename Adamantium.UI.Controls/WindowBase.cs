@@ -705,7 +705,7 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
 
     /// <summary>Whether, where a window fills all there is - a page in a browser, an iPad - this one lies over the
     /// others as large as it is.</summary>
-    internal virtual bool FloatsOverOthers => false;
+    internal bool FloatsOverOthers { get; init; }
 
     /// <summary>Shows the caption, unless the window's author said otherwise.</summary>
     internal void ShowCaption()

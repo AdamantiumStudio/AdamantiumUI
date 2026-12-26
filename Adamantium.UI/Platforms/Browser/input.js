@@ -326,11 +326,24 @@ export function holdMouse(id) {
     const shown = canvases.get(id);
     shown.mouse = mouse;
     captureMouse(id, true);
-    shown.canvas.style.opacity = 0.7;
+    shown.isCarried = true;
+    applyOpacity(shown);
     for (const end of ['pointerup', 'pointercancel']) {
-        addEventListener(end, () => shown.canvas.style.opacity = '', { once: true, capture: true });
+        addEventListener(end, () => {
+            shown.isCarried = false;
+            applyOpacity(shown);
+        }, { once: true, capture: true });
     }
 }
+
+/** How much is seen of a window, its shadow too: 0 to 1. */
+export function setOpacity(id, opacity) {
+    const shown = canvases.get(id);
+    shown.opacity = opacity;
+    applyOpacity(shown);
+}
+
+const applyOpacity = ({ canvas, opacity, isCarried }) => canvas.style.opacity = isCarried ? opacity * 0.7 : opacity;
 
 export function setCursor(name) {
     cursor = name;

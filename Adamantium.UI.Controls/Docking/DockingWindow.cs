@@ -17,5 +17,8 @@ public class DockingWindow : Window
     /// knows.</summary>
     public DockingArea Area { get; internal set; }
 
-    internal override bool FloatsOverOthers => true;
+    public DockingWindow()
+    {
+        FloatsOverOthers = true;
+    }
 }

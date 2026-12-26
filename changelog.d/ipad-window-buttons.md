@@ -6,6 +6,8 @@
 - The sandbox's music on an iPad: its track, pause and the next one are on the lock screen and in the Control Center.
 - On an iPad a tab torn off a docking area floats over the application as a window of its own size, which is carried by
   its caption or its tab, with a finger, a mouse or a trackpad, and docks back.
+- On an iPad and on a page a tab torn off by `TabTearOffBehavior` floats the same way, and can be carried back into a
+  strip; it opened over all there is.
 
 ### Changed
 

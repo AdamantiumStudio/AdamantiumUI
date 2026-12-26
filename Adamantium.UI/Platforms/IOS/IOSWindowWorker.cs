@@ -104,7 +104,12 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     /// <summary>Lays what the window draws below the status bar, and has the window take the size that leaves.</summary>
     internal void LayOut()
     {
-        var frame = Floats ? UIView.BoundsOf(_root) : FindBelowStatusBar();
+        if (Handle == IntPtr.Zero)
+        {
+            return;
+        }
+
+        var frame = Floats ? UIView.BoundsOf(Handle) : FindBelowStatusBar();
         if (frame == UIView.FrameOf(_belowStatusBar) || frame.Size.Width <= 0 || frame.Size.Height <= 0)
         {
             return;
@@ -145,7 +150,7 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     /// <summary>Moves a floating window as its user carries it, in pixels.</summary>
     internal void MoveTo(double left, double top)
     {
-        UIView.SetAlpha(Handle, CarriedAlpha);
+        UpdateOverlayTraits();
         SetPosition(left, top);
         TellPosition();
         ((WindowBase)_window).RaiseWindowMoving();
@@ -154,7 +159,7 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     /// <summary>The user let go of the window they carried.</summary>
     internal void EndMove()
     {
-        UIView.SetAlpha(Handle, 1);
+        UpdateOverlayTraits();
         ((WindowBase)_window).RaiseWindowMoveCompleted();
 
         // Where it lies now its entry may be under the keyboard.
@@ -288,6 +293,9 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         {
             _wanted = new Rect(_wanted.X, _wanted.Y, clientWidth, clientHeight);
             platform.RunOnMainThread(PlaceFloating);
+
+            // UIKit lays out no window that is hidden, as one is until its first frame, and no frame is of no size.
+            platform.RunOnMainThread(LayOut);
         }
         else if (_window is WindowBase window)
         {
@@ -297,9 +305,18 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         context.Dispatcher.Post(TakeSize);
     }
 
-    public void UpdateOverlayTraits()
+    /// <summary>By UIKit: its shadow and what lies around the frames fade with them.</summary>
+    public bool AppliesWindowOpacity => true;
+
+    /// <summary>How much is seen of the window: less while it is carried.</summary>
+    public void UpdateOverlayTraits() => platform.RunOnMainThread(() =>
     {
-    }
+        if (Handle != IntPtr.Zero)
+        {
+            var opacity = double.IsNaN(_window.WindowOpacity) ? 1 : Math.Clamp(_window.WindowOpacity, 0, 1);
+            UIView.SetAlpha(Handle, platform.Carrier.IsCarrying(this) ? opacity * CarriedAlpha : opacity);
+        }
+    });
 
     /// <summary>Activates it too: the keys are for the window the user sees in front.</summary>
     public void RaiseWithoutActivation() => Activate();
@@ -342,6 +359,7 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     private void Open()
     {
         Handle = UIWindow.Create(platform.Scene);
+        UpdateOverlayTraits();
         if (Floats)
         {
             _wanted = new Rect(FiniteOrZero(_window.Left) / platform.Scale, FiniteOrZero(_window.Top) / platform.Scale,
