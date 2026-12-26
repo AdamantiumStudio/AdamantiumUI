@@ -39,7 +39,7 @@ public class PenTool : ICanvasTool
 
     public void OnPressed(InfiniteCanvas canvas, CanvasPointerEventArgs e)
     {
-        if (e.Button != MouseButtons.Left || canvas.Scene == null || canvas is not DrawingBoard { Ink: { } ink } board) return;
+        if (e.Button != MouseButtons.Left || canvas.Scene == null || canvas is not { IsDrawing: true, Ink: { } ink }) return;
 
         // The second click on the last vertex finishes the line. Read from the click COUNT, which is where a double
         // click lives in this engine, and taken here so the press does not also place another vertex.
@@ -56,7 +56,7 @@ public class PenTool : ICanvasTool
         {
             if (_drawing == null)
             {
-                _drawing = new StrokeItem(e.World, ink.Copy(), canvas.ScreenToWorldLength(board.InkThickness));
+                _drawing = new StrokeItem(e.World, ink.Copy(), canvas.ScreenToWorldLength(canvas.InkThickness));
                 _drawing.Add(e.World);
                 _chaining = true;
             }
@@ -70,7 +70,7 @@ public class PenTool : ICanvasTool
             return;
         }
 
-        var stroke = new StrokeItem(e.World, ink.Copy(), canvas.ScreenToWorldLength(board.InkThickness));
+        var stroke = new StrokeItem(e.World, ink.Copy(), canvas.ScreenToWorldLength(canvas.InkThickness));
         stroke.Add(e.World, WeightOf(e));
         _freehand[e.PointerId] = (stroke, e.Screen);
 

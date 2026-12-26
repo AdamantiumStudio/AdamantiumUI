@@ -17,9 +17,9 @@ namespace Adamantium.UITests;
 [TestFixture]
 public class CanvasObjectReleaseTests
 {
-    private static (DrawingBoard Canvas, CanvasScene Scene, TrackingCollection<ICanvasObject> Objects) Stage()
+    private static (InfiniteCanvas Canvas, CanvasScene Scene, TrackingCollection<ICanvasObject> Objects) Stage()
     {
-        var canvas = new DrawingBoard();
+        var canvas = new InfiniteCanvas();
         canvas.Measure(new Size<double>(800, 600), force: true);
         canvas.Arrange(new Rect(0, 0, 800, 600));
 

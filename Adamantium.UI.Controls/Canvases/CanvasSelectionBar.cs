@@ -13,7 +13,7 @@ public class CanvasSelectionBar : Control, ICanvasPart
     public static readonly AdamantiumProperty CanvasProperty = AdamantiumProperty.Register(nameof(Canvas),
         typeof(InfiniteCanvas), typeof(CanvasSelectionBar), new PropertyMetadata(null, OnCanvasChanged));
 
-    /// <summary>Whether the canvas is a <see cref="DrawingBoard"/> - which is what the actions that only mean something
+    /// <summary>Whether the canvas is drawn on - which is what the actions that only mean something
     /// to a drawing are shown by.</summary>
     public static readonly AdamantiumProperty IsDrawingProperty = AdamantiumProperty.Register(nameof(IsDrawing),
         typeof(Boolean), typeof(CanvasSelectionBar), new PropertyMetadata(false));

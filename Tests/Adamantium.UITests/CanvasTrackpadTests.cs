@@ -23,7 +23,7 @@ public class CanvasTrackpadTests
     [SetUp]
     public void SetUp()
     {
-        _canvas = new DrawingBoard { Background = Brushes.White, Scene = new CanvasScene(), Tool = new PenTool() };
+        _canvas = new InfiniteCanvas { Background = Brushes.White, Scene = new CanvasScene(), Tool = new PenTool() };
         _window = new Window { Width = 1000, Height = 600, Content = _canvas };
         for (var i = 0; i < 5; i++)
         {

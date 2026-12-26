@@ -143,7 +143,7 @@ public class CanvasItemNamesTests
     [Test]
     public void ASearch_FindsByName_IgnoringCase_AndAGroupByWhatIsInIt()
     {
-        var board = new DrawingBoard { SearchText = "BOLT" };
+        var board = new InfiniteCanvas { SearchText = "BOLT" };
 
         Assert.Multiple(() =>
         {
@@ -162,7 +162,7 @@ public class CanvasItemNamesTests
         scene.Add(Box("Bolts"));
         scene.Add(Box("Nuts"));
         scene.Add(Box("Bolt cover"));
-        var board = new DrawingBoard { Scene = scene, UIContext = _loop.UIContext };
+        var board = new InfiniteCanvas { Scene = scene, UIContext = _loop.UIContext };
         var inspector = new CanvasInspector { Canvas = board };
 
         board.SearchText = "bolt";
@@ -186,7 +186,7 @@ public class CanvasItemNamesTests
     public void TheInspectorsList_IsReadOnce_ForManyItemsPutIn()
     {
         var scene = new CanvasScene();
-        var board = new DrawingBoard { Scene = scene, UIContext = _loop.UIContext };
+        var board = new InfiniteCanvas { Scene = scene, UIContext = _loop.UIContext };
         var inspector = new CanvasInspector { Canvas = board, ShowsStructure = true, UIContext = _loop.UIContext };
         _loop.Drain();
         var before = inspector.Structure;
@@ -212,7 +212,7 @@ public class CanvasItemNamesTests
     public void TheInspectorsListNotShown_IsCounted_AndMadeWhenTurnedTo()
     {
         var scene = new CanvasScene();
-        var board = new DrawingBoard { Scene = scene, UIContext = _loop.UIContext };
+        var board = new InfiniteCanvas { Scene = scene, UIContext = _loop.UIContext };
         var inspector = new CanvasInspector { Canvas = board, ShowsProperties = true, UIContext = _loop.UIContext };
         _loop.Drain();
         var before = inspector.Structure;
@@ -233,7 +233,7 @@ public class CanvasItemNamesTests
         });
     }
 
-    private sealed class SheetsBoard : DrawingBoard
+    private sealed class SheetsBoard : InfiniteCanvas
     {
         public override string PlaceOf(ICanvasItem item) => "sheet 3";
     }
@@ -253,7 +253,7 @@ public class CanvasItemNamesTests
         var withName = inspector.Header;
         sheets.SelectMany([unnamed], false);
         var withoutName = inspector.Header;
-        var plain = new CanvasInspector { Canvas = new DrawingBoard { Scene = new CanvasScene() } };
+        var plain = new CanvasInspector { Canvas = new InfiniteCanvas { Scene = new CanvasScene() } };
 
         Assert.Multiple(() =>
         {
@@ -266,7 +266,7 @@ public class CanvasItemNamesTests
     [Test]
     public void ADrawingsOwnActions_CanBeLeftOut()
     {
-        var inspector = new CanvasInspector { Canvas = new DrawingBoard() };
+        var inspector = new CanvasInspector { Canvas = new InfiniteCanvas() };
         Assert.Multiple(() =>
         {
             Assert.That(inspector.DrawingActions, Is.EqualTo(Visibility.Visible));

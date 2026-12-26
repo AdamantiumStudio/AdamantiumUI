@@ -329,7 +329,7 @@
         </DrawingGroup>
     </DrawingImage>
 
-    <DrawingImage x:Key="DrawingBoardTabIcon">
+    <DrawingImage x:Key="InfiniteCanvasTabIcon">
         <DrawingGroup>
             <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,16,16"/></GeometryDrawing.Geometry></GeometryDrawing>
             <GeometryDrawing Geometry="M8,8 C6,4 2,4 2,8 C2,12 6,12 8,8 C10,4 14,4 14,8 C14,12 10,12 8,8 Z"

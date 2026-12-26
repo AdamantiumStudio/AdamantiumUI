@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Scenario xmlns="http://adamantium/automation/scenario" Description="The DrawingBoard page: a tool chosen, the plane cleared after its question is answered, a rectangle dragged out on it, listed in the layers, and both taken back by undo; then ink from a pen and from fingers, and a pinch over the drawing.">
-  <Select Target="id=GalleryTabs/id=DrawingBoard" />
+<Scenario xmlns="http://adamantium/automation/scenario" Description="The InfiniteCanvas page: a tool chosen, the plane cleared after its question is answered, a rectangle dragged out on it, listed in the layers, and both taken back by undo; then ink from a pen and from fingers, and a pinch over the drawing.">
+  <Select Target="id=GalleryTabs/id=InfiniteCanvas" />
   <Wait Target="id=Canvas" />
   <Toggle Target="id=PART_ToolRail/id=Rectangle" />
   <Expect Target="id=PART_ToolRail/id=Rectangle" Toggle="On" />

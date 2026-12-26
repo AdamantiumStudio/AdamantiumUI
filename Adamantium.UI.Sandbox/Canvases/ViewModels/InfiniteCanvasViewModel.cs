@@ -11,12 +11,12 @@ using Adamantium.UI.Core.Media;
 
 namespace Adamantium.UI.Sandbox.Canvases.ViewModels;
 
-/// <summary>Drawing board tab: ink, shapes, curves, text and pictures on an unbounded plane, with controls put down among
+/// <summary>Infinite canvas tab: ink, shapes, curves, text and pictures on an unbounded plane, with controls put down among
 /// them.</summary>
 [ViewModel]
-public partial class DrawingBoardViewModel : CanvasPageViewModel
+public partial class InfiniteCanvasViewModel : CanvasPageViewModel
 {
-    public DrawingBoardViewModel() : base("DrawingBoard", "drawing-board-layout.json")
+    public InfiniteCanvasViewModel() : base("InfiniteCanvas", "infinite-canvas-layout.json")
     {
         // The ORDER is the order the rail shows them in, and the only thing said here about showing them: what each one
         // is called, what it looks like and which key picks it are the tool's own business.

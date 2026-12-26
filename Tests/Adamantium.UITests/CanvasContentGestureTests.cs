@@ -13,7 +13,7 @@ namespace Adamantium.UITests;
 /// the band opens as before; the pointer wears its cursor where no item is.</summary>
 public class CanvasContentGestureTests
 {
-    private sealed class ContentBoard : DrawingBoard
+    private sealed class ContentBoard : InfiniteCanvas
     {
         public ContentBoard(ICanvasContentGesture gesture)
         {

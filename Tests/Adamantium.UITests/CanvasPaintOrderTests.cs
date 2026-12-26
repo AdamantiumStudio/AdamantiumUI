@@ -222,7 +222,7 @@ public class CanvasPaintOrderTests
     [Test]
     public void AControlRaisedOverAFilledShapeIsDrawnOverIt()
     {
-        var (root, canvas, scene, cache) = Stage(new DrawingBoard());
+        var (root, canvas, scene, cache) = Stage(new InfiniteCanvas());
 
         var shape = new ShapeItem(CanvasShape.Rectangle, new Rect(40, 40, 200, 140), null, 0, Brushes.DeepPink);
         var picture = new Image { Background = Brushes.White, Width = 160, Height = 90 };
@@ -275,7 +275,7 @@ public class CanvasPaintOrderTests
     [Test]
     public void AnOrdinaryControlIsDeafWhileThePlaneIsArranged()
     {
-        var (root, canvas, scene, cache) = Stage(new DrawingBoard());
+        var (root, canvas, scene, cache) = Stage(new InfiniteCanvas());
         canvas.IsDesignMode = true;
 
         var button = new Adamantium.UI.Controls.Buttons.Button();

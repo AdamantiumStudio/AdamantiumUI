@@ -13,7 +13,7 @@ using Adamantium.UI.Core.Media;
 
 namespace Adamantium.UI.Sandbox.Canvases.ViewModels;
 
-/// <summary>What the drawing board's tab and the node graph's tab have in common: the plane. The wheel zooms toward the
+/// <summary>What the infinite canvas's tab and the node graph's tab have in common: the plane. The wheel zooms toward the
 /// cursor, the middle button - or space and the left one - pans, and neither ever reaches an edge.
 /// <para>The camera's <c>Scale</c> and <c>Offset</c> are bound both ways, so the readout is the state itself rather than
 /// a copy of it.</para></summary>

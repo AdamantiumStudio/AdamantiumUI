@@ -9,7 +9,7 @@ namespace Adamantium.UI.Controls.Canvases;
 
 /// <summary>A graph of nodes on an <see cref="InfiniteCanvas"/>: the application's node objects, each shown as a
 /// <see cref="CanvasNode"/>, the wires between their sockets, the list of kinds on its panel's second tab, and the titled
-/// frames that comment on a group of them. Nothing is drawn by hand here - that is a <see cref="DrawingBoard"/>.</summary>
+/// frames that comment on a group of them. Nothing is drawn by hand here - that is an <see cref="InfiniteCanvas"/>.</summary>
 public class NodeGraph : InfiniteCanvas
 {
     private readonly CanvasGraphHost _graph;
@@ -428,6 +428,8 @@ public class NodeGraph : InfiniteCanvas
     protected override void OnSceneLeft() => _graph.StopFollowing();
 
     protected override void OnCommandsAsk() => _comment?.RaiseCanExecuteChanged();
+
+    public override Boolean IsDrawing => false;
 
     protected override bool Snaps => false;
 

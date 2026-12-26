@@ -34,7 +34,7 @@ public class CanvasPenAndFingersTests
         Gestures.HoldingTime = TimeSpan.FromHours(1);
 
         _scene = new CanvasScene();
-        _canvas = new DrawingBoard
+        _canvas = new InfiniteCanvas
         {
             Ink = new SolidColorBrush(Colors.Red),
             InkThickness = 4,

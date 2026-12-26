@@ -40,7 +40,7 @@ public class CanvasOrderTests
 
     // The INK too: a pen with no brush does not start a stroke at all, and a test that drew nothing would pass half its
     // assertions without ever having drawn.
-    private DrawingBoard Canvas() => Canvas(new DrawingBoard { Ink = Brushes.Black });
+    private InfiniteCanvas Canvas() => Canvas(new InfiniteCanvas { Ink = Brushes.Black });
 
     private T Canvas<T>(T canvas) where T : InfiniteCanvas
     {

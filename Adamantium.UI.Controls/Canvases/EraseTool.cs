@@ -45,7 +45,7 @@ public class EraseTool : ICanvasTool
     /// shows how wide the rubber is.</summary>
     public Cursor Cursor { get; set; } = Cursors.None;
 
-    private static double SizeOn(InfiniteCanvas canvas) => (canvas as DrawingBoard)?.EraserSize ?? 0;
+    private static double SizeOn(InfiniteCanvas canvas) => canvas.IsDrawing ? canvas.EraserSize : 0;
 
     /// <summary>What this eraser takes. Set once, when the eraser is made: the two are separate TOOLS rather than one
     /// tool with a switch, so picking which one you want is the same act as picking any other tool.</summary>
@@ -55,7 +55,7 @@ public class EraseTool : ICanvasTool
 
     public void OnPressed(InfiniteCanvas canvas, CanvasPointerEventArgs e)
     {
-        if (e.Button != MouseButtons.Left || canvas.Scene == null || canvas is not DrawingBoard) return;
+        if (e.Button != MouseButtons.Left || canvas.Scene == null || !canvas.IsDrawing) return;
 
         _erasing = true;
         _last = e.Pointer;
@@ -116,7 +116,7 @@ public class EraseTool : ICanvasTool
 
     private void Rub(InfiniteCanvas canvas, Vector2<double> world)
     {
-        if (canvas.Scene is not { } scene || canvas is not DrawingBoard) return;
+        if (canvas.Scene is not { } scene || !canvas.IsDrawing) return;
 
         var radius = canvas.ScreenToWorldLength(SizeOn(canvas)) / 2;
         var reach = new Rect(world.X - radius, world.Y - radius, radius * 2, radius * 2);

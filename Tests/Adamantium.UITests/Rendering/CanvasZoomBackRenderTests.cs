@@ -81,7 +81,7 @@ public class CanvasZoomBackRenderTests
     [Test]
     public void TheDrawingComesBackWhenTheCameraDoes()
     {
-        var canvas = new DrawingBoard
+        var canvas = new InfiniteCanvas
         {
             Template = Template(),
             Scene = new CanvasScene(),

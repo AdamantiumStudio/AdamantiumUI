@@ -14,9 +14,9 @@ namespace Adamantium.UITests;
 /// inspector only shows. Turned off, everything comes back.</summary>
 public class CanvasReadOnlyTests
 {
-    private static (DrawingBoard Canvas, CanvasScene Scene) Stage()
+    private static (InfiniteCanvas Canvas, CanvasScene Scene) Stage()
     {
-        var canvas = new DrawingBoard();
+        var canvas = new InfiniteCanvas();
         var window = new Window { Width = 800, Height = 600, Content = canvas };
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         canvas.Measure(new Size<double>(800, 600), force: true);
@@ -220,7 +220,7 @@ public class CanvasReadOnlyTests
     }
 
     // A canvas whose own turn of what it shows changes no item lets the turn be taken back while only looked at.
-    private sealed class TurningBoard : DrawingBoard
+    private sealed class TurningBoard : InfiniteCanvas
     {
         protected override bool AllowsUndoWhileReadOnly(ICanvasStep step) => step?.Reason == "Turn";
     }

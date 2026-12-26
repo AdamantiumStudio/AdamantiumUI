@@ -879,7 +879,7 @@ public class CanvasConnectionTests
 
     private static NodeGraph Canvas(ElementItem left, ElementItem right)
     {
-        // A GRAPH, which is the only place a wire exists at all: a drawing board does not offer nodes, and a gesture
+        // A GRAPH, which is the only place a wire exists at all: a canvas to draw on does not offer nodes, and a gesture
         // that joins two of them has nothing to take hold of.
         var canvas = new NodeGraph();
         canvas.Measure(new Size<double>(800, 600), force: true);

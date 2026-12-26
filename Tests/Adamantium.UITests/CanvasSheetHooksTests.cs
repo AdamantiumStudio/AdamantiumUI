@@ -20,7 +20,7 @@ public class CanvasSheetHooksTests
 {
     private static readonly Rect Sheet = new(0, 0, 100, 80);
 
-    private sealed class SheetBoard : DrawingBoard
+    private sealed class SheetBoard : InfiniteCanvas
     {
         public bool Shared { get; set; } = true;
 

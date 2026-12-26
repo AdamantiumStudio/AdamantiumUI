@@ -17,8 +17,9 @@ using Adamantium.UI.Core.Templates;
 
 namespace Adamantium.UI.Controls.Canvases;
 
-/// <summary>An unbounded plane to draw and design on: panning moves the camera (<see cref="Offset"/>), the scene is in double
-/// world coordinates (screen = world * Scale + Offset), and only visible grid lines are drawn.</summary>
+/// <summary>An unbounded plane to draw and design on: ink, shapes, curves, text and pictures, with working controls among
+/// them. Panning moves the camera (<see cref="Offset"/>), the scene is in double world coordinates (screen = world * Scale
+/// + Offset), and only visible grid lines are drawn. A graph of nodes is a <see cref="NodeGraph"/>.</summary>
 public partial class InfiniteCanvas : Control, ISceneFollower, ITrackpadPanTarget
 {
     private readonly EasedValue _zoom;
@@ -492,10 +493,10 @@ public partial class InfiniteCanvas : Control, ISceneFollower, ITrackpadPanTarge
 
     public IEnumerable GridStyles => GetValue<IEnumerable>(GridStylesProperty);
 
-    /// <summary>Whether the plane is a <see cref="DrawingBoard"/>, as a switch a binding can ask. A line offered only on
-    /// a drawing - snapping, which a graph does none of - says so itself: <c>IsVisible="{Binding IsDrawing}"</c>, with no
-    /// help from whatever panel it is written in.</summary>
-    public Boolean IsDrawing => this is DrawingBoard;
+    /// <summary>Whether the plane is drawn on, as a switch a binding can ask; a <see cref="NodeGraph"/> is not. A line
+    /// offered only on a drawing - snapping, which a graph does none of - says so itself:
+    /// <c>IsVisible="{Binding IsDrawing}"</c>, with no help from whatever panel it is written in.</summary>
+    public virtual Boolean IsDrawing => true;
 
     /// <summary>An inspector over this plane: the canvas listens to its <see cref="PropertyGrid.ValueChanging"/> and
     /// <see cref="PropertyGrid.ValueChanged"/> to repaint and record an undo step, since plane items raise no events.</summary>
@@ -1456,14 +1457,18 @@ public partial class InfiniteCanvas : Control, ISceneFollower, ITrackpadPanTarge
 
     /// <summary>What the commands answer from has just moved - the selection, or the plane. A derived canvas raises the
     /// availability of its own commands here, or a button bound to one stays as it was first asked.</summary>
-    protected virtual void OnCommandsAsk() { }
+    protected virtual void OnCommandsAsk()
+    {
+        _toSvg?.RaiseCanExecuteChanged();
+        _fromSvg?.RaiseCanExecuteChanged();
+    }
 
     /// <summary>Whether points are pulled at all while placing - to the grid, or to what the canvas shows - see
     /// <see cref="TrySnap"/>.</summary>
     protected virtual bool Snaps => true;
 
     /// <summary>Whether the eraser end of a pen rubs out, whatever tool is in hand.</summary>
-    protected virtual bool PenErases => false;
+    protected virtual bool PenErases => IsDrawing;
 
     /// <summary>A double click on empty plane at that point in the world; true when it was answered.</summary>
     protected virtual bool OnEmptyPlaneDoubleClick(Vector2<double> world) => false;
@@ -1478,11 +1483,12 @@ public partial class InfiniteCanvas : Control, ISceneFollower, ITrackpadPanTarge
     protected internal virtual void OnEmptyPlaneClick(Vector2<double> world) { }
 
     /// <summary>The scene the canvas shows arrived - given, or taken back from another canvas. A derived canvas that
-    /// keeps the application's objects in step with the scene starts following it here.</summary>
-    protected virtual void OnSceneShown(ICanvasScene scene) { }
+    /// keeps objects of its own in step with the scene starts following it here, in place of <see cref="Objects"/>.
+    /// </summary>
+    protected virtual void OnSceneShown(ICanvasScene scene) => _drawing.SetScene(scene);
 
     /// <summary>...and the canvas let go of it: replaced, taken by another canvas, or the canvas discarded.</summary>
-    protected virtual void OnSceneLeft() { }
+    protected virtual void OnSceneLeft() => _drawing.StopFollowing();
 
     private void Selected()
     {

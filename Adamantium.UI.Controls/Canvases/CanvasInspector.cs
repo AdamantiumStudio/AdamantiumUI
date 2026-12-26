@@ -156,7 +156,7 @@ public class CanvasInspector : Control, ICanvasPart
     /// (<see cref="ShowsDrawingActions"/>).</summary>
     public static readonly AdamantiumProperty ClearActionProperty = Face(nameof(ClearAction));
 
-    /// <summary>Whether the canvas is a <see cref="DrawingBoard"/> - which the rows that only mean something to a drawing
+    /// <summary>Whether the canvas is drawn on - which the rows that only mean something to a drawing
     /// are shown by.</summary>
     public static readonly AdamantiumProperty IsDrawingProperty = AdamantiumProperty.Register(nameof(IsDrawing),
         typeof(Boolean), typeof(CanvasInspector), new PropertyMetadata(false));
@@ -312,11 +312,11 @@ public class CanvasInspector : Control, ICanvasPart
     public static readonly AdamantiumProperty FrameCommandProperty = AdamantiumProperty.Register(
         nameof(FrameCommand), typeof(ICommand), typeof(CanvasInspector), new PropertyMetadata(null));
 
-    /// <summary>The board's <see cref="DrawingBoard.ExportSvgCommand"/>; null on any other plane.</summary>
+    /// <summary>The drawing's <see cref="InfiniteCanvas.ExportSvgCommand"/>; null on a graph.</summary>
     public static readonly AdamantiumProperty ExportSvgCommandProperty = AdamantiumProperty.Register(
         nameof(ExportSvgCommand), typeof(ICommand), typeof(CanvasInspector), new PropertyMetadata(null));
 
-    /// <summary>The board's <see cref="DrawingBoard.ImportSvgCommand"/>; null on any other plane.</summary>
+    /// <summary>The drawing's <see cref="InfiniteCanvas.ImportSvgCommand"/>; null on a graph.</summary>
     public static readonly AdamantiumProperty ImportSvgCommandProperty = AdamantiumProperty.Register(
         nameof(ImportSvgCommand), typeof(ICommand), typeof(CanvasInspector), new PropertyMetadata(null));
 
@@ -759,7 +759,7 @@ public class CanvasInspector : Control, ICanvasPart
 
     private void ReadKind()
     {
-        IsDrawing = Canvas is DrawingBoard;
+        IsDrawing = Canvas is { IsDrawing: true };
         IsGraph = Canvas is NodeGraph;
         OffersNodes = Canvas?.OffersNodes ?? false;
         OwnContent = Canvas?.InspectorContent;
@@ -767,10 +767,9 @@ public class CanvasInspector : Control, ICanvasPart
         SetCurrentValue(DrawingActionsProperty, Shown(IsDrawing && ShowsDrawingActions));
         SetCurrentValue(ClearActionProperty, Shown(ShowsDrawingActions));
 
-        var board = Canvas as DrawingBoard;
         SetCurrentValue(FrameCommandProperty, (Canvas as NodeGraph)?.FrameCommand);
-        SetCurrentValue(ExportSvgCommandProperty, board?.ExportSvgCommand);
-        SetCurrentValue(ImportSvgCommandProperty, board?.ImportSvgCommand);
+        SetCurrentValue(ExportSvgCommandProperty, IsDrawing ? Canvas.ExportSvgCommand : null);
+        SetCurrentValue(ImportSvgCommandProperty, IsDrawing ? Canvas.ImportSvgCommand : null);
     }
 
     // The settings sections for the tool in hand, matched by the tool's own name, so an added tool can have settings.

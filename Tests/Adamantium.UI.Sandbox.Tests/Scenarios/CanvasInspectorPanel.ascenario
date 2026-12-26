@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Scenario xmlns="http://adamantium/automation/scenario" Description="The inspector's panel beside the plane of a drawing board: its faces turned, folded to a strip and opened again by its button, pressed as a hand presses it, on the face it was left.">
-  <Select Target="id=GalleryTabs/id=DrawingBoard" />
+<Scenario xmlns="http://adamantium/automation/scenario" Description="The inspector's panel beside the plane of an infinite canvas: its faces turned, folded to a strip and opened again by its button, pressed as a hand presses it, on the face it was left.">
+  <Select Target="id=GalleryTabs/id=InfiniteCanvas" />
   <Wait Target="id=Canvas" />
   <Expect Target="id=FoldButton" Offscreen="False" />
   <Select Target="id=AddTab" />

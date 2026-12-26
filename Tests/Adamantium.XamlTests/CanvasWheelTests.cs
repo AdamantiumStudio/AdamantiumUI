@@ -98,9 +98,9 @@ public class CanvasWheelTests
         for (var i = 0; i < 60; i++) TreeLoop.Animations.Tick(1 / 60.0);
     }
 
-    private static (DrawingBoard Canvas, ScrollViewer Scroller, StackPanel Rows) Listed(int count)
+    private static (InfiniteCanvas Canvas, ScrollViewer Scroller, StackPanel Rows) Listed(int count)
     {
-        var canvas = new DrawingBoard { Scene = new CanvasScene() };
+        var canvas = new InfiniteCanvas { Scene = new CanvasScene() };
         var window = new Window { Width = 800, Height = 600, Content = canvas };
         Settle(window);
 
@@ -157,7 +157,7 @@ public class CanvasWheelTests
     [Test]
     public void ACanvasOnAScrollingPageZoomsOverItsPlane()
     {
-        var canvas = new DrawingBoard { Scene = new CanvasScene(), Height = 600 };
+        var canvas = new InfiniteCanvas { Scene = new CanvasScene(), Height = 600 };
         var page = new StackPanel();
         page.Children.Add(canvas);
         page.Children.Add(new Border { Height = 900 });

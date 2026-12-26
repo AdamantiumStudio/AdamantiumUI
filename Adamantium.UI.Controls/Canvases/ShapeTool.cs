@@ -59,7 +59,7 @@ public class ShapeTool : ICanvasTool
 
     public void OnPressed(InfiniteCanvas canvas, CanvasPointerEventArgs e)
     {
-        if (e.Button != MouseButtons.Left || canvas.Scene == null || canvas is not DrawingBoard board ||
+        if (e.Button != MouseButtons.Left || canvas.Scene == null || !canvas.IsDrawing ||
             !canvas.CanDrawAt(e.World))
         {
             return;
@@ -68,9 +68,9 @@ public class ShapeTool : ICanvasTool
         _from = e.World;
         // A PAINT OF ITS OWN, copied off the setting: the color in hand is what the next thing is drawn WITH, not a
         // color every thing drawn with it goes on sharing - see Brush.Copy.
-        _making = new ShapeItem(Shape, new Rect(_from.X, _from.Y, 0, 0), board.Ink?.Copy(),
-            canvas.ScreenToWorldLength(board.InkThickness),
-            Shape is CanvasShape.Line or CanvasShape.Arrow ? null : board.ShapeFill?.Copy())
+        _making = new ShapeItem(Shape, new Rect(_from.X, _from.Y, 0, 0), canvas.Ink?.Copy(),
+            canvas.ScreenToWorldLength(canvas.InkThickness),
+            Shape is CanvasShape.Line or CanvasShape.Arrow ? null : canvas.ShapeFill?.Copy())
         {
             Sides = Sides,
             StartHead = StartHead,

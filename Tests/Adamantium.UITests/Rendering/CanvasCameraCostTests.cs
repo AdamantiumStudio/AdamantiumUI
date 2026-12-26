@@ -24,7 +24,7 @@ public class CanvasCameraCostTests
 
     private OffscreenTestRenderer _renderer;
     private VisualRoot _root;
-    private DrawingBoard _board;
+    private InfiniteCanvas _board;
 
     [SetUp]
     public void SetUp()
@@ -33,7 +33,7 @@ public class CanvasCameraCostTests
         _renderer = new OffscreenTestRenderer(device, new RenderUnitFactory(device, new DeviceResourceFactory(device)),
             Width, Height) { ClearColor = Colors.Black };
 
-        _board = new DrawingBoard
+        _board = new InfiniteCanvas
         {
             Template = Template(),
             Scene = new CanvasScene(),

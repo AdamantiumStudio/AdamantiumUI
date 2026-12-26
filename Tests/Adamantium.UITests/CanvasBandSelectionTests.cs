@@ -15,7 +15,7 @@ public class CanvasBandSelectionTests
 {
     private static (InfiniteCanvas canvas, CanvasScene scene) Stage(InfiniteCanvas canvas = null)
     {
-        canvas ??= new DrawingBoard();
+        canvas ??= new InfiniteCanvas();
         canvas.Measure(new Size<double>(800, 600), force: true);
         canvas.Arrange(new Rect(0, 0, 800, 600));
 
@@ -248,7 +248,7 @@ public class CanvasBandSelectionTests
         });
     }
 
-    private sealed class ClickedBoard : DrawingBoard
+    private sealed class ClickedBoard : InfiniteCanvas
     {
         private readonly List<Vector2<double>> _clicks;
 

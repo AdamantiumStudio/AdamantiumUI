@@ -18,7 +18,7 @@ public class CanvasCommandTests
     // IN A WINDOW, because the canvas asks its questions in the engine's own overlay dialog - and an overlay is shown
     // on a window. A canvas measured on its own has nowhere to put a question, which is a different state and not the
     // one a person is ever in.
-    private static (InfiniteCanvas Canvas, CanvasScene Scene) Stage() => Stage<DrawingBoard>();
+    private static (InfiniteCanvas Canvas, CanvasScene Scene) Stage() => Stage<InfiniteCanvas>();
 
     private static (T Canvas, CanvasScene Scene) Stage<T>() where T : InfiniteCanvas, new()
     {
@@ -46,7 +46,7 @@ public class CanvasCommandTests
     [Test]
     public void AShapeMadeFromDataMovesWithIt()
     {
-        var canvas = new DrawingBoard { Scene = new CanvasScene() };
+        var canvas = new InfiniteCanvas { Scene = new CanvasScene() };
         canvas.Measure(new Size<double>(800, 600), force: true);
         canvas.Arrange(new Rect(0, 0, 800, 600));
 

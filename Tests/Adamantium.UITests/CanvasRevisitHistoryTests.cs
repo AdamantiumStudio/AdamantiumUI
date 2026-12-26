@@ -26,9 +26,9 @@ public class CanvasRevisitHistoryTests
         return canvas;
     }
 
-    private static DrawingBoard Show(CanvasScene scene, CanvasHistory history, TrackingCollection<ICanvasObject> objects)
+    private static InfiniteCanvas Show(CanvasScene scene, CanvasHistory history, TrackingCollection<ICanvasObject> objects)
     {
-        var canvas = Sized(new DrawingBoard { History = history });
+        var canvas = Sized(new InfiniteCanvas { History = history });
 
         canvas.Scene = scene;
         canvas.Objects = objects;

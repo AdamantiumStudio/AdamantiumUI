@@ -86,7 +86,7 @@ public class PathItemRenderTests
     [Test]
     public void TheCellsOfAnImportedGridAreHolesOnScreen()
     {
-        var canvas = new DrawingBoard
+        var canvas = new InfiniteCanvas
         {
             Template = Template(),
             Scene = new CanvasScene(),
@@ -134,7 +134,7 @@ public class PathItemRenderTests
     [Test]
     public void AHoleInAnImportedContourIsActuallyEmpty()
     {
-        var canvas = new DrawingBoard
+        var canvas = new InfiniteCanvas
         {
             Template = Template(),
             Scene = new CanvasScene(),

@@ -176,7 +176,6 @@ public class AutomationAuditTests
         [typeof(CanvasSelectionBar)] = (T.ToolBar, null),
         [typeof(CanvasViewBar)] = (T.ToolBar, null),
         [typeof(InfiniteCanvas)] = (T.Pane, null),
-        [typeof(DrawingBoard)] = (T.Pane, null),
         [typeof(NodeGraph)] = (T.Pane, null),
         [typeof(GridSplitter)] = (T.Thumb, null),
         [typeof(PaneSplitter)] = (T.Thumb, null),

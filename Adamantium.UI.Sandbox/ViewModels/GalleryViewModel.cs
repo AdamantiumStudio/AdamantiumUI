@@ -55,7 +55,7 @@ public partial class GalleryViewModel
         new OpacityViewModel(),
         new ViewboxViewModel(),
         new ZoomBoxViewModel(),
-        new DrawingBoardViewModel(),
+        new InfiniteCanvasViewModel(),
         new NodeGraphViewModel(),
         new TilesViewModel(),
         new InstancingViewModel(),

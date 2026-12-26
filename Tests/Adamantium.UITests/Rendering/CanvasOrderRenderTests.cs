@@ -62,7 +62,7 @@ public class CanvasOrderRenderTests
 
     private static InfiniteCanvas Canvas()
     {
-        var canvas = new DrawingBoard
+        var canvas = new InfiniteCanvas
         {
             Template = Template(),
             Scene = new CanvasScene(),

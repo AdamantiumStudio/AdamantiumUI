@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Scenario xmlns="http://adamantium/automation/scenario" Description="A pane's stick-to-edge toggle, pressed as a hand presses it: where the pane opens, folded, and folded and carried to the top, the right and the left edge of the canvas, its tooltip showing too - each time it lights up and the pane takes the state; with it on, the folded pane carried to the right edge sticks there, and opens again.">
-  <Select Target="id=GalleryTabs/id=DrawingBoard" />
+  <Select Target="id=GalleryTabs/id=InfiniteCanvas" />
   <Wait Target="id=Canvas" />
   <Click Target="id=PART_MiniMap/id=PART_Snap" />
   <Expect Target="id=PART_MiniMap/id=PART_Snap" Toggle="On" />

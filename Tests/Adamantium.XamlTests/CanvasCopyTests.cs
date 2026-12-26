@@ -213,7 +213,7 @@ public class CanvasCopyTests
     [Test]
     public void AControlTheEngineDidNotMakeIsNotCopied()
     {
-        var (canvas, scene) = Stage(new DrawingBoard());
+        var (canvas, scene) = Stage(new InfiniteCanvas());
 
         var button = new ElementItem(new Adamantium.UI.Controls.Buttons.Button(), new Rect(0, 0, 120, 40));
         var shape = new ShapeItem(CanvasShape.Rectangle, new Rect(0, 0, 60, 60), Brushes.White, 2);

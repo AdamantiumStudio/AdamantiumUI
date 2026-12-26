@@ -8,6 +8,11 @@
         <Setter Property="Background" Value="{ObservableResource SolidBackgroundFillColorBase}"/>
         <Setter Property="DeleteTitle" Value="{Localize CanvasStrings.DeleteTitle}"/>
         <Setter Property="ClearTitle" Value="{Localize CanvasStrings.ClearCanvas}"/>
+        <!-- The words of the dialogs that write and read a drawing's SVG. -->
+        <Setter Property="ExportTitle" Value="{Localize CanvasStrings.ExportTitle}"/>
+        <Setter Property="OpenTitle" Value="{Localize CanvasStrings.OpenTitle}"/>
+        <Setter Property="DrawingsName" Value="{Localize CanvasStrings.Drawings}"/>
+        <Setter Property="AllFilesName" Value="{Localize CanvasStrings.AllFiles}"/>
         <Setter Property="Phrases" Value="{x:Static CanvasStrings.Current}"/>
         <Setter Property="GridBrush" Value="{ObservableResource CanvasGridColor}"/>
         <Setter Property="AxisBrush" Value="{ObservableResource CanvasAxisColor}"/>
@@ -170,14 +175,7 @@
         </Setter>
     </Style>
 
-    <!-- A drawing and a graph - see Fluent's set. -->
-    <Style Selector="DrawingBoard" BasedOn="InfiniteCanvas">
-        <Setter Property="ExportTitle" Value="{Localize CanvasStrings.ExportTitle}"/>
-        <Setter Property="OpenTitle" Value="{Localize CanvasStrings.OpenTitle}"/>
-        <Setter Property="DrawingsName" Value="{Localize CanvasStrings.Drawings}"/>
-        <Setter Property="AllFilesName" Value="{Localize CanvasStrings.AllFiles}"/>
-    </Style>
-
+    <!-- A graph - see Fluent's set. -->
     <Style Selector="NodeGraph" BasedOn="InfiniteCanvas">
         <Setter Property="Template">
             <Setter.Value>

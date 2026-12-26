@@ -13,9 +13,9 @@ namespace Adamantium.UITests;
 /// because a head is geometry and nothing else about it can be read back.</summary>
 public class CanvasArrowTests
 {
-    private static DrawingBoard Sized(double width = 400, double height = 300)
+    private static InfiniteCanvas Sized(double width = 400, double height = 300)
     {
-        var canvas = new DrawingBoard();
+        var canvas = new InfiniteCanvas();
         canvas.Measure(new Size<double>(width, height), force: true);
         canvas.Arrange(new Rect(0, 0, width, height));
 

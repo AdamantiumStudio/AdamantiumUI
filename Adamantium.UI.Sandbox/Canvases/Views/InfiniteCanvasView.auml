@@ -28,7 +28,7 @@
     </ResourceContext.Resources>
 
     <Grid RowDefinitions="Auto,Auto,Auto,*" Margin="16">
-        <TextBlock Grid.Row="0" Text="DrawingBoard" FontSize="18"/>
+        <TextBlock Grid.Row="0" Text="InfiniteCanvas" FontSize="18"/>
         <TextBlock Grid.Row="1" Margin="0,4,0,12" TextWrapping="WrapByWords"
                    Text="{Localize CanvasPageStrings.Intro}"/>
 
@@ -53,7 +53,7 @@
             </StackPanel>
 
             <!-- The scene comes from the page, which owns undo and saving. -->
-            <DrawingBoard x:Name="Canvas"
+            <InfiniteCanvas x:Name="Canvas"
                           GridStyle="{Binding GridStyle}"
                           Scene="{Binding Scene}"
                           History="{Binding History}"

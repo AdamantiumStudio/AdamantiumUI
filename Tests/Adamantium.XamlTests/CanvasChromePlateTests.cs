@@ -129,7 +129,7 @@ public class CanvasChromePlateTests
     public void TheOverlaysLoneGrip_StandsOnASolidPlate(string theme, string variant)
     {
         Use(ThemeNamed(theme), variant);
-        var canvas = new DrawingBoard { Scene = new CanvasScene() };
+        var canvas = new InfiniteCanvas { Scene = new CanvasScene() };
         TreeLoop.Of(canvas);
         canvas.ApplyCurrentTheme();
         TreeLoop.Of(canvas);

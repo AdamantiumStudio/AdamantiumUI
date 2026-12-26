@@ -43,7 +43,7 @@ public class CanvasKindTests
     {
         Assert.Multiple(() =>
         {
-            Assert.That(new DrawingBoard().IsDrawing, Is.True);
+            Assert.That(new InfiniteCanvas().IsDrawing, Is.True);
             Assert.That(new NodeGraph().IsDrawing, Is.False);
         });
     }
@@ -51,7 +51,7 @@ public class CanvasKindTests
     [Test]
     public void APenDrawsOnABoard()
     {
-        var board = Sized<DrawingBoard>();
+        var board = Sized<InfiniteCanvas>();
         board.Ink = Brushes.White;
 
         Stroke(new PenTool(), board);
@@ -94,7 +94,7 @@ public class CanvasKindTests
     [Test]
     public void AKeyTypedIntoSomethingElseIsNotTheCanvasS()
     {
-        var canvas = Sized<DrawingBoard>();
+        var canvas = Sized<InfiniteCanvas>();
         var select = new SelectTool { Shortcut = Key.V };
         var pen = new PenTool { Shortcut = Key.P };
 
@@ -120,7 +120,7 @@ public class CanvasKindTests
     [Test]
     public void ALetterTypedIntoTextOnThePlaneDoesNotPickATool()
     {
-        var canvas = Sized<DrawingBoard>();
+        var canvas = Sized<InfiniteCanvas>();
         var pen = new PenTool { Shortcut = Key.P };
         var text = new TextTool { Shortcut = Key.T };
 

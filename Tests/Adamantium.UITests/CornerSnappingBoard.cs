@@ -4,7 +4,7 @@ using Adamantium.UI.Controls.Canvases;
 namespace Adamantium.UITests;
 
 /// <summary>A board whose drawing has one corner to snap to, at (100, 100), said to be a corner.</summary>
-internal sealed class CornerSnappingBoard : DrawingBoard
+internal sealed class CornerSnappingBoard : InfiniteCanvas
 {
     public static readonly Vector2<double> Corner = new(100, 100);
 

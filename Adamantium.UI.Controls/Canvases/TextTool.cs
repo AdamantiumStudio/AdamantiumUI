@@ -40,7 +40,7 @@ public class TextTool : ICanvasTool
 
     public void OnPressed(InfiniteCanvas canvas, CanvasPointerEventArgs e)
     {
-        if (e.Button != MouseButtons.Left || canvas.Scene == null || canvas is not DrawingBoard board) return;
+        if (e.Button != MouseButtons.Left || canvas.Scene == null || !canvas.IsDrawing) return;
 
         Finish(canvas);
 
@@ -57,7 +57,7 @@ public class TextTool : ICanvasTool
         }
         else
         {
-            _editing = new TextItem(e.World, string.Empty, board.Ink?.Copy(), canvas.ScreenToWorldLength(board.TextSize));
+            _editing = new TextItem(e.World, string.Empty, canvas.Ink?.Copy(), canvas.ScreenToWorldLength(canvas.TextSize));
             _fresh = true;
         }
 

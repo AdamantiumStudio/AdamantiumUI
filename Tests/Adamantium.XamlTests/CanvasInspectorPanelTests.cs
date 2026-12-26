@@ -72,7 +72,7 @@ public class CanvasInspectorPanelTests
     [TestCase("MacOs")]
     public void ThePanelStandsBesideThePlane_FoldsToAStrip_AndOpensAsWideAsItWas(string theme)
     {
-        foreach (var canvas in new InfiniteCanvas[] { Built<DrawingBoard>(theme), Built<NodeGraph>(theme) })
+        foreach (var canvas in new InfiniteCanvas[] { Built<InfiniteCanvas>(theme), Built<NodeGraph>(theme) })
         {
             var offset = canvas.Offset;
             var open = Part(canvas, "PART_Inspector").RenderSize.Width;
@@ -156,11 +156,11 @@ public class CanvasInspectorPanelTests
     [Test]
     public void AnApplicationsOwnPanel_TakesThePlaceOfTheThemes()
     {
-        var template = (DrawingBoard)AumlLoader.Load(
-            "<DrawingBoard xmlns=\"http://adamantium/ui\" xmlns:x=\"http://adamantium/ui/xaml/extensions\">" +
-            "<DrawingBoard.InspectorPanelTemplate><DataTemplate><Grid><CanvasInspector x:Name=\"Mine\"/></Grid></DataTemplate>" +
-            "</DrawingBoard.InspectorPanelTemplate></DrawingBoard>").Root;
-        var canvas = Built<DrawingBoard>("Fluent");
+        var template = (InfiniteCanvas)AumlLoader.Load(
+            "<InfiniteCanvas xmlns=\"http://adamantium/ui\" xmlns:x=\"http://adamantium/ui/xaml/extensions\">" +
+            "<InfiniteCanvas.InspectorPanelTemplate><DataTemplate><Grid><CanvasInspector x:Name=\"Mine\"/></Grid></DataTemplate>" +
+            "</InfiniteCanvas.InspectorPanelTemplate></InfiniteCanvas>").Root;
+        var canvas = Built<InfiniteCanvas>("Fluent");
         canvas.InspectorPanelTemplate = template.InspectorPanelTemplate;
         canvas.DataContext = "the page";
         Settle(canvas);

@@ -27,9 +27,9 @@ public class CanvasClearTests
         return (canvas, scene, nodes);
     }
 
-    private static (DrawingBoard Canvas, CanvasScene Scene, TrackingCollection<ICanvasObject> Objects) Board()
+    private static (InfiniteCanvas Canvas, CanvasScene Scene, TrackingCollection<ICanvasObject> Objects) Board()
     {
-        var canvas = Sized(new DrawingBoard());
+        var canvas = Sized(new InfiniteCanvas());
         var scene = new CanvasScene();
         var objects = new TrackingCollection<ICanvasObject>();
 

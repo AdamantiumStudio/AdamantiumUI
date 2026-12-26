@@ -45,7 +45,7 @@ public class CanvasChromeThemeTests
         _ => new Adamantium.UI.Themes.FluentTheme.Fluent()
     };
 
-    private DrawingBoard Built(string theme) => Built<DrawingBoard>(theme);
+    private InfiniteCanvas Built(string theme) => Built<InfiniteCanvas>(theme);
 
     private T Built<T>(string theme) where T : InfiniteCanvas, new()
     {

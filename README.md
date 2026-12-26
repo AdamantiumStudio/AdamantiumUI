@@ -109,12 +109,10 @@ An Office-style ribbon:
 
 ### Infinite canvas and node graph
 
-`InfiniteCanvas` is the plane under two controls, `DrawingBoard` and `NodeGraph`:
-
-- an unbounded plane with pan and zoom, a minimap and a view bar;
-- `DrawingBoard`: pen, shapes, curves, paths, text, images and an eraser, with selection handles, transforms and
-  alignment;
-- `NodeGraph`: nodes with typed sockets, wires, groups and a node palette. The graph is kept evaluated while it is
+- `InfiniteCanvas`: an unbounded plane with pan and zoom, a minimap and a view bar, to draw on with pen, shapes, curves,
+  paths, text, images and an eraser, and to put working controls on, with selection handles, transforms, alignment and
+  snapping to the grid;
+- `NodeGraph`, on the same plane: nodes with typed sockets, wires, groups and a node palette. The graph is kept evaluated while it is
   edited: only changed nodes are recomputed, in dependency order;
 - an inspector and an undo history;
 - SVG import and export; scenes and graphs saved and loaded.

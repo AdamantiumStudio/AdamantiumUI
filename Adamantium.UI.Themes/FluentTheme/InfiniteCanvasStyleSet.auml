@@ -12,6 +12,11 @@
         <Setter Property="Background" Value="{ObservableResource SolidBackgroundFillColorBase}"/>
         <Setter Property="DeleteTitle" Value="{Localize CanvasStrings.DeleteTitle}"/>
         <Setter Property="ClearTitle" Value="{Localize CanvasStrings.ClearCanvas}"/>
+        <!-- The words of the dialogs that write and read a drawing's SVG. -->
+        <Setter Property="ExportTitle" Value="{Localize CanvasStrings.ExportTitle}"/>
+        <Setter Property="OpenTitle" Value="{Localize CanvasStrings.OpenTitle}"/>
+        <Setter Property="DrawingsName" Value="{Localize CanvasStrings.Drawings}"/>
+        <Setter Property="AllFilesName" Value="{Localize CanvasStrings.AllFiles}"/>
         <!-- The words the canvas names its tools and new things with. -->
         <Setter Property="Phrases" Value="{x:Static CanvasStrings.Current}"/>
         <!-- Its own palette entry, not a control's hairline: the grid is a ruler the user reads while working, and the
@@ -200,14 +205,6 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
-    </Style>
-
-    <!-- A DRAWING: the plane, and the words the dialogs that write and read its SVG use. -->
-    <Style Selector="DrawingBoard" BasedOn="InfiniteCanvas">
-        <Setter Property="ExportTitle" Value="{Localize CanvasStrings.ExportTitle}"/>
-        <Setter Property="OpenTitle" Value="{Localize CanvasStrings.OpenTitle}"/>
-        <Setter Property="DrawingsName" Value="{Localize CanvasStrings.Drawings}"/>
-        <Setter Property="AllFilesName" Value="{Localize CanvasStrings.AllFiles}"/>
     </Style>
 
     <!-- A GRAPH: the plane's template with the node palette among its panes. -->

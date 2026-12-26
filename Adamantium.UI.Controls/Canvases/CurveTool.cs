@@ -49,9 +49,9 @@ public class CurveTool : ICanvasTool
 
         if (_making == null)
         {
-            if (canvas is not DrawingBoard board || !canvas.CanDrawAt(e.World)) return;   // a curve is part of a drawing
+            if (!canvas.IsDrawing || !canvas.CanDrawAt(e.World)) return;   // a curve is part of a drawing
 
-            _making = new CurveItem(Kind, null, board.Ink?.Copy(), canvas.ScreenToWorldLength(board.InkThickness));
+            _making = new CurveItem(Kind, null, canvas.Ink?.Copy(), canvas.ScreenToWorldLength(canvas.InkThickness));
         }
 
         _making.Add(e.World);

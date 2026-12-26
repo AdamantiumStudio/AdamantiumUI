@@ -12,7 +12,7 @@ namespace Adamantium.UITests;
 /// again, it is all of that again.</summary>
 public class CanvasShownItemsTests
 {
-    private sealed class HidingBoard : DrawingBoard
+    private sealed class HidingBoard : InfiniteCanvas
     {
         public ICanvasItem Hidden { get; set; }
 
