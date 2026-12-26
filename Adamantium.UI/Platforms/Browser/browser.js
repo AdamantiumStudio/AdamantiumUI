@@ -10,7 +10,6 @@ let timer = 0;
 let previous = 0;
 let rate = 60;
 let topmost = 1000;
-const overAll = 1000000;
 
 const exactPixels = { box: 'device-pixel-content-box' };
 const sizes = new ResizeObserver(entries => {
@@ -146,7 +145,7 @@ export function start(sized, rated, told, run) {
     requestFrame();
 }
 
-export function openCanvas(id, name, width, height, floats, takesInput) {
+export function openCanvas(id, name, width, height, floats) {
     const canvas = document.createElement('canvas');
     canvas.dataset.adamantiumCanvas = id;
     const { style } = canvas;
@@ -158,31 +157,29 @@ export function openCanvas(id, name, width, height, floats, takesInput) {
         style.height = height > 0 ? `${height}px` : '100%';
         style.maxWidth = '100%';
     } else if (floats) {
-        // As large as the window it came out of is shown.
-        const zoom = pressed ? zoomOf(pressed.canvas) : 1;
-        style.zoom = zoom;
         style.position = 'fixed';
         style.width = `${width}px`;
         style.height = `${height}px`;
-        style.maxWidth = `calc(100vw / ${zoom})`;
-        style.maxHeight = `calc(100vh / ${zoom})`;
-        if (takesInput) {
-            style.boxShadow = '0 8px 28px rgba(0, 0, 0, 0.4)';
-            style.zIndex = ++topmost;
-        } else {
-            style.pointerEvents = 'none';
-            style.zIndex = overAll;
-        }
+        style.maxWidth = `calc(100vw / ${pressedZoom})`;
+        style.maxHeight = `calc(100vh / ${pressedZoom})`;
+        style.boxShadow = '0 8px 28px rgba(0, 0, 0, 0.4)';
+        style.zIndex = ++topmost;
+
+        // As large as the window it came out of is shown; the page's own zoom it has already.
+        style.zoom = pressedZoom / zoomOf(document.body);
     } else {
         style.position = 'fixed';
-        style.zIndex = ++topmost;
+        if (canvases.size > 0) {
+            style.zIndex = ++topmost;
+        }
+
         style.inset = '0';
         style.width = '100%';
         style.height = '100%';
     }
 
     (place ?? document.body).append(canvas);
-    const shown = { id, canvas, coversPage: !place && !floats, floats, takesInput, pixels: null, scale: 0 };
+    const shown = { id, canvas, coversPage: !place && !floats, floats, pixels: null, scale: 0 };
     canvases.set(id, shown);
     fitPixels(shown);
     listen(shown);
@@ -197,21 +194,20 @@ export function openCanvas(id, name, width, height, floats, takesInput) {
     return !place;
 }
 
-// Moves a floating window, its corner given in physical pixels. Of one the user carries, enough stays on the page to be
-// taken again.
+// Moves a floating window, its corner given in physical pixels; enough of it stays on the page to be taken again.
 export function placeCanvas(id, left, top) {
-    const { canvas, takesInput } = canvases.get(id);
+    const { canvas } = canvases.get(id);
     const { width } = canvas.getBoundingClientRect();
     const zoom = zoomOf(canvas);
     const [x, y] = [left / devicePixelRatio, top / devicePixelRatio];
-    const within = (value, least, most) => takesInput ? Math.min(Math.max(value, least), most) : value;
+    const within = (value, least, most) => Math.min(Math.max(value, least), most);
     canvas.style.left = `${within(x, 60 - width, innerWidth - 60) / zoom}px`;
     canvas.style.top = `${within(y, 0, innerHeight - 30) / zoom}px`;
 }
 
 export function raiseCanvas(id) {
-    const { canvas, floats, takesInput } = canvases.get(id);
-    if (floats && takesInput) {
+    const { canvas, floats } = canvases.get(id);
+    if (floats) {
         canvas.style.zIndex = ++topmost;
     }
 }

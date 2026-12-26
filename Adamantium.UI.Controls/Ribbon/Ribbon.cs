@@ -255,9 +255,11 @@ public class Ribbon : Selector
         return false;
     }
 
-    /// <summary>Whether the application has a bar to put commands in: it gave its items or a command to add one.</summary>
+    /// <summary>Whether the application has a bar to put commands in: it gave its items or a command to add one, or hears
+    /// the request.</summary>
     internal static bool HasQuickAccess(IAdamantiumComponent command) =>
-        GetIsInQuickAccess(command) || GetQuickAccessItems(command) != null || GetAddToQuickAccessCommand(command) != null;
+        GetIsInQuickAccess(command) || GetQuickAccessItems(command) != null || GetAddToQuickAccessCommand(command) != null
+        || command is ObservableUIComponent source && source.WouldBeHeard(AddToQuickAccessRequestedEvent);
 
     /// <summary>Run when a command asks to join the bar, with a <see cref="RibbonQuickAccessEventArgs"/> as its
     /// parameter. INHERITED, so it is bound once on the ribbon and every command in the band finds it.</summary>

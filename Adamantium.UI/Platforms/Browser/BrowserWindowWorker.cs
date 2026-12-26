@@ -39,9 +39,8 @@ internal sealed class BrowserWindowWorker : IWindowWorkerService
         _canvas = _platform.Add(this);
         window.Closed += OnWindowClosed;
         _floats = window is WindowBase { FloatsOnPage: true };
-        var takesInput = window is not WindowBase { TransparentToInput: true };
         var isOverPage = BrowserPage.OpenCanvas(_canvas, window.GetType().Name, Extent(window.ClientWidth, window.Width),
-            Extent(window.ClientHeight, window.Height), _floats, takesInput);
+            Extent(window.ClientHeight, window.Height), _floats);
 
         // Over the page and not the one it was opened for: only its own caption can close it.
         if (isOverPage && window is WindowBase { ActivateOnShow: true } another &&
@@ -78,6 +77,11 @@ internal sealed class BrowserWindowWorker : IWindowWorkerService
         if (_canvas == 0)
         {
             return;
+        }
+
+        if (_platform.Input.Carried?.Window == this)
+        {
+            _platform.Input.Carried = null;
         }
 
         _input.Dispose();
@@ -251,7 +255,7 @@ internal sealed class BrowserWindowWorker : IWindowWorkerService
             return;
         }
 
-        BrowserPage.HoldMouse();
+        BrowserPage.HoldMouse(_canvas);
         input.Carried = new CarriedWindow(this, grab);
         input.Carried.Follow(input.Position);
     }

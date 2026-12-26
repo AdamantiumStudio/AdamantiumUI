@@ -8,7 +8,8 @@ namespace Adamantium.UI.Controls;
 
 /// <summary>The "add to quick-access bar" row, placeable in an author's own command menu. Runs the inherited
 /// <see cref="Ribbon.AddToQuickAccessCommandProperty"/> of the command it opened on; with neither that nor
-/// <see cref="Ribbon.QuickAccessItemsProperty"/> given there is no bar, and it is disabled.</summary>
+/// <see cref="Ribbon.QuickAccessItemsProperty"/> given, and no one hearing the request, there is no bar and it is
+/// disabled.</summary>
 public class RibbonQuickAccessMenuItem : MenuItem
 {
     /// <summary>Whether the command this was opened on is in the bar already - what the theme reads to say "remove"

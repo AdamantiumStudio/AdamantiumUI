@@ -1,7 +1,7 @@
 ### Added
 
 - On a page in a browser a pane of a `DockingArea` can be torn off: it floats over the page in a window of its own size
-  with a caption, is carried by the mouse and docked back. Before, it covered the whole page, with no way to return it.
+  with a caption, is carried by the mouse and docked back. Before, it covered the whole page, with no way back.
 - Sound plays on a page: `AudioPlayerControl` and `Spectrum` work there with files. Stations do not yet.
 
 ### Changed
@@ -9,7 +9,8 @@
 - `StationCatalog`: the search has a row of its own, the country and the formats stand under it. In one row they covered
   each other in anything narrower than about 700.
 - The "Add to quick access" row of a ribbon command's menu is disabled where the application has no quick access bar: it
-  gave neither `Ribbon.QuickAccessItems` nor `Ribbon.AddToQuickAccessCommand`.
+  gave neither `Ribbon.QuickAccessItems` nor `Ribbon.AddToQuickAccessCommand` and does not handle
+  `Ribbon.AddToQuickAccessRequested`.
 
 ### Fixed
 

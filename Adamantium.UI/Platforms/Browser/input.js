@@ -22,6 +22,8 @@ let ghost = null;
 let isFocusing = false;
 let tabbedBack = false;
 let pressed = null;
+let pressedZoom = 1;
+let mouse = 0;
 
 document.addEventListener('keydown', event => {
     if (event.key === 'Tab') {
@@ -114,8 +116,9 @@ function listen(shown) {
     });
     canvas.addEventListener('pointerdown', event => {
         pressed = shown;
+        pressedZoom = zoomOf(canvas);
         if (event.pointerType === 'mouse') {
-            shown.mouse = event.pointerId;
+            mouse = shown.mouse = event.pointerId;
         } else if (event.pointerType === 'pen') {
             canvas.setPointerCapture(event.pointerId);
         }
@@ -317,10 +320,15 @@ export function captureMouse(id, isCaptured) {
     }
 }
 
-/** Has the window pressed last hear of the mouse wherever it goes, until the button is up. */
-export function holdMouse() {
-    if (pressed) {
-        captureMouse(pressed.id, true);
+/** Has a window hear of the mouse that carries it wherever it goes, until the button is up, whichever window it was
+ * pressed in. What it is carried over is seen through it. */
+export function holdMouse(id) {
+    const shown = canvases.get(id);
+    shown.mouse = mouse;
+    captureMouse(id, true);
+    shown.canvas.style.opacity = 0.7;
+    for (const end of ['pointerup', 'pointercancel']) {
+        addEventListener(end, () => shown.canvas.style.opacity = '', { once: true, capture: true });
     }
 }
 

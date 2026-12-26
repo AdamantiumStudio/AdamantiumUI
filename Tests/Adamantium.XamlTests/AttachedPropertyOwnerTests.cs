@@ -71,6 +71,16 @@ public class AttachedPropertyOwnerTests
         });
     }
 
+    // Every element has a SetValue, which attaches nothing.
+    [Test]
+    public void AnElementOfNoProperty_IsFlagged_ThoughAMethodSetsSomethingOfTheName()
+    {
+        const string body = "<Border><Border.Value>1</Border.Value></Border>";
+
+        Assert.That(AumlValidator.Validate(Root + body + "</Window>", _model).Select(d => d.Message),
+            Has.Some.Contains("Value"));
+    }
+
     [TestCase("<Grid><Border Grid.Row=\"1\"/></Grid>")]
     [TestCase("<Border><ResourceContext.Resources></ResourceContext.Resources></Border>")]
     [TestCase("<Grid><Grid.RowDefinitions><RowDefinition/></Grid.RowDefinitions></Grid>")]

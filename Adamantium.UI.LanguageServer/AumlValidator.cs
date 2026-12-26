@@ -376,7 +376,7 @@ public static class AumlValidator
         if (!model.IsKnownAttribute(element, propertyName))
         {
             // <Ribbon.CommandContextMenuTemplate> on a Ribbon: an attached property of the element's own type.
-            if (property.IsElement && element.GetMemberByName("Set" + propertyName) is not null)
+            if (property.IsElement && element.Attaches(propertyName))
             {
                 return;
             }

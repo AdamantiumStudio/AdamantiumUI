@@ -58,9 +58,10 @@ internal static partial class BrowserPage
     [JSImport("captureMouse", Module)]
     public static partial void CaptureMouse(int id, bool isCaptured);
 
-    /// <summary>Has the window pressed last hear of the mouse wherever it goes, until the button is up.</summary>
+    /// <summary>Has a window hear of the mouse that carries it wherever it goes, until the button is up, whichever window
+    /// it was pressed in.</summary>
     [JSImport("holdMouse", Module)]
-    public static partial void HoldMouse();
+    public static partial void HoldMouse(int id);
 
     [JSImport("setCursor", Module)]
     public static partial void SetCursor(string name);
@@ -102,11 +103,10 @@ internal static partial class BrowserPage
     public static partial void RequestFrame();
 
     /// <summary>Makes a canvas in the place the page has for a window named <paramref name="name"/>, over the whole
-    /// page without one; one that <paramref name="floats"/> lies over the page as large as it is, and the mouse goes
-    /// through it unless it <paramref name="takesInput"/>. True when it has no place.</summary>
+    /// page without one; one that <paramref name="floats"/> lies over the page as large as it is. True when it has no
+    /// place.</summary>
     [JSImport("openCanvas", Module)]
-    public static partial bool OpenCanvas(int id, string name, double width, double height, bool floats,
-        bool takesInput);
+    public static partial bool OpenCanvas(int id, string name, double width, double height, bool floats);
 
     /// <summary>Moves a floating window's canvas: its corner on the page's visible part, in physical pixels.</summary>
     [JSImport("placeCanvas", Module)]

@@ -478,16 +478,12 @@ public class DefaultAumlTransformer : IAumlTransformer
             reference.OwnerType.IsResolved
             && typeResolver.Resolve(reference.OwnerType.GetFullTypeName()) is { } owner
             && NodeScan.Named(owner.GetAllProperties(), reference.Name) == null
-            && Attaches(owner, reference.Name);
-
-        static bool Attaches(IResolvedType owner, string property) =>
-            owner.Members.Any(m => m.Name == "Set" + property && m.MemberKind == ResolvedMemberKind.Method && m.IsStatic
-                                   && m.ParameterNames.Count == 2);
+            && owner.Attaches(reference.Name);
 
         void ReportNotAttached(AumlAstPropertyReference reference)
         {
             if (!reference.OwnerType.IsResolved || typeResolver.Resolve(reference.OwnerType.GetFullTypeName()) is not { } owner
-                || Attaches(owner, reference.Name))
+                || owner.Attaches(reference.Name))
             {
                 return;
             }
