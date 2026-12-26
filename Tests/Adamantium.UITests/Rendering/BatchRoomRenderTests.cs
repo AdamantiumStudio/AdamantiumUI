@@ -9,7 +9,7 @@ using NUnit.Framework;
 
 namespace Adamantium.UITests.Rendering;
 
-// A batch whose buffer is too small for a frame of fills only a batch can paint (gradients): that frame is held back, the
+// A batch whose buffer is too small for a frame of fills only a batch can paint (gradients, ink, arrows): that frame is held back, the
 // screen keeping the one before it, and the next frame, its buffer grown, draws every fill.
 [TestFixture]
 [Category("Gpu")]
@@ -50,10 +50,20 @@ public class BatchRoomRenderTests
         }
     };
 
-    private static TestControl Square(int x, int y)
+    private static Brush Ink() => new InkBrush
+    {
+        Points = [new(0, 0), new(Cell, Cell)], Count = 2, Color = new Color(250, 204, 21, 255), Thickness = Cell * 2
+    };
+
+    private static Brush Arrow() => new CanvasArrowBrush
+    {
+        From = new(0, 0), To = new(Cell, Cell), Color = new Color(250, 204, 21, 255), Thickness = Cell * 2
+    };
+
+    private static TestControl Square(int x, int y, Func<Brush> fill = null)
     {
         var square = new TestControl { Bounds = new Rect(x, y, Cell, Cell), RenderSize = new Size<double>(Cell, Cell) };
-        square.RenderAction = s => s.DrawRectangle(Gradient(), new Rect(0, 0, Cell, Cell));
+        square.RenderAction = s => s.DrawRectangle((fill ?? Gradient)(), new Rect(0, 0, Cell, Cell));
         return square;
     }
 
@@ -102,8 +112,15 @@ public class BatchRoomRenderTests
 
     private static (int X, int Y) NewcomerAt(int i) => (i % 50 * (Cell + 1), i / 50 * (Cell + 1));
 
-    [Test]
-    public void AFrameWithoutRoom_IsHeldBack_TheNextDrawsEverything()
+    private static readonly TestCaseData[] Fills =
+    [
+        new TestCaseData((Func<Brush>)Gradient).SetArgDisplayNames("gradients"),
+        new TestCaseData((Func<Brush>)Ink).SetArgDisplayNames("ink"),
+        new TestCaseData((Func<Brush>)Arrow).SetArgDisplayNames("arrows")
+    ];
+
+    [TestCaseSource(nameof(Fills))]
+    public void AFrameWithoutRoom_IsHeldBack_TheNextDrawsEverything(Func<Brush> fill)
     {
         using var scene = NewScene();
         Assert.That(scene.Renderer.Cache.LastFrameWithheld, Is.False, "a frame that fits is shown");
@@ -111,7 +128,7 @@ public class BatchRoomRenderTests
         for (var i = 0; i < New; i++)
         {
             var (x, y) = NewcomerAt(i);
-            scene.Newcomers.Add(Square(x, y));
+            scene.Newcomers.Add(Square(x, y, fill));
         }
 
         var asked = 0;

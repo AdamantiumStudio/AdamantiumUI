@@ -62,6 +62,10 @@ internal sealed class InkCollector : SdfBatchCollector<InkSegmentItem>
 
     public bool CanBatch(RectanglePayload p) => WantsBatch(p);
 
+    /// <summary>How many records the stroke takes: one a point.</summary>
+    public static int RecordsOf(RectanglePayload p) =>
+        p.Brush is InkBrush { Points: { } points } ink ? Math.Max(1, Math.Min(ink.Count, points.Length)) : 1;
+
     public bool TryAdd(RectanglePayload p, Matrix4x4F world, double opacity, Rectangle<int> scissor, Rect logicalBounds,
         int transformSlot = 0, int fadeSlot = -1, int clipSlot = -1)
     {
@@ -70,7 +74,7 @@ internal sealed class InkCollector : SdfBatchCollector<InkSegmentItem>
         const float eps = 1e-4f;
         if (Math.Abs(world.M12) > eps || Math.Abs(world.M21) > eps) return false;   // rotation/shear -> per-unit
 
-        var points = Math.Max(1, Math.Min(ink.Count, ink.Points.Length));
+        var points = RecordsOf(p);
 
         // One record per point, each drawing its segment's box, so only the ribbon is shaded. A fragment keeps a pixel
         // only if its segment is the nearest of the whole polyline, so overlaps blend once.
