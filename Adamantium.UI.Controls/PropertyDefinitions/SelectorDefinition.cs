@@ -1,4 +1,5 @@
 using System.Collections;
+using Adamantium.Core.Reflection;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.RoutedEvents;
 using Adamantium.UI.Core.Templates;
@@ -72,14 +73,14 @@ public class SelectorDefinition : PropertyDefinition
 
         if (_enumValuesOf != type)
         {
-            _enumValues = Enum.GetValues(type);
+            _enumValues = EnumValues.Get(type);
             _enumValuesOf = type;
         }
 
         return _enumValues;
     }
 
-    private Array _enumValues;
+    private object[] _enumValues;
     private Type _enumValuesOf;
 
     protected internal override void PrepareEditor(IUIComponent editor, object value)

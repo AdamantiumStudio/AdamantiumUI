@@ -1,4 +1,5 @@
 ﻿using System.Reflection;
+using Adamantium.Core.Reflection;
 using Adamantium.Core.TypeParsing;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Core.Resources.Triggers;
@@ -154,11 +155,11 @@ public class SelectorParser : ITypeParser<StyleSelector>
     }
 
     private static string[] ReferencesOf(Assembly assembly) =>
-        assembly.IsDynamic ? [] : [.. assembly.GetReferencedAssemblies().Select(reference => reference.Name)];
+        assembly.IsDynamic ? [] : [.. AssemblyReferences.Get(assembly).Select(reference => reference.Name)];
 
     private static void Index(Assembly assembly)
     {
-        foreach (var type in Adamantium.Core.Reflection.LoadableTypes.Of(assembly))
+        foreach (var type in LoadableTypes.Of(assembly))
         {
             if (!TypesByName.TryGetValue(type.Name, out var held))
             {

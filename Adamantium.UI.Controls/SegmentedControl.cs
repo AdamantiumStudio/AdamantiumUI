@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Specialized;
+using Adamantium.Core.Reflection;
 using Adamantium.UI.Controls.Automation;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
@@ -34,7 +35,7 @@ public class SegmentedControl : Selector
     {
         if (a is SegmentedControl segments && e.NewValue is Type { IsEnum: true } type)
         {
-            segments.ItemsSource = Enum.GetValues(type);
+            segments.ItemsSource = EnumValues.Get(type);
         }
     }
 
