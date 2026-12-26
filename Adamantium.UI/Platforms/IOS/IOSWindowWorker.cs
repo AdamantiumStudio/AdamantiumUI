@@ -156,7 +156,9 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     {
         UIView.SetAlpha(Handle, 1);
         ((WindowBase)_window).RaiseWindowMoveCompleted();
-        SlideAfterRelease();
+
+        // Where it lies now its entry may be under the keyboard.
+        FollowKeyboard(CaretSlideSeconds, EaseInOut);
     }
 
     /// <summary>Whether the window is at a point of the display, in pixels.</summary>
@@ -222,6 +224,7 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     {
         if (!_window.IsClosed && _window.IsActive)
         {
+            TextInput.LeaveKeys();
             _window.StopBeingActive(context.UIApplication);
         }
     });
@@ -298,7 +301,7 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     {
     }
 
-    /// <summary>Activates it too: a window fills the scene, and the keys are for the one the user sees.</summary>
+    /// <summary>Activates it too: the keys are for the window the user sees in front.</summary>
     public void RaiseWithoutActivation() => Activate();
 
     public void SetMouseCapture(bool capture)

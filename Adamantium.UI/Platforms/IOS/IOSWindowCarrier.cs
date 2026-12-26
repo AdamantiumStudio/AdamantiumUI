@@ -32,8 +32,8 @@ internal sealed class IOSWindowCarrier
 
     internal bool IsCarrying(IOSWindowWorker window) => _window == window;
 
-    /// <summary>Passes on to <paramref name="pointers"/> what a pointer at <paramref name="position"/> of the display did,
-    /// but for the moves of the one that carries the window; that one's letting go puts the window down.</summary>
+    /// <summary>Passes on to <paramref name="pointers"/> what a pointer at <paramref name="position"/> of the display
+    /// did, but for the moves of the one that carries the window; that one's letting go puts the window down.</summary>
     internal void Pass(RawPointerEventArgs told, PixelPoint position, PointerDevice pointers)
     {
         var isCarrying = _window != null && _pointer == told.PointerId;

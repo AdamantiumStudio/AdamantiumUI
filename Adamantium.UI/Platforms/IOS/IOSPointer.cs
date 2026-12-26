@@ -87,7 +87,7 @@ internal sealed class IOSPointer(IWindow window, IUIContext context, IOSInput in
         {
             if (window.IsClosed)
             {
-                if (type == RawPointerEventType.Up)
+                if (type is RawPointerEventType.Up or RawPointerEventType.Cancel)
                 {
                     // Its press was handed on while the window was there.
                     Cancel();
