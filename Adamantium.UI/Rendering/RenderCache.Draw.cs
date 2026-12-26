@@ -1362,6 +1362,7 @@ public partial class RenderCache
                 var inkBakeWorld = ResolveBake(device, unit, wt, out var slot4Ink);
                 var inkFirst = _inkBatch.RetainedCount;
                 FadeBySlot(unit);
+                if (!Admitted(_inkBatch, InkCollector.RecordsOf(iru.RectPayload))) continue;
                 if (_inkBatch.TryAdd(iru.RectPayload, inkBakeWorld, iru.FillOpacity, scissor, inkBounds, slot4Ink,
                         iru.FadeSlot, RoundedClipSlot(unit.Component, fullScissor)))
                 {
@@ -1388,6 +1389,7 @@ public partial class RenderCache
 
                 var arrowBakeWorld = ResolveBake(device, unit, wt, out var slot4Arrow);
                 FadeBySlot(unit);
+                if (!Admitted(_arrowBatch)) continue;
                 if (_arrowBatch.TryAdd(aru.RectPayload, arrowBakeWorld, aru.FillOpacity, scissor, arrowBounds,
                         slot4Arrow, aru.FadeSlot, RoundedClipSlot(unit.Component, fullScissor)))
                 {
@@ -1414,6 +1416,7 @@ public partial class RenderCache
 
                 var gridBakeWorld = ResolveBake(device, unit, wt, out var slot4Grid);
                 FadeBySlot(unit);
+                if (!Admitted(_canvasGridBatch)) continue;
                 if (_canvasGridBatch.TryAdd(cgru.RectPayload, gridBakeWorld, cgru.FillOpacity, scissor, gridBounds,
                         slot4Grid, cgru.FadeSlot, RoundedClipSlot(unit.Component, fullScissor)))
                 {
@@ -2309,9 +2312,9 @@ public partial class RenderCache
     /// frame back: the screen keeps the frame before it, and the next walk, its buffers grown, draws the scene whole.</summary>
     public bool LastFrameWithheld { get; private set; }
 
-    private bool Admitted<TItem>(BatchCollector<TItem> batch) where TItem : struct
+    private bool Admitted<TItem>(BatchCollector<TItem> batch, int items = 1) where TItem : struct
     {
-        if (!_recording || batch == null || batch.Admit(1)) return true;
+        if (!_recording || batch == null || batch.Admit(items)) return true;
 
         _deferredForRoom = true;
         return false;
