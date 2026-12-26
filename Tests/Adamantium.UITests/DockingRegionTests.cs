@@ -409,6 +409,53 @@ public class DockingRegionTests
         });
     }
 
+    [Test]
+    public void BroughtToTheFront_APaneIsSeen_AndTheActiveOneStaysActive()
+    {
+        var (area, region, docking, scene, _) = Docking();
+        var output = new Output();
+        var timeline = new Timeline();
+        region.Add(output);
+        region.Add(timeline);
+        area.Activate("scene");
+        var changes = 0;
+        void Count(object sender, EventArgs e) => changes++;
+        docking.ActivePaneChanged += Count;
+
+        Assert.That(docking.GroupOf(output), Is.Not.Null);
+        Assert.That(docking.GroupOf(output).ViewModels, Does.Contain(timeline), "tabs of one panel");
+        Assert.That(docking.BringToFront(output), Is.True);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(docking.PlacementOf(output).IsShown, Is.True);
+            Assert.That(docking.PlacementOf(timeline).IsShown, Is.False);
+            Assert.That(docking.ActivePane, Is.SameAs(scene));
+            Assert.That(changes, Is.Zero);
+        });
+    }
+
+    [Test]
+    public async Task BroughtToTheFront_OverTheActivePane_APaneIsActiveInItsPlace()
+    {
+        var (_, region, docking, _, _) = Docking();
+        var output = new Output();
+        var timeline = new Timeline();
+        region.Add(output);
+        region.Add(timeline);
+        Assert.That(docking.ActivePane, Is.SameAs(timeline));
+
+        docking.BringToFront(output);
+        Assert.That(docking.ActivePane, Is.SameAs(output));
+
+        await docking.CloseAsync(output);
+        Assert.Multiple(() =>
+        {
+            Assert.That(docking.BringToFront(output), Is.False, "a closed tool stays closed");
+            Assert.That(docking.PlacementOf(output).State, Is.EqualTo(PaneState.Hidden));
+        });
+    }
+
     // Opened one after another, then arranged as they were left: the last one opened is behind, and saving or playing
     // "the document" would take it and not the one on screen.
     [Test]
@@ -610,6 +657,7 @@ public class DockingRegionTests
         public IReadOnlyList<DockedPane> Panes { get; }
         public IReadOnlyList<DockedGroup> Groups => [];
         public bool Activate(string paneId) => false;
+        public bool BringToFront(string paneId) => false;
         public Task<int> CloseAsync(IReadOnlyList<string> paneIds) => Task.FromResult(0);
         public bool DockBeside(string paneId, string targetPaneId, DockZone side) => false;
         public event EventHandler Changed { add { } remove { } }

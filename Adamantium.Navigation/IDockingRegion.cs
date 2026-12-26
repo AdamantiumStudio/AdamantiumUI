@@ -82,6 +82,10 @@ public interface IDockingRegion
     /// <summary>Brings its pane to the front - back into the layout if it is a closed tool.</summary>
     bool Activate(object viewModel);
 
+    /// <summary>Puts its pane at the front of its panel while the user goes on working where they are: the active pane
+    /// stays active, unless it is the one covered. A panel put away stays so; false for a closed tool.</summary>
+    bool BringToFront(object viewModel);
+
     /// <summary>Closes its pane the way the close button does: the application is asked first.</summary>
     Task<bool> CloseAsync(object viewModel);
 

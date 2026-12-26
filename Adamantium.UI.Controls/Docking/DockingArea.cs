@@ -971,6 +971,28 @@ public class DockingArea : Panel
         return true;
     }
 
+    /// <summary>Puts a pane at the front of its panel while the user goes on working where they are: the active pane
+    /// stays active, unless it is the one covered. A panel put away stays so; false for a closed tool.</summary>
+    public bool BringToFront(string paneId)
+    {
+        if (Layout.FindGroup(paneId) is not { } group) return false;
+
+        var index = group.PaneIds.IndexOf(paneId);
+        if (group.ActiveIndex == index) return true;
+
+        var covered = ActivePaneOf(group);
+        group.ActiveIndex = index;
+        if (Layout.RootOf(group) is { } root && Owner._activeByRoot.GetValueOrDefault(root) == covered)
+        {
+            Owner._activeByRoot[root] = paneId;
+        }
+
+        if (Owner._activePane == covered) Owner._activePane = paneId;
+
+        RebuildFamily();
+        return true;
+    }
+
     /// <summary>Takes a pane out of the layout entirely, by id. What a region removing a view model means.</summary>
     public bool RemovePane(string paneId)
     {

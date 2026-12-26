@@ -127,6 +127,8 @@ internal sealed class DockingAreaHost : IDockingHost
 
     public bool Activate(string paneId) => _area.Activate(paneId);
 
+    public bool BringToFront(string paneId) => _area.BringToFront(paneId);
+
     public Task<int> CloseAsync(IReadOnlyList<string> paneIds) => _area.ClosePanesAsync(paneIds);
 
     public bool DockBeside(string paneId, string targetPaneId, DockZone side) =>
