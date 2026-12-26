@@ -22,6 +22,7 @@ internal sealed class IOSTrackpad(IWindow window, IUIContext context, IOSInput i
 
     private readonly AppleWheel _wheel = new(context);
     private Vector2<double> _panned;
+    private double _pinched;
     private IntPtr _glide;
     private Vector2<double> _speed;
     private double _shownAt;
@@ -76,10 +77,17 @@ internal sealed class IOSTrackpad(IWindow window, IUIContext context, IOSInput i
 
         StopGliding();
         Note(recognizer, view);
+        if (type == RawTrackpadEventType.Started)
+        {
+            _pinched = 1;
+        }
+
+        var pinched = Math.Max(UIPinchGestureRecognizer.ScaleOf(recognizer), SmallestPinch);
         var pinch = new RawTrackpadEventArgs(type, ManipulationKinds.Pinch, window, _position, _modifiers, Now)
         {
-            Scale = Math.Max(UIPinchGestureRecognizer.TakeScale(recognizer), SmallestPinch)
+            Scale = pinched / _pinched
         };
+        _pinched = pinched;
         Post(() =>
         {
             if (!context.Pointers.ProcessTrackpad(pinch))
