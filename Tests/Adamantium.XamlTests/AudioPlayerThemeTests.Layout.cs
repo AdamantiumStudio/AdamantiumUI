@@ -63,7 +63,9 @@ public partial class AudioPlayerThemeTests
         {
             foreach (var text in texts)
             {
-                Assert.That(MiddleOf(text), Is.EqualTo(MiddleOf(row)).Within(1), $"\"{text.Text}\"");
+                // As drawn: a stretched text takes the row's height and draws at its top.
+                Assert.That(Top(text) + text.DesiredSize.Height / 2, Is.EqualTo(MiddleOf(row)).Within(1),
+                    $"\"{text.Text}\"");
             }
         });
     }

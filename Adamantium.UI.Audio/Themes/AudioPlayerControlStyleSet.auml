@@ -955,8 +955,8 @@
                         <StackPanel x:Name="Times" Grid.Column="3" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                             <!-- Its sound waits for its storage: the time stands, the arc turns before it. -->
                             <Grid x:Name="Buffering" VerticalAlignment="Center" Visibility="Collapsed">
-                                <BusyIndicator x:Name="BufferingArc" Classes="Arc" Width="12" Height="12" IsActive="False"
-                                               VerticalAlignment="Center"
+                                <BusyIndicator x:Name="BufferingArc" Classes="Arc" Width="12" Height="12"
+                                               IsActive="False" VerticalAlignment="Center"
                                                AutomationProperties.AutomationId="AudioBuffering"
                                                AutomationProperties.Name="{Localize AudioPlayerStrings.Buffering}"/>
                             </Grid>
@@ -1156,8 +1156,8 @@
                             <BusyIndicator x:Name="ConnectingArc" Classes="Arc" Width="12" Height="12" IsActive="False"
                                            VerticalAlignment="Center"/>
                         </Grid>
-                        <!-- Its sound waits for its storage: the time stands, the arc turns after it. An arc at rest is hidden
-                             by its theme and keeps its room: what it stands in is collapsed. -->
+                        <!-- Its sound waits for its storage: the time stands, the arc turns after it. An arc at rest is
+                             hidden by its theme and keeps its room: what it stands in is collapsed. -->
                         <Grid x:Name="Buffering" VerticalAlignment="Center" Visibility="Collapsed">
                             <BusyIndicator x:Name="BufferingArc" Classes="Arc" Width="12" Height="12" IsActive="False"
                                            VerticalAlignment="Center"
