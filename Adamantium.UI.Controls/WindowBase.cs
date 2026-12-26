@@ -709,8 +709,8 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
     internal bool FloatsOverOthers { get; init; }
 
     /// <summary>The window that one which floats came out of, and is seen with where windows are apart from each other,
-    /// as on an iPad; of one that came out of a floating one, the first. Unlike an <see cref="Owner"/> it does not close
-    /// this one, which may outlive it and so does not hold it.</summary>
+    /// as on an iPad; of one that came out of a floating one, the first. Unlike an <see cref="Owner"/> it does not
+    /// close this one, which may outlive it and so does not hold it.</summary>
     internal IWindow SeenWith
     {
         get => _seenWith.TryGetTarget(out var window) ? window : null;

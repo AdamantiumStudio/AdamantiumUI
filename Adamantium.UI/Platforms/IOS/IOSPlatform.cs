@@ -181,6 +181,14 @@ internal sealed class IOSPlatform : IApplicationPlatform
         return group;
     }
 
+    /// <summary>Whether nothing lies over <paramref name="window"/> but those seen with it.</summary>
+    internal bool IsInFront(IOSWindowWorker window)
+    {
+        var group = FindGroup(window);
+        return _windows.FindLast(other => other.IsShownIn(window.Scene) && !group.Contains(other)) is not { } other ||
+               _windows.IndexOf(other) < _windows.IndexOf(window);
+    }
+
     // The window, then all that belong to it or came out of it, or out of those, as they lie over each other.
     private List<IOSWindowWorker> FindGroup(IOSWindowWorker window)
     {
@@ -289,9 +297,15 @@ internal sealed class IOSPlatform : IApplicationPlatform
 
         ShowActiveInstead(scene);
         scene.Close();
-        if (left.FindLast(window => window.IsShown) is { } front)
+        Raise(left);
+    }
+
+    // Over what their scene shows, as they lay over each other.
+    private static void Raise(List<IOSWindowWorker> windows)
+    {
+        foreach (var window in windows.FindAll(window => window.IsShown))
         {
-            front.TakeKeyboard();
+            window.ComeInFront();
         }
     }
 
@@ -300,14 +314,15 @@ internal sealed class IOSPlatform : IApplicationPlatform
     internal void CloseFirstIfEmpty()
     {
         var first = _scenes[0];
-        if (first.Handle == IntPtr.Zero || FindFront(first) != null || FindOther(first) == null)
+        var windows = FindWindows(first);
+        if (first.Handle == IntPtr.Zero || FindOther(first) == null ||
+            windows.Exists(window => window.IsShown || window.IsAboutToShow))
         {
             return;
         }
 
         GoOnWithout(first);
-
-        foreach (var window in FindWindows(first))
+        foreach (var window in windows)
         {
             window.LeaveScene();
         }
@@ -329,6 +344,7 @@ internal sealed class IOSPlatform : IApplicationPlatform
             if (scene == _scenes[0])
             {
                 waiting.ForEach(window => window.GoInto(ActiveScene));
+                Raise(waiting);
             }
             else
             {

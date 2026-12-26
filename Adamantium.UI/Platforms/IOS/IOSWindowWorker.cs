@@ -170,6 +170,9 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
 
     internal bool IsShownIn(IOSScene scene) => IsShown && Scene == scene;
 
+    /// <summary>Whether the window is shown as soon as its first frame is drawn.</summary>
+    internal bool IsAboutToShow => _window.ShouldDisplayWindow;
+
     /// <summary>Whether the window belongs to that of <paramref name="other"/>, or came out of it.</summary>
     internal bool IsSeenWith(IOSWindowWorker other) => SeenWith is { } window && ReferenceEquals(window, other._window);
 
@@ -290,7 +293,7 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         {
             _window.BecomeActive(context.UIApplication);
             TextInput.TakeKeys();
-            if (Floats)
+            if (Floats && !platform.IsInFront(this))
             {
                 // UIKit gave it the keyboard for a touch, and left it under the other floating ones.
                 Activate();
@@ -365,9 +368,17 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         }
     }
 
-    private void ComeInFront()
+    /// <summary>Lies over the others of its scene, under those seen with it, one of which may have the keyboard then.
+    /// </summary>
+    internal void ComeInFront()
     {
         var shown = platform.PutInFront(this).FindAll(window => window.IsShownIn(Scene));
+        if (Scene.Handle == IntPtr.Zero)
+        {
+            // They come in this order once the scene is there.
+            return;
+        }
+
         foreach (var window in shown)
         {
             UIWindow.MakeKeyAndVisible(window.Handle);
@@ -668,6 +679,7 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         if (own.Window == this)
         {
             platform.CloseScene(own);
+            ComeInFront();
             Activate();
         }
     }
