@@ -142,8 +142,9 @@ public class TileSplit : TileRegion
             shares.RemoveAt(e.OldStartingIndex);
         }
         else if (shares != null && e.Action == NotifyCollectionChangedAction.Add && e.NewStartingIndex >= 0
-                 && e.NewStartingIndex < shares.Count)
+                 && e.NewStartingIndex < shares.Count && shares.Count < Children.Count)
         {
+            // Shares written ahead of the parts, as markup writes them, are theirs already.
             shares.Insert(e.NewStartingIndex, double.NaN);
         }
 

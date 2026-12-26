@@ -703,6 +703,10 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
         }
     }
 
+    /// <summary>Whether, where a window fills all there is - a page in a browser, an iPad - this one lies over the
+    /// others as large as it is.</summary>
+    internal bool FloatsOverOthers { get; init; }
+
     /// <summary>Shows the caption, unless the window's author said otherwise.</summary>
     internal void ShowCaption()
     {
@@ -749,6 +753,17 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
     {
         get => GetValue<double>(TitleBarHeightProperty);
         set => SetValue(TitleBarHeightProperty, value);
+    }
+
+    public static readonly AdamantiumProperty SystemButtonsInsetProperty = AdamantiumProperty.Register(
+        nameof(SystemButtonsInset), typeof(Thickness), typeof(WindowBase),
+        new PropertyMetadata(default(Thickness), PropertyMetadataOptions.AffectsMeasure));
+
+    /// <inheritdoc/>
+    public Thickness SystemButtonsInset
+    {
+        get => GetValue<Thickness>(SystemButtonsInsetProperty);
+        set => SetValue(SystemButtonsInsetProperty, value);
     }
 
     /// <summary>Which side the caption buttons sit on. Stated on the WINDOW for the same reason the caption's height is:

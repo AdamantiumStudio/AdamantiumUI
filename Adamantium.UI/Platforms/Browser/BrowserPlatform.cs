@@ -33,6 +33,7 @@ internal sealed class BrowserPlatform : IApplicationPlatform
         Keyboard.Platform = Input;
         PlatformSettings.Platform = Input;
         Cursor.Platform = new BrowserCursors();
+        Displays.Platform = new NoDesktop();
         Clipboard.Current = new BrowserClipboard();
     }
 

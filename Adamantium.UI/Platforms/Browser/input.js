@@ -22,6 +22,8 @@ let ghost = null;
 let isFocusing = false;
 let tabbedBack = false;
 let pressed = null;
+let pressedZoom = 1;
+let mouse = 0;
 
 document.addEventListener('keydown', event => {
     if (event.key === 'Tab') {
@@ -74,7 +76,7 @@ function listen(shown) {
     canvas.style.userSelect = 'none';
     canvas.style.webkitUserSelect = 'none';
     canvas.style.webkitTapHighlightColor = 'transparent';
-    canvas.style.touchAction = shown.coversPage ? 'none' : 'manipulation';
+    canvas.style.touchAction = shown.coversPage || shown.floats ? 'none' : 'manipulation';
     canvas.style.cursor = cursor;
 
     // Typed text goes here while an element takes it: a canvas has no input method, nor a phone's keyboard.
@@ -114,8 +116,9 @@ function listen(shown) {
     });
     canvas.addEventListener('pointerdown', event => {
         pressed = shown;
+        pressedZoom = zoomOf(canvas);
         if (event.pointerType === 'mouse') {
-            shown.mouse = event.pointerId;
+            mouse = shown.mouse = event.pointerId;
         } else if (event.pointerType === 'pen') {
             canvas.setPointerCapture(event.pointerId);
         }
@@ -316,6 +319,31 @@ export function captureMouse(id, isCaptured) {
         // The button is up already: the browser let the mouse go by itself.
     }
 }
+
+/** Has a window hear of the mouse that carries it wherever it goes, until the button is up, whichever window it was
+ * pressed in. What it is carried over is seen through it. */
+export function holdMouse(id) {
+    const shown = canvases.get(id);
+    shown.mouse = mouse;
+    captureMouse(id, true);
+    shown.isCarried = true;
+    applyOpacity(shown);
+    for (const end of ['pointerup', 'pointercancel']) {
+        addEventListener(end, () => {
+            shown.isCarried = false;
+            applyOpacity(shown);
+        }, { once: true, capture: true });
+    }
+}
+
+/** How much is seen of a window, its shadow too: 0 to 1. */
+export function setOpacity(id, opacity) {
+    const shown = canvases.get(id);
+    shown.opacity = opacity;
+    applyOpacity(shown);
+}
+
+const applyOpacity = ({ canvas, opacity, isCarried }) => canvas.style.opacity = isCarried ? opacity * 0.7 : opacity;
 
 export function setCursor(name) {
     cursor = name;

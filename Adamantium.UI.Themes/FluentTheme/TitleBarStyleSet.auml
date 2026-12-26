@@ -24,7 +24,8 @@
                     <!-- Column 0 stays EMPTY until the caption buttons move into it (CaptionButtonPlacement=Left).
                          An Auto column costs nothing while nothing is in it, and it is cheaper than a second copy of
                          the button panel: parts are found by NAME, so two panels would mean two PART_CloseButton. -->
-                    <Grid Background="{TemplateBinding Background}" ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto">
+                    <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                    <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto">
 
                         <!-- A neutral slot before everything else: a quick-access bar, a search box, whatever the
                              application puts there. -->
@@ -180,6 +181,7 @@
                             </Button>
                             </Grid>
                     </Grid>
+                    </Border>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

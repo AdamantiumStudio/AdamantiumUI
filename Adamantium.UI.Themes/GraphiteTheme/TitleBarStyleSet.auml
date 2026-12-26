@@ -20,7 +20,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TitleBar">
-                    <Border Background="{TemplateBinding Background}"
+                    <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{ResourceReference TitleBarUnderline}">
                         <!-- Column 0 is EMPTY until the buttons move into it (CaptionButtonPlacement=Left, the macOS

@@ -32,6 +32,7 @@
                         <Grid RowDefinitions="Auto,*">
                             <TitleBar x:Name="PART_TitleBar" Grid.Row="0"
                                     Height="{TemplateBinding TitleBarHeight}"
+                                    Padding="{TemplateBinding SystemButtonsInset}"
                                     Background="{TemplateBinding InactiveTitleBarBackground}"
                                     Foreground="{TemplateBinding InactiveTitleBarForeground}"
                                     Title="{TemplateBinding Title}"

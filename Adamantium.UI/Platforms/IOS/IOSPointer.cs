@@ -10,7 +10,8 @@ namespace Adamantium.UI.Platforms.IOS;
 
 /// <summary>The pointer of a mouse or a trackpad over one window: UIKit tells of it as a hover while no button is held,
 /// as a touch while one is. Main thread.</summary>
-internal sealed class IOSPointer(IWindow window, IUIContext context, IOSInput input, IOSTextInput text)
+internal sealed class IOSPointer(IWindow window, IUIContext context, IOSInput input, IOSWindowCarrier carrier,
+    IOSTextInput text)
 {
     private InputModifiers _held;
 
@@ -79,17 +80,43 @@ internal sealed class IOSPointer(IWindow window, IUIContext context, IOSInput in
 
         var position = new Vector2<double>(location.X, location.Y);
         var told = new RawPointerEventArgs(type, window, position, keys | _held, time) { ChangedButton = button };
+
+        // Now: the window itself may be carried on before this is handed on.
+        var onScreen = window.PointToScreen(position);
         context.Dispatcher.Post(() =>
         {
             if (window.IsClosed)
             {
+                if (type is RawPointerEventType.Up or RawPointerEventType.Cancel)
+                {
+                    // Its press was handed on while the window was there.
+                    Cancel();
+                }
+
                 return;
             }
 
-            input.MoveTo(window.PointToScreen(position), window.DpiScale.X);
-            context.Pointers.ProcessEvent(told);
+            input.MoveTo(onScreen, window.DpiScale.X);
+            carrier.Pass(told, onScreen, context.Pointers);
             text.FollowPointer(told);
         });
+    }
+
+    /// <summary>The window closes: a button still held presses nothing, and carries nothing on.</summary>
+    internal void LetGo()
+    {
+        if (_held != InputModifiers.None)
+        {
+            _held = InputModifiers.None;
+            Cancel();
+        }
+    }
+
+    private void Cancel()
+    {
+        var told = new RawPointerEventArgs(RawPointerEventType.Cancel, window, Vector2<double>.Zero,
+            InputModifiers.None, unchecked((uint)Environment.TickCount64));
+        carrier.Pass(told, input.Position, context.Pointers);
     }
 
     private static InputModifiers Read(UIEventButtonMask buttons) =>

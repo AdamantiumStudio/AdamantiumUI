@@ -95,6 +95,19 @@ public class RibbonQuickAccessTransferTests
         Assert.That(seen, Is.Not.Null);
     }
 
+    // The menu's row asks for a bar only where there is one: its items, a command, or a host that hears the request.
+    [Test]
+    public void AHostThatHearsTheRequest_HasABar()
+    {
+        var alone = Command();
+        var heard = Command();
+        ((IObservableComponent)heard).AddHandler(Ribbon.AddToQuickAccessRequestedEvent,
+            new EventHandler<RibbonQuickAccessEventArgs>((_, _) => { }));
+
+        Assert.That(Ribbon.HasQuickAccess(alone), Is.False);
+        Assert.That(Ribbon.HasQuickAccess(heard), Is.True);
+    }
+
     // Removing travels the same road, and must not be confused with adding.
     [Test]
     public void RemovingRunsTheOtherCommand()
