@@ -17,6 +17,10 @@ public interface IDockingHost
     /// <summary>Brings a pane to the front - back into the layout if it is a closed tool.</summary>
     bool Activate(string paneId);
 
+    /// <summary>Puts a pane at the front of its panel, the active pane staying active; false for a closed
+    /// tool.</summary>
+    bool BringToFront(string paneId);
+
     /// <summary>Closes panes one by one the way their close button does, asking the application first; returns how many
     /// closed.</summary>
     Task<int> CloseAsync(IReadOnlyList<string> paneIds);
