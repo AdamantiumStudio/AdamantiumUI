@@ -1221,10 +1221,7 @@ public partial class InfiniteCanvas
             }
         }
 
-        canvas.HasSelection = canvas._selection.Count > 0;
-        canvas._chromeLayer?.SyncSelection();
-        canvas.SelectionChanged?.Invoke(canvas, EventArgs.Empty);
-        canvas.Repaint();
+        canvas.TellSelected();
     }
 
     private void OnWheel(object sender, PointerWheelEventArgs e)

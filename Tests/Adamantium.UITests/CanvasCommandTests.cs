@@ -40,6 +40,23 @@ public class CanvasCommandTests
     private static ShapeItem Box(double x, double y) =>
         new(CanvasShape.Rectangle, new Rect(x, y, 60, 40), Brushes.White, 2);
 
+    // What the application selects is a selection as any other: the buttons bound before it hear of it.
+    [Test]
+    public void ASelectionTheApplicationMakes_HasTheCommandsAskedAgain()
+    {
+        var (canvas, scene) = Stage();
+        scene.Add(Box(0, 0));
+        scene.Add(Box(100, 100));
+        var asked = 0;
+        canvas.AlignCommand.CanExecuteChanged += (_, _) => asked++;
+        Assert.That(canvas.AlignCommand.CanExecute("Left"), Is.False, "precondition: nothing is selected");
+
+        canvas.SetCurrentValue(InfiniteCanvas.SelectionProperty, scene.Items.ToArray());
+
+        Assert.That(asked, Is.GreaterThan(0));
+        Assert.That(canvas.AlignCommand.CanExecute("Left"), Is.True);
+    }
+
     // A SHAPE THE PAGE PUT THERE AS DATA MOVES LIKE ANY OTHER. Its box IS the object's - one storage, read and written
     // through - so a drag that wrote to the item's own field instead left the shape drawn where the object still said
     // it was, which looks exactly like a shape that cannot be dragged at all.
