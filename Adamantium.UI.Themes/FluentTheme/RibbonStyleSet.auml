@@ -1329,6 +1329,24 @@
         <PropertyTrigger Property="IsEnabled" Value="false">
             <Setter TargetName="DropDownGlyph" Property="Stroke" Value="{TemplateBinding ForegroundDisabled}"/>
         </PropertyTrigger>
+        <!-- What it stands for is in effect - the tool picked from it is in use: lit as a toggle that is on. -->
+        <PropertyTrigger Property="IsChecked" Value="true">
+            <Setter TargetName="Chrome" Property="Background" Value="{ThemeResource AccentFillColorSelection}"/>
+        </PropertyTrigger>
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsChecked" Value="true"/>
+                <Condition Property="IsPointerOver" Value="true"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="Chrome" Property="Background" Value="{ThemeResource AccentFillColorSelectionStrong}"/>
+        </MultiTrigger>
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsChecked" Value="true"/>
+                <Condition Property="IsEnabled" Value="false"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="Chrome" Property="Background" Value="{ThemeResource AccentFillColorDisabled}"/>
+        </MultiTrigger>
         <!-- The command stays lit for as long as its flyout is down. -->
         <PropertyTrigger Property="IsDropDownOpen" Value="true">
             <Setter TargetName="Chrome" Property="Background" Value="{ThemeResource AccentFillColorDefault}"/>
