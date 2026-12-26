@@ -23,6 +23,7 @@ public partial class InspectedEntity
     [Bindable] private double _positionY;
     [Bindable] private double _positionZ = -4;
 
+    [Bindable] private double _heading = 135;
     [Bindable] private double _mass = 80;
     [Bindable] private Visibility _visibility = Visibility.Visible;
     [Bindable] private string _material = "Steel";

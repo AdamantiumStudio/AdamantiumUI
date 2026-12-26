@@ -13,6 +13,8 @@
         <Setter Property="MinHeight" Value="{ResourceReference ControlHeight}"/>
         <Setter Property="MinWidth" Value="{ResourceReference ControlMinWidth}"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
+        <!-- The rail's. -->
+        <Setter Property="Background" Value="{ResourceReference SelectionControlFillColorOff}"/>
     </Style>
 
     <Style Selector="Slider">
@@ -23,7 +25,7 @@
                          step; the vertical trigger moves it to the other axis. -->
                     <Grid x:Name="Layout" Margin="4 0">
                         <Border x:Name="Rail" Height="{ResourceReference SliderTrackThickness}" CornerRadius="2"
-                                Background="{ResourceReference SelectionControlFillColorOff}"
+                                Background="{TemplateBinding Background}"
                                 VerticalAlignment="Center"/>
                         <!-- The control sets this part's Width on every Value change, so it recomputes live; a part
                              sized only by the Track's arrange would not repaint on a width change. -->
@@ -92,7 +94,7 @@
                 <ControlTemplate TargetType="Slider">
                     <Grid x:Name="Layout" Margin="4 0">
                         <Border x:Name="Rail" Height="{ResourceReference SliderTrackThickness}" CornerRadius="2"
-                                Background="{ResourceReference SelectionControlFillColorOff}"
+                                Background="{TemplateBinding Background}"
                                 VerticalAlignment="Center"/>
                         <Border x:Name="PART_SelectionRange" Height="{ResourceReference SliderTrackThickness}" CornerRadius="2"
                                 Background="{ThemeResource AccentFillColorDefault}"
