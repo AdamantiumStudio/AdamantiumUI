@@ -11,9 +11,8 @@ using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Sandbox.Controls;
 
-/// <summary>Draws every contact pressed on <see cref="Source"/> as a ring, as big as it presses - fingers and pens, as
-/// many as are down - so what the system reported can be seen. Lies over the source and takes no input of its own; it
-/// watches the source's events, handled ones too, so a button or a list taking a finger does not hide it.</summary>
+/// <summary>Rings every finger and pen on <see cref="Source"/>, as big as it presses, and thinly a pen held above it.
+/// Lies over the source, takes no input itself and sees the events others handled too.</summary>
 public class TouchTrail : InputUIComponent
 {
     public static readonly AdamantiumProperty SourceProperty = AdamantiumProperty.Register(nameof(Source),
@@ -31,19 +30,23 @@ public class TouchTrail : InputUIComponent
     public static readonly AdamantiumProperty ContactsProperty = AdamantiumProperty.Register(nameof(Contacts),
         typeof(string), typeof(TouchTrail), new PropertyMetadata(string.Empty));
 
-    private readonly Dictionary<uint, (Vector2<double> At, float Pressure)> _down = new();
+    private const double ShortestTilt = 1;
+
+    private readonly Dictionary<uint, TouchContact> _contacts = new();
     private readonly PointerPressedEventHandler _onPressed;
     private readonly PointerEventHandler _onMoved;
     private readonly PointerReleasedEventHandler _onReleased;
     private readonly PointerEventHandler _onCanceled;
+    private readonly PointerEventHandler _onExited;
 
     public TouchTrail()
     {
         IsHitTestVisible = false;
-        _onPressed = (_, e) => Put(e);
-        _onMoved = (_, e) => Move(e);
-        _onReleased = (_, e) => Lift(e);
-        _onCanceled = (_, e) => Lift(e);
+        _onPressed = Put;
+        _onMoved = Move;
+        _onReleased = Lift;
+        _onCanceled = Lift;
+        _onExited = Leave;
     }
 
     /// <summary>The element whose contacts are drawn; the trail lies over it.</summary>
@@ -73,7 +76,7 @@ public class TouchTrail : InputUIComponent
         set => SetValue(MostContactsProperty, value);
     }
 
-    /// <summary>The contacts down now, each as its pointer id and pressure.</summary>
+    /// <summary>The contacts now, each as its pointer id and pressure, a pen's with how far it leans.</summary>
     public string Contacts
     {
         get => GetValue<string>(ContactsProperty);
@@ -90,6 +93,7 @@ public class TouchTrail : InputUIComponent
             old.RemoveHandler(PointerEvents.PreviewPointerMovedEvent, trail._onMoved);
             old.RemoveHandler(PointerEvents.PreviewPointerReleasedEvent, trail._onReleased);
             old.RemoveHandler(PointerEvents.PointerCanceledEvent, trail._onCanceled);
+            old.RemoveHandler(PointerEvents.PointerExitedEvent, trail._onExited);
         }
 
         if (e.NewValue is InputUIComponent source)
@@ -98,53 +102,77 @@ public class TouchTrail : InputUIComponent
             source.AddHandler(PointerEvents.PreviewPointerMovedEvent, trail._onMoved, handledEventsToo: true);
             source.AddHandler(PointerEvents.PreviewPointerReleasedEvent, trail._onReleased, handledEventsToo: true);
             source.AddHandler(PointerEvents.PointerCanceledEvent, trail._onCanceled, handledEventsToo: true);
+            source.AddHandler(PointerEvents.PointerExitedEvent, trail._onExited, handledEventsToo: true);
         }
     }
 
-    private void Put(PointerEventArgs e)
+    private void Put(object sender, PointerPressedEventArgs e)
     {
         var live = (UIContext?.Pointers.Pointers ?? []).Select(pointer => pointer.Id).ToHashSet();
-        foreach (var gone in _down.Keys.Where(id => !live.Contains(id)).ToList())
+        foreach (var gone in _contacts.Keys.Where(id => !live.Contains(id)).ToList())
         {
-            _down.Remove(gone);
+            _contacts.Remove(gone);
         }
 
-        _down[e.Pointer.Id] = (e.GetPosition(this), e.Properties.Pressure);
+        _contacts[e.Pointer.Id] = Read(e, isDown: true);
         Changed();
     }
 
-    private void Move(PointerEventArgs e)
+    private void Move(object sender, PointerEventArgs e)
     {
-        if (!_down.ContainsKey(e.Pointer.Id)) return;
+        var isDown = _contacts.TryGetValue(e.Pointer.Id, out var contact) && contact.IsDown;
+        if (!isDown && e.Pointer.Type != PointerType.Pen) return;
 
-        _down[e.Pointer.Id] = (e.GetPosition(this), e.Properties.Pressure);
+        _contacts[e.Pointer.Id] = Read(e, isDown);
         Changed();
     }
 
-    private void Lift(PointerEventArgs e)
+    private void Lift(object sender, PointerEventArgs e)
     {
-        if (_down.Remove(e.Pointer.Id)) Changed();
+        if (_contacts.Remove(e.Pointer.Id)) Changed();
     }
+
+    // What is down is followed until it is lifted.
+    private void Leave(object sender, PointerEventArgs e)
+    {
+        if (_contacts.TryGetValue(e.Pointer.Id, out var contact) && !contact.IsDown) Lift(sender, e);
+    }
+
+    private TouchContact Read(PointerEventArgs e, bool isDown) => new(e.GetPosition(this), e.Pointer.Type,
+        e.Properties.Pressure, e.Properties.XTilt, e.Properties.YTilt, isDown);
 
     private void Changed()
     {
-        SetCurrentValue(ContactCountProperty, _down.Count);
-        if (_down.Count > MostContacts) SetCurrentValue(MostContactsProperty, _down.Count);
-        SetCurrentValue(ContactsProperty,
-            string.Join("  ", _down.OrderBy(c => c.Key).Select(c => $"#{c.Key} {c.Value.Pressure:0.00}")));
+        var down = _contacts.Values.Count(contact => contact.IsDown);
+        SetCurrentValue(ContactCountProperty, down);
+        if (down > MostContacts) SetCurrentValue(MostContactsProperty, down);
+        SetCurrentValue(ContactsProperty, string.Join("  ", _contacts.OrderBy(contact => contact.Key)
+            .Select(contact => Describe(contact.Key, contact.Value))));
         InvalidateRender(false);
     }
+
+    private static string Describe(uint id, TouchContact contact) => contact.Type == PointerType.Pen
+        ? $"#{id} {contact.Pressure:0.00} ({contact.XTilt:0}°, {contact.YTilt:0}°)"
+        : $"#{id} {contact.Pressure:0.00}";
 
     protected override void OnRender(IDrawingContext context)
     {
         if (Stroke == null) return;
 
         var session = context.ForControl(this);
-        foreach (var (at, pressure) in _down.Values)
+        foreach (var contact in _contacts.Values)
         {
-            var radius = 16 + 24 * pressure;
-            session.DrawEllipse(new Rect(at.X - radius, at.Y - radius, radius * 2, radius * 2), null, 0, 360,
-                EllipseType.Sector, new Pen(Stroke, 2.5));
+            var center = contact.Position;
+            var pen = new Pen(Stroke, contact.IsDown ? 2.5 : 1);
+            var radius = 16 + 24 * contact.Pressure;
+            session.DrawEllipse(new Rect(center.X - radius, center.Y - radius, radius * 2, radius * 2), null, 0, 360,
+                EllipseType.Sector, pen);
+            // To where it leans.
+            var tilt = new Vector2<double>(contact.XTilt, contact.YTilt);
+            if (tilt.Length() > ShortestTilt)
+            {
+                session.DrawLine(center, center + tilt, pen);
+            }
         }
     }
 }

@@ -6,14 +6,15 @@ using Adamantium.IOS.UIKit;
 
 namespace Adamantium.UI.Platforms.IOS;
 
-/// <summary>Has a view that stands for a window take the pointer and the gestures of a mouse and a trackpad, and hand
-/// them to it; main thread.</summary>
+/// <summary>Has a view that stands for a window take the pointer and the gestures of a mouse and a trackpad, and the
+/// pencil above it, and hand them to the window; main thread.</summary>
 internal static unsafe class IOSGestureMethods
 {
     /// <summary>The method of the view called for every frame of what glides on.</summary>
     internal const string GlideAction = "adamantiumGlide:";
 
     private const string HoverAction = "adamantiumHover:";
+    private const string PencilAction = "adamantiumPencil:";
     private const string PanAction = "adamantiumPan:";
     private const string WheelAction = "adamantiumWheel:";
     private const string PinchAction = "adamantiumPinch:";
@@ -21,6 +22,7 @@ internal static unsafe class IOSGestureMethods
 
     internal static ObjCClassBuilder AddGestures(this ObjCClassBuilder view) => view
         .AddMethod(HoverAction, (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, IntPtr, void>)&OnHover, "v@:@")
+        .AddMethod(PencilAction, (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, IntPtr, void>)&OnPencil, "v@:@")
         .AddMethod(PanAction, (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, IntPtr, void>)&OnPan, "v@:@")
         .AddMethod(WheelAction, (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, IntPtr, void>)&OnWheel, "v@:@")
         .AddMethod(PinchAction, (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, IntPtr, void>)&OnPinch, "v@:@")
@@ -34,6 +36,7 @@ internal static unsafe class IOSGestureMethods
     internal static void Follow(IntPtr view)
     {
         Add(view, UIHoverGestureRecognizer.Class, HoverAction, UIScrollTypeMask.None, UITouchType.IndirectPointer);
+        Add(view, UIHoverGestureRecognizer.Class, PencilAction, UIScrollTypeMask.None, UITouchType.Pencil);
         Add(view, UIPanGestureRecognizer.Class, PanAction, UIScrollTypeMask.Continuous);
         Add(view, UIPanGestureRecognizer.Class, WheelAction, UIScrollTypeMask.Discrete);
         Add(view, UIPinchGestureRecognizer.Class, PinchAction, UIScrollTypeMask.None);
@@ -62,6 +65,10 @@ internal static unsafe class IOSGestureMethods
     [UnmanagedCallersOnly]
     private static void OnHover(IntPtr self, IntPtr selector, IntPtr recognizer) =>
         WindowOf(self)?.Pointer.Hover(recognizer, self);
+
+    [UnmanagedCallersOnly]
+    private static void OnPencil(IntPtr self, IntPtr selector, IntPtr recognizer) =>
+        WindowOf(self)?.Touches.Hover(recognizer, self);
 
     [UnmanagedCallersOnly]
     private static void OnPan(IntPtr self, IntPtr selector, IntPtr recognizer) =>

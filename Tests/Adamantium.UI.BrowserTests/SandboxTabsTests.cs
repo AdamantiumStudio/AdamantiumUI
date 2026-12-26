@@ -37,7 +37,7 @@ public class SandboxTabsTests
         "Navigation", "VisualToImage", "DragDrop", "Buttons", "DataGrid", "Tabs", "Splitter", "ColorPicker", "Ranges",
         "Keyboard", "Markup", "ScrollBar", "Lists", "MultiTouch", "Shapes", "InfoBar", "Animations", "Brushes",
         "SlidePanel", "VectorIcons", "Clipping", "PdfDrawing", "Printing", "Opacity", "Viewbox", "ZoomBox", "Tiles3D",
-        "Instancing", "Transforms", "PropertyGrid", "DrawingBoard", "NodeGraph"
+        "Instancing", "Transforms", "PropertyGrid", "DrawingBoard", "NodeGraph", "Cursors"
     ];
 
     private static readonly string[] Moving = ["Loaders", "Marquee", "Image", "Particles"];

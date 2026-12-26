@@ -300,6 +300,16 @@ public sealed class PointerDevice
             Manipulations.Up(pointer, modifiers, timestamp);
             _pointers.Remove(pointer.Id);
             _lastTap = pointer;
+            ShowMouseCursor();
+        }
+    }
+
+    // The pen that went showed the cursor of what it was over; the mouse standing still is told of nothing.
+    private void ShowMouseCursor()
+    {
+        if ((MousePointer.Captured ?? MousePointer.DirectlyOver) is { } over)
+        {
+            CursorState.Of(over)?.Show(over, over.ShownCursor);
         }
     }
 
@@ -456,6 +466,7 @@ public sealed class PointerDevice
         pointer.Capture(null);
         ChangePointerOver(pointer, null, modifiers, timestamp);
         _pointers.Remove(pointer.Id);
+        ShowMouseCursor();
         if (pointer.Type == PointerType.Touch && tapped)
         {
             _lastTap = pointer;

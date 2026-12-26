@@ -150,6 +150,14 @@
         </DrawingGroup>
     </DrawingImage>
 
+    <DrawingImage x:Key="CursorsTabIcon">
+        <DrawingGroup>
+            <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,16,16"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Geometry="M3.5,1.5 L3.5,12.5 L6.5,9.7 L8.6,14.3 L10.6,13.4 L8.5,8.9 L12.5,8.7 Z"
+                             Stroke="CurrentColor" StrokeThickness="1"/>
+        </DrawingGroup>
+    </DrawingImage>
+
     <DrawingImage x:Key="ShapesTabIcon">
         <DrawingGroup>
             <GeometryDrawing><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,16,16"/></GeometryDrawing.Geometry></GeometryDrawing>

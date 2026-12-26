@@ -194,6 +194,26 @@ public class PointerDeviceTests
         Send(RawPointerEventType.Up, 31, PointerType.Touch, new Vector2<double>(60, 50), 0, MouseButtons.None);
     }
 
+    [TestCase(RawPointerEventType.LeaveWindow)]
+    [TestCase(RawPointerEventType.Cancel)]
+    public void APenThatWent_GivesTheMouseStandingStillItsCursorBack(RawPointerEventType end)
+    {
+        var cursors = CursorState.Of(_left);
+        _left.Cursor = Cursors.IBeam;
+        _right.Cursor = Cursors.Hand;
+        Send(RawPointerEventType.Move, PointerDevice.MouseId, PointerType.Mouse, new Vector2<double>(50, 50), 0);
+        Send(RawPointerEventType.Move, 34, PointerType.Pen, new Vector2<double>(150, 50), 0);
+        var underThePen = cursors.Shown;
+
+        Send(end, 34, PointerType.Pen, Vector2<double>.Zero, 0);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(underThePen.Type, Is.EqualTo(CursorType.Hand));
+            Assert.That(cursors.Shown.Type, Is.EqualTo(CursorType.IBeam));
+        });
+    }
+
     // A pen's barrel held as its tip touches is the right button - the pen's way of asking for a context menu.
     [Test]
     public void APensBarrel_PressesTheRightButton()

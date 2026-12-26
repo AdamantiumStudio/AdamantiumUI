@@ -39,6 +39,7 @@ public partial class GalleryViewModel
         new ScrollBarViewModel(),
         new ListsViewModel(),
         new MultiTouchViewModel(),
+        new CursorsViewModel(),
         new ShapesViewModel(),
         new LoadersViewModel(),
         new InfoBarViewModel(),
