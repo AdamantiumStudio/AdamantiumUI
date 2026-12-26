@@ -2819,7 +2819,7 @@ public partial class TreeDataGrid : Selector
 
     // The rows and strips place their cells by the widths, and a star column taking up what an Auto one gained leaves
     // them as wide as they were: measured again - text is trimmed where it is measured - when the widths moved since
-    // they were laid out.
+    // they were laid out. So does the strip of numbers grown by a digit, which moves every column.
     private void RelayRowsAndStripsIfWidthsMoved()
     {
         if (_laidOutWidths.Length != Columns.Count)
@@ -2827,7 +2827,8 @@ public partial class TreeDataGrid : Selector
             _laidOutWidths = new double[Columns.Count];
         }
 
-        var moved = false;
+        var moved = !_laidOutLeading.Equals(LeftStripsLeading);
+        _laidOutLeading = LeftStripsLeading;
         for (var i = 0; i < Columns.Count; i++)
         {
             moved |= !_laidOutWidths[i].Equals(Columns[i].ActualWidth);
@@ -2839,13 +2840,16 @@ public partial class TreeDataGrid : Selector
             return;
         }
 
+        // A row of a given height does not pass a change on, and its host tells the scroller how wide the table is.
         InvalidateRealizedRows();
+        (ItemsHostPanel as IMeasurableComponent)?.InvalidateMeasure();
         RefreshStrips();
     }
 
     private bool _autoWidthGrew;
     private bool _measuringRows;
     private double[] _laidOutWidths = [];
+    private double _laidOutLeading;
 
     /// <summary>Total width of the columns as the last pass sized them.</summary>
     public double ColumnsWidth { get; private set; }

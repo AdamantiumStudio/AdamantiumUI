@@ -102,6 +102,33 @@ public class RibbonTabSetsTests
         });
     }
 
+    // Markup binds as anything does, a frame later: the set is in no visual tree, and hears of it through the ribbon.
+    [Test]
+    public void AModuleShownLater_ByAnOrdinaryBinding_HasItsTabsInTheStrip()
+    {
+        var module = new Module { Name = "Greenhouse", IsShown = false };
+        var ribbon = new Ribbon
+        {
+            TabSetTemplate = new DataTemplate(() =>
+            {
+                var set = new RibbonTabSet();
+                set.SetBinding(nameof(RibbonTabSet.IsActive), new Binding(nameof(Module.IsShown)));
+                set.AddOrSetChildComponent(new RibbonTab { Header = "Beds" });
+                return new TemplateResult { RootComponent = set };
+            })
+        };
+        TreeLoop.Of(ribbon);
+        ribbon.TabSetsSource = new ObservableCollection<Module> { module };
+        var group = ribbon.ContextualGroups.Single();
+        TreeLoop.Flush(ribbon);
+        Assert.That(group.IsActive, Is.False, "precondition: the module is off");
+
+        module.IsShown = true;
+        TreeLoop.Flush(ribbon);
+
+        Assert.That(group.IsActive, Is.True);
+    }
+
     private sealed class WatchedModules : ObservableCollection<Module>
     {
         public int Listeners;

@@ -257,7 +257,7 @@
 
     <!-- The zebra: band 1 is tinted, band 0 shows the table's own surface, so an unset AlternationCount changes nothing. -->
     <Style Selector="DataGridRow[AlternationIndex=1]">
-        <Setter Property="Background" Value="{ObservableResource SolidBackgroundFillColorSecondary}"/>
+        <Setter Property="Background" Value="{ObservableResource SubtleFillColorSecondary}"/>
     </Style>
 
     <!-- A group row takes the band's color, not a stripe of the zebra - see the macOS set. -->
