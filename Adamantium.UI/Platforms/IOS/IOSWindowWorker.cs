@@ -35,6 +35,7 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     private CGPoint _corner;
     private Thickness _buttonsRoom;
     private IntPtr _text;
+    private IntPtr _pointerInteraction;
     private IOSBackdrop _backdrop;
     private bool _isTextSecret;
 
@@ -194,6 +195,24 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         }
     });
 
+    /// <summary>Draws at the pixels of the display the scene is on: the window's size in points stays, its place in
+    /// pixels does not.</summary>
+    internal void TakeDisplay()
+    {
+        _scale = platform.Scale;
+        UIView.SetContentScale(_content, _scale);
+        SizeLayer(UIView.BoundsOf(_content).Size);
+        _window.DisplayRefreshRate = platform.RefreshRate;
+        context.Dispatcher.Post(() =>
+        {
+            TakeSize();
+            if (Floats)
+            {
+                TellPosition();
+            }
+        });
+    }
+
     /// <summary>Goes into the scene the user opened after closing the one before.</summary>
     internal void JoinScene()
     {
@@ -205,6 +224,9 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     }
 
     internal void LeaveScene() => UIWindow.SetScene(Handle, IntPtr.Zero);
+
+    /// <summary>How the pointer looks over the window now, autoreleased.</summary>
+    internal IntPtr CreatePointerStyle() => platform.Cursors.CreateStyle();
 
     /// <summary>Has the window drawn while the user can see the scene, shown or not: its first frame shows it.</summary>
     internal void FollowSight() =>
@@ -373,6 +395,7 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         _belowStatusBar = UIView.Create(ObjCRuntime.GetClass("UIView"), bounds);
         UIView.SetClipsToBounds(_belowStatusBar, true);
         _content = IOSContentView.Create(this, bounds);
+        _pointerInteraction = platform.Cursors.Follow(_content);
         _layer = UIView.LayerOf(_content);
         CALayer.PinContentsToTopLeft(_layer);
         CAMetalLayer.SetOpaque(_layer, true);
@@ -388,14 +411,6 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         }
 
         TakeDisplay();
-        SizeLayer(bounds.Size);
-    }
-
-    private void TakeDisplay()
-    {
-        _scale = platform.Scale;
-        UIView.SetContentScale(_content, _scale);
-        _window.DisplayRefreshRate = UIScreen.MaximumFramesPerSecondOf(UIScene.ScreenOf(platform.Scene));
     }
 
     private void SizeLayer(CGSize points) => CAMetalLayer.SetDrawableSize(_layer,
@@ -630,6 +645,7 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         Trackpad.StopGliding();
         Disappear();
         LeaveScene();
+        platform.Cursors.Forget(_pointerInteraction);
         ObjCManagedObject.Release(_root);
         ObjCManagedObject.Release(_content);
         IOSTextView.Release(_text);

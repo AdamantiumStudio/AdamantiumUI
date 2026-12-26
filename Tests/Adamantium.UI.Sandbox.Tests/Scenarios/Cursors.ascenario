@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Scenario xmlns="http://adamantium/automation/scenario" Description="The Cursors page: a tile for every standard cursor, each by its name.">
+  <Select Target="id=GalleryTabs/id=Cursors" />
+  <Wait Target="id=CursorsView/id=Hand" />
+  <Expect Target="id=CursorsView/id=None" Name="Hidden" />
+  <Expect Target="id=CursorsView/id=IBeam" Name="Text" />
+  <Expect Target="id=CursorsView/id=SizeNWSE" Name="Resize from the top left" />
+  <Expect Target="id=CursorsView/id=DragCopy" Name="Drop copies" />
+  <Expect Target="id=CursorsView/id=Grabbing" Name="Closed hand" />
+</Scenario>

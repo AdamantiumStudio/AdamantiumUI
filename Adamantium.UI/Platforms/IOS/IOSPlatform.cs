@@ -42,6 +42,7 @@ internal sealed class IOSPlatform : IApplicationPlatform
         Mouse.Platform = Input;
         Keyboard.Platform = Input;
         PlatformSettings.Platform = Input;
+        Cursor.Platform = Cursors;
         Displays.Platform = new NoDesktop();
     }
 
@@ -56,6 +57,8 @@ internal sealed class IOSPlatform : IApplicationPlatform
     public bool HasPendingWork => _work.HasPending;
 
     internal IOSInput Input { get; } = new();
+
+    internal IOSCursors Cursors { get; } = new();
 
     /// <summary>What carries a floating window: the pointer that does may have gone down in another.</summary>
     internal IOSWindowCarrier Carrier { get; } = new();
@@ -75,6 +78,9 @@ internal sealed class IOSPlatform : IApplicationPlatform
 
     /// <summary>The pixels per point of the display the scene is on.</summary>
     internal double Scale { get; private set; } = 1;
+
+    /// <summary>The frames a second that display shows.</summary>
+    internal double RefreshRate { get; private set; }
 
     public static void Initialize(IContainerRegistry container)
     {
@@ -224,8 +230,8 @@ internal sealed class IOSPlatform : IApplicationPlatform
         }
 
         Scene = NSObject.Retain(scene);
-        Scale = UIScreen.NativeScaleOf(UIScene.ScreenOf(scene));
-        IOSSceneObserver.FollowAppearance(_observer, scene);
+        IOSSceneObserver.Follow(_observer, scene);
+        ReadDisplay();
         TakeAppearance();
         foreach (var window in _windows)
         {
@@ -253,6 +259,7 @@ internal sealed class IOSPlatform : IApplicationPlatform
             window.LeaveScene();
         }
 
+        UIScene.SetDelegate(Scene, IntPtr.Zero);
         NSObject.Release(Scene);
         Scene = IntPtr.Zero;
         KeyboardFrame = default;
@@ -295,6 +302,31 @@ internal sealed class IOSPlatform : IApplicationPlatform
         {
             window.FollowSight();
         }
+    }
+
+    /// <summary>The scene may be on another display, or that one shows more pixels a point now: its windows are drawn
+    /// at its pixels, as often as it shows them.</summary>
+    internal void TakeDisplay()
+    {
+        var (scale, refreshRate) = (Scale, RefreshRate);
+        ReadDisplay();
+        if (scale == Scale && refreshRate == RefreshRate)
+        {
+            // Told of every step of a resize too.
+            return;
+        }
+
+        foreach (var window in _windows)
+        {
+            window.TakeDisplay();
+        }
+    }
+
+    private void ReadDisplay()
+    {
+        var screen = UIScene.ScreenOf(Scene);
+        Scale = UIScreen.NativeScaleOf(screen);
+        RefreshRate = UIScreen.MaximumFramesPerSecondOf(screen);
     }
 
     internal void TakeAppearance() => SystemAppearance.PrefersDark = UITraitCollection.IsDark(Scene);

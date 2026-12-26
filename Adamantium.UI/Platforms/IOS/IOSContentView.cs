@@ -18,6 +18,8 @@ internal static unsafe class IOSContentView
         .AddClassMethod("layerClass", (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, IntPtr>)&GetLayerClass, "#@:")
         .AddPresses()
         .AddGestures()
+        .AddMethod(UIPointerInteraction.StyleMethod,
+            (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, IntPtr, IntPtr, IntPtr>)&GetPointerStyle, "@@:@@")
         .AddMethod("touchesBegan:withEvent:",
             (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, IntPtr, IntPtr, void>)&OnTouchesBegan, "v@:@@")
         .AddMethod("touchesMoved:withEvent:",
@@ -73,6 +75,11 @@ internal static unsafe class IOSContentView
 
     [UnmanagedCallersOnly]
     private static IntPtr GetLayerClass(IntPtr self, IntPtr selector) => MetalLayerClass;
+
+    // Null for the system's own, as its window closes.
+    [UnmanagedCallersOnly]
+    private static IntPtr GetPointerStyle(IntPtr self, IntPtr selector, IntPtr interaction, IntPtr region) =>
+        ObjCManagedObject.Get<IOSWindowWorker>(self)?.CreatePointerStyle() ?? IntPtr.Zero;
 
     [UnmanagedCallersOnly]
     private static void OnTouchesBegan(IntPtr self, IntPtr selector, IntPtr touches, IntPtr uiEvent) =>

@@ -40,6 +40,7 @@
     <Phrase Key="ScrollBar" Text="ScrollBar"/>
     <Phrase Key="Lists" Text="Lists"/>
     <Phrase Key="MultiTouch" Text="Multitouch"/>
+    <Phrase Key="Cursors" Text="Cursors"/>
     <Phrase Key="Shapes" Text="Shapes"/>
     <Phrase Key="Loaders" Text="Loaders"/>
     <Phrase Key="InfoBar" Text="InfoBar"/>

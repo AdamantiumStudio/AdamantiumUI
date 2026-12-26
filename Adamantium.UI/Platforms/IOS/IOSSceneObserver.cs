@@ -32,6 +32,9 @@ internal static unsafe class IOSSceneObserver
             (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, IntPtr, void>)&OnKeyWindowChanged, "v@:@")
         .AddMethod(AppearanceChanged,
             (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, IntPtr, void>)&OnAppearanceChanged, "v@:@")
+        .AddProtocol("UIWindowSceneDelegate")
+        .AddMethod(UIScene.GeometryMethod,
+            (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, IntPtr, IntPtr, void>)&OnGeometryChanged, "v@:@@")
         .AddMethod(KeyboardMoving, (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, IntPtr, void>)&OnKeyboardMoving, "v@:@")
         .AddMethod(Start, (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, IntPtr, void>)&OnStart, "v@:@")
         .Register();
@@ -53,9 +56,12 @@ internal static unsafe class IOSSceneObserver
         return observer;
     }
 
-    /// <summary>Has the platform told of the scene turning dark or light.</summary>
-    internal static void FollowAppearance(IntPtr observer, IntPtr scene) =>
+    /// <summary>Has the platform told of the scene turning dark or light, and going to another display.</summary>
+    internal static void Follow(IntPtr observer, IntPtr scene)
+    {
         UITraitCollection.FollowDark(scene, observer, AppearanceChanged);
+        UIScene.SetDelegate(scene, observer);
+    }
 
     /// <summary>Has the application started once UIKit is done with what it tells now.</summary>
     internal static void StartLater(IntPtr observer) => NSObject.PerformLater(observer, Start);
@@ -93,6 +99,10 @@ internal static unsafe class IOSSceneObserver
     [UnmanagedCallersOnly]
     private static void OnAppearanceChanged(IntPtr self, IntPtr selector, IntPtr scene) =>
         PlatformOf(self).TakeAppearance();
+
+    [UnmanagedCallersOnly]
+    private static void OnGeometryChanged(IntPtr self, IntPtr selector, IntPtr scene, IntPtr previous) =>
+        PlatformOf(self).TakeDisplay();
 
     [UnmanagedCallersOnly]
     private static void OnKeyboardMoving(IntPtr self, IntPtr selector, IntPtr notification) =>
