@@ -8,6 +8,8 @@
         <Setter Property="MinHeight" Value="{ResourceReference ControlHeightCompact}"/>
         <Setter Property="MinWidth" Value="{ResourceReference ControlMinWidth}"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
+        <!-- The rail's. -->
+        <Setter Property="Background" Value="{ResourceReference SelectionControlFillColorOff}"/>
     </Style>
 
     <Style Selector="Slider">
@@ -17,7 +19,7 @@
                     <Grid>
                         <Border x:Name="Rail"
                                 Height="{ResourceReference SliderTrackThickness}" CornerRadius="0"
-                                Background="{ResourceReference SelectionControlFillColorOff}"
+                                Background="{TemplateBinding Background}"
                                 VerticalAlignment="Center"/>
                         <!-- The accent run from the start to the handle. The control writes its Width on every value
                              change - a part sized only by the Track's arrange does not repaint when the width moves. -->
@@ -69,7 +71,7 @@
                     <Grid>
                         <Border x:Name="Rail"
                                 Height="{ResourceReference SliderTrackThickness}" CornerRadius="0"
-                                Background="{ResourceReference SelectionControlFillColorOff}"
+                                Background="{TemplateBinding Background}"
                                 VerticalAlignment="Center"/>
                         <Border x:Name="PART_SelectionRange"
                                 Height="{ResourceReference SliderTrackThickness}" CornerRadius="0"

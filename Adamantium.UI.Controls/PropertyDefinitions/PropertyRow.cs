@@ -311,8 +311,10 @@ public class PropertyRow : Control
         _committing = true;
         try
         {
-            // A spinner still held, dragged or turned writes again soon: the line is settled once it is let go.
-            var interactive = _editor is NumericUpDown { IsInteracting: true };
+            // A spinner or a slider still held, dragged or turned writes again soon: the line is settled once it is let
+            // go.
+            var interactive = _editor is NumericUpDown { IsInteracting: true }
+                or SliderEditor { Slider.IsInteracting: true };
             var written = Owner?.Write(this, Definition.ReadEditor(_editor), keepUnshown: true, interactive) ?? false;
             _interactionWritten |= written && interactive;
             return written;
@@ -997,7 +999,7 @@ public class PropertyRow : Control
         _editor = FindEditor(this);
         if (_editor == null) return;
 
-        if (_editor is not ToggleButton && _editor is not TextBox { AcceptsReturn: true } &&
+        if (_editor is not ToggleButton && _editor is not TextBox { AcceptsReturn: true } and not SliderEditor &&
             _editor is MeasurableUIComponent sized && Owner is { EditorHeight: > 0 })
         {
             sized.Height = Math.Max(Owner.EditorHeight, LineHeightOf(sized));
@@ -1005,7 +1007,7 @@ public class PropertyRow : Control
 
         Fill();
 
-        // Each kind of editor says "the user changed me" its own way, and these are the four the inspector ships.
+        // Each kind of editor says "the user changed me" its own way, and these are those the inspector ships.
         if (_editor is TextBox box)
         {
             box.EnterPressed += OnEditorEntered;
@@ -1016,6 +1018,12 @@ public class PropertyRow : Control
         {
             numeric.ValueChanged += OnEditorValueChanged;
             numeric.InteractionEnded += OnEditorInteractionEnded;
+        }
+
+        if (_editor is SliderEditor { Slider: var slider })
+        {
+            slider.ValueChanged += OnEditorValueChanged;
+            slider.InteractionEnded += OnEditorInteractionEnded;
         }
 
         if (_editor is Selector chooser) chooser.SelectionChanged += OnEditorChosen;
@@ -1045,6 +1053,12 @@ public class PropertyRow : Control
             numeric.InteractionEnded -= OnEditorInteractionEnded;
         }
 
+        if (_editor is SliderEditor { Slider: var slider })
+        {
+            slider.ValueChanged -= OnEditorValueChanged;
+            slider.InteractionEnded -= OnEditorInteractionEnded;
+        }
+
         // A move cut off with its editor - the row rebuilt - is settled where it stood.
         SettleInteraction();
 
@@ -1070,7 +1084,7 @@ public class PropertyRow : Control
             // The swatch is named here for the same reason the spinner is: it CONTAINS a picker full of fields and
             // sliders, and a hunt for "the first focusable thing" would come back with one of those.
             if (child is NumericUpDown or DropDown or SegmentedControl or ToggleButton or TextBox or ColorPickerButton
-                or DateTimeField or DurationField)
+                or DateTimeField or DurationField or SliderEditor)
                 return (IInputComponent)child;
             if (FindEditor(child) is { } nested) return nested;
         }
