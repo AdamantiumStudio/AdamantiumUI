@@ -42,7 +42,8 @@
     <!-- Compiled ahead of time, an assembly named here is compiled whole. Of these only what is called: nothing in them
          is found by name, the bindings of Vulkan are vast, and the physics' filters nest in each other without end. -->
     <ItemGroup Condition="'$(PublishAot)' == 'true'">
-      <TrimmerRootAssembly Remove="Adamantium.DarkMatter;Adamantium.Vulkan;Adamantium.Vulkan.Core;Adamantium.Graphics.Vulkan" />
+      <TrimmerRootAssembly Remove="Adamantium.DarkMatter" />
+      <TrimmerRootAssembly Remove="Adamantium.Vulkan;Adamantium.Vulkan.Core;Adamantium.Graphics.Vulkan" />
     </ItemGroup>
   </Target>
 

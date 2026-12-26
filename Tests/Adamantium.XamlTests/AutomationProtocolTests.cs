@@ -5,7 +5,7 @@ using NUnit.Framework;
 
 namespace Adamantium.XamlTests;
 
-/// <summary>The lines of the agent's pipe: an <c>adam-auto</c> of one version drives an application of another.</summary>
+/// <summary>The lines of the agent's pipe: <c>adam-auto</c> of one version drives an application of another.</summary>
 [TestFixture]
 public class AutomationProtocolTests
 {
@@ -26,7 +26,10 @@ public class AutomationProtocolTests
     private static readonly AutomationReply Reply = new()
     {
         Ok = true, Error = "none", Text = "text", Mark = 9,
-        Elements = [new ElementInfo { RuntimeId = 1, Name = "Cut", Bounds = [1, 2.5, 3, 4], IsSelected = false, Zoom = 1.5 }],
+        Elements =
+        [
+            new ElementInfo { RuntimeId = 1, Name = "Cut", Bounds = [1, 2.5, 3, 4], IsSelected = false, Zoom = 1.5 }
+        ],
         Details = new ElementDetails
         {
             Element = new ElementInfo { AutomationId = "Cut", Patterns = ["Invoke"] },

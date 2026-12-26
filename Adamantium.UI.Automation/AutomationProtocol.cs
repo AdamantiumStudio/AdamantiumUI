@@ -26,5 +26,6 @@ public static class AutomationProtocol
         JsonSerializer.Deserialize(line, AutomationJson.Default.Request);
 
     /// <exception cref="JsonException">The line is not a reply.</exception>
-    public static AutomationReply ReadReply(string line) => JsonSerializer.Deserialize(line, AutomationJson.Default.Reply);
+    public static AutomationReply ReadReply(string line) =>
+        JsonSerializer.Deserialize(line, AutomationJson.Default.Reply);
 }
