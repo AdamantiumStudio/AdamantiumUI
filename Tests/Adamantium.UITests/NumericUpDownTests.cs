@@ -335,6 +335,27 @@ public class NumericUpDownTests
         Assert.That(box.Value, Is.EqualTo(5));
     }
 
+    // A clock run back below zero in a read-only box, then stopped: nothing changes the number after that.
+    [Test]
+    public void ABoxNoLongerReadOnly_HasItsButtonsBack()
+    {
+        var box = NewBox(value: 1, min: double.MinValue, max: double.MaxValue);
+        var increase = (RepeatButton)box.GetTemplateChild("PART_Increase");
+        var decrease = (RepeatButton)box.GetTemplateChild("PART_Decrease");
+
+        box.IsReadOnly = true;
+        var whileReadOnly = increase.IsEnabled || decrease.IsEnabled;
+        box.Value = -3;
+        box.IsReadOnly = false;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(whileReadOnly, Is.False, "read-only, they are off at once");
+            Assert.That(increase.IsEnabled, Is.True, "up from below zero");
+            Assert.That(decrease.IsEnabled, Is.True);
+        });
+    }
+
     /// <summary>Unbounded by default: a spinner that could only count from zero to one would be useless, and every
     /// limit here is opt-in - the same as MahApps.</summary>
     [Test]
