@@ -524,9 +524,20 @@ public abstract class WindowRendererBase : IWindowRenderer
 
         if (Window.ShouldDisplayWindow && HasPresentedContent)
         {
-            Window.WindowSystem?.Invoke(() => Window.Show());
+            AskToShow(Window);
         }
     }
+
+    /// <summary>Has the window's own thread show the window that waited for its first frame. Every frame until then
+    /// asks again: only the first ask shows it, or the next would bring a window opened maximized back to its former
+    /// size; one hidden or closed meanwhile stays so.</summary>
+    internal static void AskToShow(IWindow window) => window.WindowSystem?.Invoke(() =>
+    {
+        if (window.ShouldDisplayWindow)
+        {
+            window.Show();
+        }
+    });
     
     public virtual void Dispose()
     {
