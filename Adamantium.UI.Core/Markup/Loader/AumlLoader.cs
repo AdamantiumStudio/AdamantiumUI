@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Xml;
+using Adamantium.Core.Reflection;
 using Adamantium.Localization;
 using Adamantium.UI.Core.Localization;
 using Adamantium.UI.Markup;
@@ -182,7 +183,8 @@ public static class AumlLoader
 
     private static LanguageTableShape[] LanguageTablesOf(Assembly assembly) => TablesByAssembly.GetValue(assembly, static a =>
     {
-        if (a != typeof(LocalizedStrings).Assembly && a.GetReferencedAssemblies().All(r => r.Name != typeof(LocalizedStrings).Assembly.GetName().Name))
+        var strings = typeof(LocalizedStrings).Assembly;
+        if (a != strings && AssemblyReferences.Get(a).All(r => r.Name != strings.GetName().Name))
         {
             return [];
         }

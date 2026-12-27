@@ -1,6 +1,8 @@
 <Project>
 
-  <!-- For an application on an iPad (net11.0-ios). -->
+  <!-- For an application on an iPad (net11.0-ios). With PublishAot in its project, dotnet publish compiles it ahead of
+       time: pages open sooner and it takes less memory, but it can load no assembly while it runs, as a mod is loaded.
+       The project sets it, not this package: restore brings the compiler, and it reads no file of a package. -->
   <PropertyGroup>
     <_AdamantiumTargetPlatform>$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)'))</_AdamantiumTargetPlatform>
     <_AdamantiumIOSApplication
@@ -36,6 +38,12 @@
         Condition="$([System.String]::Copy('%(Filename)%(Extension)').StartsWith('Adamantium.'))
                    and '%(Extension)' == '.dll'" />
       <TrimmerRootAssembly Include="$(AssemblyName)" Condition="!$(AssemblyName.StartsWith('Adamantium.'))" />
+    </ItemGroup>
+    <!-- Compiled ahead of time, an assembly named here is compiled whole. Of these only what is called: nothing in them
+         is found by name, the bindings of Vulkan are vast, and the physics' filters nest in each other without end. -->
+    <ItemGroup Condition="'$(PublishAot)' == 'true'">
+      <TrimmerRootAssembly Remove="Adamantium.DarkMatter" />
+      <TrimmerRootAssembly Remove="Adamantium.Vulkan;Adamantium.Vulkan.Core;Adamantium.Graphics.Vulkan" />
     </ItemGroup>
   </Target>
 

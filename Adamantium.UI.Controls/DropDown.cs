@@ -6,6 +6,7 @@ using System.Linq;
 using System.Reflection;
 using Adamantium.ProceduralGeometry;
 using Adamantium.Core.Commands;
+using Adamantium.Core.Reflection;
 using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Controls.Text;
@@ -915,7 +916,7 @@ public class DropDown : Selector
     private static void OnEnumTypeChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
     {
         if (a is DropDown dd && e.NewValue is Type { IsEnum: true } enumType)
-            dd.ItemsSource = Enum.GetValues(enumType);
+            dd.ItemsSource = EnumValues.Get(enumType);
     }
 
     private static void OnIsDropDownOpenChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)

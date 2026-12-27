@@ -315,10 +315,10 @@ internal static class PathSegments
                 continue;
             }
 
-            // By token and module: a method inherited from a base is the same method under another reflected type.
+            // By definition: a method inherited from a base is the same method under another reflected type.
             foreach (var target in type.GetInterfaceMap(face).TargetMethods)
             {
-                if (target.MetadataToken == getter.MetadataToken && target.Module == getter.Module)
+                if (target.HasSameMetadataDefinitionAs(getter))
                 {
                     return true;
                 }
