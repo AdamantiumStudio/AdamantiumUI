@@ -34,6 +34,7 @@ public class TreeViewRevealTests
         public Node Parent { get; }
         public ObservableCollection<Node> Children { get; } = [];
         public bool Selected { get; set; }
+        public Node Picked { get; set; }
         public override string ToString() => Name;
     }
 
@@ -65,6 +66,20 @@ public class TreeViewRevealTests
             Assert.That(tree.Items[2], Is.InstanceOf<TreeRow>().And.Property(nameof(TreeRow.IsSelected)).True);
             Assert.That(((TreeRow)tree.Items[2]).Node, Is.SameAs(flap));
         });
+    }
+
+    [Test]
+    public void ARowPicked_ReachesAModelBoundPlainly()
+    {
+        var model = new Node("model");
+        var camera = new Node("camera");
+        var tree = Tree(nameof(Node.Parent), model, camera);
+        tree.DataContext = model;
+        tree.SetBinding("SelectedItem", new Binding(nameof(Node.Picked)));
+
+        tree.SelectOnlyRow((TreeRow)tree.Items[1]);
+
+        Assert.That(model.Picked, Is.SameAs(camera));
     }
 
     // Without the member nothing is opened: the tree does not know where a node it cannot see sits.

@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Linq;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls.Automation;
 using Adamantium.UI.Controls.Panels;
@@ -38,7 +39,8 @@ public class TreeView : ItemsControl
     // takes a choice back. A tree that only ever wrote it held a selection nobody else could end: picking the same node
     // a second time was not a change, so whoever acted on the change never heard about it.
     public static readonly AdamantiumProperty SelectedItemProperty = AdamantiumProperty.Register(nameof(SelectedItem),
-        typeof(object), typeof(TreeView), new PropertyMetadata(null, OnSelectedItemChanged));
+        typeof(object), typeof(TreeView),
+        new PropertyMetadata(null, PropertyMetadataOptions.BindsTwoWayByDefault, OnSelectedItemChanged));
 
     /// <summary>The member a node names its parent by - an entity's <c>Owner</c>. With it, a node written into
     /// <see cref="SelectedItem"/> from outside is revealed: the branches above it are opened if it sits in a closed one,
@@ -400,28 +402,57 @@ public class TreeView : ItemsControl
     // new template can point elsewhere, so re-derive the resolver and re-flatten.
     protected override void OnItemTemplateChangedCore() => RebuildFlattener();
 
+    protected override void OnPropertyChanged(AdamantiumPropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        // Markup may give the style after the items: branches it opens are opened then.
+        if (e.Property == ItemContainerStyleProperty && _roots != null && StyleOpensRows())
+        {
+            RebuildFlattener();
+        }
+    }
+
     private void RebuildFlattener()
     {
         Follow(nameof(_flattener), null);
-        // Child path from the HierarchicalDataTemplate's ItemsSource binding (e.g. {Binding Children} -> "Children").
-        var childPath = (ItemTemplate as HierarchicalDataTemplate)?.ItemsSource is Binding binding ? binding.Path?.Path : null;
+        // Child path from the HierarchicalDataTemplate's ItemsSource binding (e.g. {Binding Children} -> "Children"): one for
+        // the tree, or, with templates picked by a selector, the one of each node's own template.
+        var childPath = ChildPath(ItemTemplate);
+        var childrenOf = TreeChildResolver.ForPath(childPath);
+        Func<object, string> childrenMemberOf = null;
+        if (ItemTemplate == null && ItemTemplateSelector is { } selector)
+        {
+            var readers = new Dictionary<string, Func<object, IEnumerable>>();
+            childrenOf = node =>
+            {
+                if (ChildPath(selector.SelectTemplate(node, this)) is not { Length: > 0 } path)
+                {
+                    return null;
+                }
+
+                if (!readers.TryGetValue(path, out var read))
+                {
+                    readers[path] = read = TreeChildResolver.ForPath(path);
+                }
+
+                return read(node);
+            };
+            childrenMemberOf = node => FirstMember(ChildPath(selector.SelectTemplate(node, this)));
+        }
+
         // Expansion + selection paths from the ItemContainerStyle's IsExpanded / IsSelected setter bindings. Letting a
         // rebuild RESTORE the branches/rows the view-model still marks (a tab switch recreates this view, but the VM - and
         // its expanded + selected state - persists). Read from the style's own setters, so there's no second place to declare them.
         var expandPath = MemberPath(nameof(TreeViewItem.IsExpanded));
         var selectPath = MemberPath(nameof(TreeViewItem.IsSelected));
         // Without a member to read it from, a row built again - its branch closed and opened - knows itself by SelectedItem.
-        // The node's own member the path starts at: a node giving another collection there is read again.
-        var childrenMember = !string.IsNullOrEmpty(childPath) && PathSegments.Split(childPath) is [var first, ..]
-                                                               && !PathSegments.IsIndex(first)
-            ? first
-            : null;
         // A node whose member says anew whether it has children is read again: its expander comes or goes.
         var hasChildren = HasChildrenPath is { Length: > 0 } hasChildrenPath ? TreeChildResolver.ForBoolPath(hasChildrenPath) : null;
-        _flattener = new TreeFlattener(TreeChildResolver.ForPath(childPath),
-            TreeChildResolver.ForBoolPath(expandPath),
+        _flattener = new TreeFlattener(childrenOf,
+            expandPath == null && StyleOpensRows() ? static _ => true : TreeChildResolver.ForBoolPath(expandPath),
             selectPath != null ? TreeChildResolver.ForBoolPath(selectPath) : _isChosen ??= IsChosen,
-            childrenMember: childrenMember,
+            childrenMember: FirstMember(childPath),
+            childrenMemberOf: childrenMemberOf,
             hasChildren: hasChildren == null ? null : node => hasChildren(node),
             hasChildrenMember: PathSegments.RecordMember(HasChildrenPath),
             filter: Filter,
@@ -441,6 +472,25 @@ public class TreeView : ItemsControl
         Items.SetSource(_flattener.Rows);   // the flat rows are now the effective item list -> virtualized directly
         RestoreSelectionFromRows();
         _anchorRow = null;
+    }
+
+    private static string ChildPath(DataTemplate template) =>
+        (template as HierarchicalDataTemplate)?.ItemsSource is Binding binding ? binding.Path?.Path : null;
+
+    private static string FirstMember(string childPath)
+    {
+        // The node's own member a children path starts at: a node giving another collection there is read again.
+        return !string.IsNullOrEmpty(childPath) && PathSegments.Split(childPath) is [var first, ..] &&
+               !PathSegments.IsIndex(first)
+            ? first
+            : null;
+    }
+
+    private bool StyleOpensRows()
+    {
+        // IsExpanded stated true in the ItemContainerStyle, bound to nothing: every branch comes open.
+        return ItemContainerStyle?.Setters.OfType<Setter>()
+            .LastOrDefault(setter => setter.Property == nameof(TreeViewItem.IsExpanded))?.Value is true or "True" or "true";
     }
 
     // The node property the ItemContainerStyle binds <paramref name="property"/> to (a persisted state member), or null if
@@ -1323,10 +1373,12 @@ public class TreeView : ItemsControl
         }
 
         shown?.SyncHasItems();
-        var wanted = shown?.IsExpanded ?? (_expandMember != null && _isNodeExpanded(row.Node));
+        var wanted = shown is { IsExpanded: true } || (_expandMember != null && _isNodeExpanded(row.Node));
         if (wanted && row.HasChildren && !row.IsExpanded)
         {
             SetRowExpanded(row, true);
+            // Its arrow turns with it.
+            shown?.SetCurrentValue(TreeViewItem.IsExpandedProperty, true);
         }
     }
 

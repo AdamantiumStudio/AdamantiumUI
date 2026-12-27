@@ -126,12 +126,12 @@
                                         <!-- The section's own action - a sound played, a vibration felt - before its menu. -->
                                         <Button Grid.Column="3" x:Name="PART_Action"
                                                 Width="24" Height="20" MinWidth="0" MinHeight="0"
-                                                Padding="0" Margin="6 -2 0 -2"
+                                                Padding="0" Margin="6 -2 0 -2" VerticalAlignment="Center"
                                                 Cursor="Arrow"
                                                 Visibility="Collapsed"/>
                                         <Button Grid.Column="4" x:Name="PART_Menu"
                                                 Width="24" Height="20" MinWidth="0" MinHeight="0"
-                                                Padding="0" Margin="6 -2 -4 -2"
+                                                Padding="0" Margin="6 -2 -4 -2" VerticalAlignment="Center"
                                                 Content="⋯"
                                                 Cursor="Arrow"
                                                 ToolTipService.ToolTip="{Localize PropertyGridStrings.SectionMenu}"

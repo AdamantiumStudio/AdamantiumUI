@@ -724,6 +724,8 @@ public class TabControl : Selector
     private TabItem _enterFrom;
     private IUIComponent _enterReplacing;
     private int _enterTries;
+    private bool _focusClosedAway;
+    private bool _ringClosedAway;
 
     internal void EnterTab(TabItem container)
     {
@@ -764,6 +766,23 @@ public class TabControl : Selector
 
         if (KeyboardNavigation.MoveInto(_contentHost))
             _enterFrom = null;
+    }
+
+    private void TakeFocusOfClosed()
+    {
+        if (!_focusClosedAway) return;
+
+        // Something else took the keyboard meanwhile, or no tab is left to take it.
+        if (UIContext?.Focus.Focused is IUIComponent { IsAttachedToVisualTree: true } || SelectedIndex < 0)
+        {
+            _focusClosedAway = false;
+            return;
+        }
+
+        if (ContainerOfTab(SelectedIndex) is not IInputComponent { IsAttachedToVisualTree: true } chosen) return;
+
+        _focusClosedAway = false;
+        FocusManager.Return(chosen, _ringClosedAway);
     }
 
     /// <summary>Both rows: a strip's containers are realized by the two lists in its template, not by its own generator.</summary>
@@ -1493,6 +1512,7 @@ public class TabControl : Selector
         PlaceIndicator();
         ScrollSelectedIntoView();
         EnterSelectedContent();
+        TakeFocusOfClosed();
     }
 
     protected override Size<double> ArrangeOverride(Size<double> finalSize)
@@ -2032,6 +2052,8 @@ public class TabControl : Selector
         TabCloseRequested?.Invoke(this, args);
         if (args.Cancel) return;
 
+        _focusClosedAway = IsKeyboardFocusWithin;
+        _ringClosedAway = UIContext?.Focus.IsFocusVisible == true;
         TakeOutClosed(tab, index, args.Item);
         TellClosed(args.Item);
     }

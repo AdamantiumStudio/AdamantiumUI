@@ -121,12 +121,12 @@
                                     <!-- The section's own action before its menu - see Fluent's set. -->
                                     <Button Grid.Column="3" x:Name="PART_Action"
                                             Width="20" Height="16" MinWidth="0" MinHeight="0"
-                                            Padding="0" Margin="4 -2 0 -2"
+                                            Padding="0" Margin="4 -2 0 -2" VerticalAlignment="Center"
                                             Cursor="Arrow"
                                             Visibility="Collapsed"/>
                                     <Button Grid.Column="4" x:Name="PART_Menu"
                                             Width="20" Height="16" MinWidth="0" MinHeight="0"
-                                            Padding="0" Margin="4 -2 -2 -2"
+                                            Padding="0" Margin="4 -2 -2 -2" VerticalAlignment="Center"
                                             Content="⋯"
                                             Cursor="Arrow"
                                             ToolTipService.ToolTip="{Localize PropertyGridStrings.SectionMenu}"

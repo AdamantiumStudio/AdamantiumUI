@@ -345,7 +345,7 @@ public partial class RenderCache
     private bool DrawsUnchanged(IUIComponent element, int start, int end)
     {
         if (!_rasterParts.TryGetValue(element.RenderId, out var held) || !held.DrawsKnown
-            || held.DrawsPaint != Core.Media.Brush.PaintEpoch || held.DrawsLanded != FontAtlasStore.LandedVersion)
+            || held.DrawsPaint != Core.Media.Brush.PaintEpoch || held.DrawsLanded != _seenGlyphVersion)
         {
             return false;
         }
@@ -533,7 +533,7 @@ public partial class RenderCache
         // place anywhere, glyphs landed. Gone through each frame, a page of thousands of draws took half of every frame
         // the camera moved its texture in.
         var paint = Core.Media.Brush.PaintEpoch;
-        var landed = FontAtlasStore.LandedVersion;
+        var landed = _seenGlyphVersion;
         if (!held.DrawsKnown || held.DrawsGroups != groups || held.DrawsPaint != paint || held.DrawsLanded != landed)
         {
             var draws = PrintSeed;
@@ -574,7 +574,7 @@ public partial class RenderCache
         // text anywhere moves - and drawing it asks for glyphs of its own, so it never stood still.
         if (held.DrawsText)
         {
-            still &= !FontAtlasStore.HasPendingGlyphs;
+            still &= HasEveryGlyph;
         }
 
         // Not to be told apart: a print of its own each frame, which no texture holds.
