@@ -20,6 +20,11 @@
     <Phrase Key="OpensRight" Text="Раскрывается вправо"/>
     <Phrase Key="ExpanderContent" Text="Содержимое открывается со стороны, противоположной заголовку, и сворачивается в него."/>
     <Phrase Key="TiledPanel" Text="Плиточная панель"/>
+    <Phrase Key="FlexPanel" Text="Гибкая панель"/>
+    <Phrase Key="LineLength" Text="Длина строки:"/>
+    <Phrase Key="BlueYieldsFirst" Text="Синяя уступает первой"/>
+    <Phrase Key="OwnSize" Text="Свой размер"/>
+    <Phrase Key="FlexHint" Text="Укоротите строку: зелёная и синяя части по очереди уступают место, каждая до своего MinLength. Удлините — остаток заберёт фиолетовая."/>
     <Phrase Key="TileLayout" Text="Раскладка"/>
     <Phrase Key="MaximizeFirstTile" Text="Только первая плитка"/>
     <Phrase Key="SplitHint" Text="Потяните угол плитки внутрь, чтобы разделить её; дотяните границу через плитку, чтобы слить её."/>

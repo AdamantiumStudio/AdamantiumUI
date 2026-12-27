@@ -1,0 +1,115 @@
+<View xmlns="http://adamantium/ui"
+      xmlns:x="http://adamantium/ui/xaml/extensions">
+    <!-- One of the layout tab's stands, navigated into its region under the key "FlexPanel": a line made shorter and
+         longer by hand, each part saying what it asks for and how long it is. -->
+    <Grid RowDefinitions="Auto,Auto,Auto"
+          RowSpacing="16">
+        <WrapPanel Grid.Row="0"
+                   Orientation="Horizontal">
+            <TextBlock x:Name="LineLabel"
+                       Text="{Localize LayoutStrings.LineLength}"
+                       VerticalAlignment="Center"/>
+            <Slider AutomationProperties.AutomationId="FlexLineLength"
+                    AutomationProperties.LabeledBy="{Binding ElementName=LineLabel}"
+                    Width="240"
+                    Minimum="320"
+                    Maximum="900"
+                    TickFrequency="10"
+                    IsSnapToTickEnabled="true"
+                    Value="{Binding FlexLineLength, Mode=TwoWay}"
+                    MarginLeft="8"/>
+            <TextBlock Text="{Binding FlexLineLength}"
+                       Width="40"
+                       VerticalAlignment="Center"
+                       MarginLeft="8"/>
+            <ToggleButton AutomationProperties.AutomationId="FlexBlueFirst"
+                          Content="{Localize LayoutStrings.BlueYieldsFirst}"
+                          IsChecked="{Binding BlueYieldsFirst, Mode=TwoWay}"
+                          VerticalAlignment="Center"
+                          MarginLeft="24"/>
+        </WrapPanel>
+
+        <FlexPanel Grid.Row="1"
+                   AutomationProperties.AutomationId="FlexLine"
+                   Width="{Binding FlexLineLength}"
+                   Height="96"
+                   HorizontalAlignment="Left"
+                   Spacing="10">
+            <Border Width="90"
+                    Background="#475569"
+                    CornerRadius="6"
+                    ClipToBounds="True">
+                <StackPanel Margin="8">
+                    <TextBlock Text="{Localize LayoutStrings.OwnSize}"
+                               Foreground="White"
+                               TextTrimming="CharEllipses"/>
+                </StackPanel>
+            </Border>
+            <Border x:Name="Blue"
+                    FlexPanel.Basis="240"
+                    FlexPanel.MinLength="60"
+                    FlexPanel.Priority="{Binding BluePriority}"
+                    Background="#2563EB"
+                    CornerRadius="6"
+                    ClipToBounds="True">
+                <StackPanel Margin="8">
+                    <TextBlock AutomationProperties.AutomationId="FlexBlueLength"
+                               Text="{Binding ActualWidth, ElementName=Blue, StringFormat='{0:N0}'}"
+                               FontSize="18"
+                               Foreground="White"/>
+                    <TextBlock Text="Basis 240"
+                               Foreground="White"
+                               TextTrimming="CharEllipses"/>
+                    <TextBlock Text="MinLength 60"
+                               Foreground="White"
+                               TextTrimming="CharEllipses"/>
+                </StackPanel>
+            </Border>
+            <Border x:Name="Green"
+                    FlexPanel.Basis="160"
+                    FlexPanel.MinLength="60"
+                    Background="#15803D"
+                    CornerRadius="6"
+                    ClipToBounds="True">
+                <StackPanel Margin="8">
+                    <TextBlock AutomationProperties.AutomationId="FlexGreenLength"
+                               Text="{Binding ActualWidth, ElementName=Green, StringFormat='{0:N0}'}"
+                               FontSize="18"
+                               Foreground="White"/>
+                    <TextBlock Text="Basis 160"
+                               Foreground="White"
+                               TextTrimming="CharEllipses"/>
+                    <TextBlock Text="MinLength 60"
+                               Foreground="White"
+                               TextTrimming="CharEllipses"/>
+                </StackPanel>
+            </Border>
+            <Border x:Name="Violet"
+                    FlexPanel.Basis="80"
+                    FlexPanel.Grow="1"
+                    Background="#7C3AED"
+                    CornerRadius="6"
+                    ClipToBounds="True">
+                <StackPanel Margin="8">
+                    <TextBlock AutomationProperties.AutomationId="FlexVioletLength"
+                               Text="{Binding ActualWidth, ElementName=Violet, StringFormat='{0:N0}'}"
+                               FontSize="18"
+                               Foreground="White"/>
+                    <TextBlock Text="Basis 80"
+                               Foreground="White"
+                               TextTrimming="CharEllipses"/>
+                    <TextBlock Text="Grow 1"
+                               Foreground="White"
+                               TextTrimming="CharEllipses"/>
+                </StackPanel>
+            </Border>
+        </FlexPanel>
+
+        <TextBlock Grid.Row="2"
+                   Text="{Localize LayoutStrings.FlexHint}"
+                   TextWrapping="WrapByWords"
+                   MaxWidth="620"
+                   HorizontalAlignment="Left"
+                   Foreground="{ResourceReference TextFillColorSecondary}"/>
+    </Grid>
+</View>

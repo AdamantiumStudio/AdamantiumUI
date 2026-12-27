@@ -30,6 +30,11 @@
                          Content="{Localize LayoutStrings.TiledPanel}"
                          MarginRight="6"
                          IsChecked="{Binding Stand, Converter={EnumToBooleanConverter}, ConverterParameter=TiledPanel, Mode=TwoWay}"/>
+            <RadioButton Classes="Toggle"
+                         AutomationProperties.AutomationId="FlexPanelStand"
+                         Content="{Localize LayoutStrings.FlexPanel}"
+                         MarginRight="6"
+                         IsChecked="{Binding Stand, Converter={EnumToBooleanConverter}, ConverterParameter=FlexPanel, Mode=TwoWay}"/>
         </WrapPanel>
 
         <ContentControl Grid.Row="1"
