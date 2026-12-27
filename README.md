@@ -129,7 +129,7 @@ An Office-style ribbon:
 
 ### Layout
 
-- Panels: `Grid` with `GridSplitter`, `StackPanel`, `WrapPanel`, `DockPanel`, `UniformGrid`, `Canvas`, and virtualizing
+- Panels: `Grid` with `GridSplitter`, `StackPanel`, `FlexPanel`, `WrapPanel`, `DockPanel`, `UniformGrid`, `Canvas`, and virtualizing
   panels for long lists.
 - `TiledPanel`: tiles in a tree of regions, a new one dragged out of a tile's corner, with the usual layouts
   ready-made.

@@ -32,13 +32,9 @@
                             Background="{ObservableResource SolidBackgroundFillColorBase}"
                             BorderBrush="{ObservableResource ControlStrokeColorDefault}" BorderThickness="1"
                             CornerRadius="7" Padding="14 9">
-                        <Grid ColumnSpacing="14">
-                            <!-- The spectrum is 190 wide, less in a narrow player: a station's marks keep their room. -->
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" MinWidth="300"/>
-                                <ColumnDefinition Width="1000*" MaxWidth="190"/>
-                            </Grid.ColumnDefinitions>
-                            <StackPanel Spacing="3">
+                        <!-- The spectrum is 190 wide, less in a narrow player: a station's marks have their room. -->
+                        <FlexPanel Spacing="14">
+                            <StackPanel FlexPanel.Basis="300" FlexPanel.Grow="1" Spacing="3">
                                 <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="3">
                                 <TextBlock x:Name="Title" Text="{Ancestor local:AudioPlayerControl, TrackTitle}"
                                            FontSize="14" FontWeight="SemiBold" TextTrimming="CharEllipses"
@@ -196,28 +192,29 @@
                                                AutomationProperties.AutomationId="AudioBuffered"/>
                                 </StackPanel>
                             </StackPanel>
-                            <local:Spectrum Grid.Column="1" Bands="24" VerticalAlignment="Stretch" MinHeight="60"
-                                            Playback="{Ancestor local:AudioPlayerControl, Playback}"/>
-                            <Button x:Name="Dismiss"
-                                    Grid.Column="1"
-                                    Width="{ResourceReference InfoBarCloseSize}"
-                                    Height="{ResourceReference InfoBarCloseSize}"
-                                    Margin="0 -4 -8 0"
-                                    Padding="0"
-                                    Background="Transparent"
-                                    BorderThickness="0"
-                                    HorizontalAlignment="Right"
-                                    VerticalAlignment="Top"
-                                    Visibility="Collapsed"
-                                    Command="{Ancestor local:AudioPlayerControl, DismissFailureCommand}"
-                                    ToolTipService.ToolTip="{Localize AudioPlayerStrings.DismissProblem}"
-                                    AutomationProperties.AutomationId="AudioDismissFailure"
-                                    AutomationProperties.Name="{Localize AudioPlayerStrings.DismissProblem}">
-                                <Image Source="{ResourceReference CloseIcon}"
-                                       Width="{ResourceReference InfoBarCloseGlyphSize}"
-                                       Height="{ResourceReference InfoBarCloseGlyphSize}"/>
-                            </Button>
-                        </Grid>
+                            <Grid FlexPanel.Basis="190" FlexPanel.MinLength="0">
+                                <local:Spectrum Bands="24" VerticalAlignment="Stretch" MinHeight="60"
+                                                Playback="{Ancestor local:AudioPlayerControl, Playback}"/>
+                                <Button x:Name="Dismiss"
+                                        Width="{ResourceReference InfoBarCloseSize}"
+                                        Height="{ResourceReference InfoBarCloseSize}"
+                                        Margin="0 -4 -8 0"
+                                        Padding="0"
+                                        Background="Transparent"
+                                        BorderThickness="0"
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Top"
+                                        Visibility="Collapsed"
+                                        Command="{Ancestor local:AudioPlayerControl, DismissFailureCommand}"
+                                        ToolTipService.ToolTip="{Localize AudioPlayerStrings.DismissProblem}"
+                                        AutomationProperties.AutomationId="AudioDismissFailure"
+                                        AutomationProperties.Name="{Localize AudioPlayerStrings.DismissProblem}">
+                                    <Image Source="{ResourceReference CloseIcon}"
+                                           Width="{ResourceReference InfoBarCloseGlyphSize}"
+                                           Height="{ResourceReference InfoBarCloseGlyphSize}"/>
+                                </Button>
+                            </Grid>
+                        </FlexPanel>
                     </Border>
                     <DataTemplate.Triggers>
                         <DataTrigger Binding="{Ancestor local:AudioPlayerControl, ShowsRemaining}" Value="true">
@@ -572,7 +569,7 @@
                     <!-- What went wrong paints the display as the theme's error and says itself there - its title and
                          detail in a line, a close button at the end - over what it showed. A station connected to
                          again paints it as a warning, the try where its song is. The display is as wide whatever it
-                         shows, the row's column for it: the position beside it does not jump. -->
+                         shows, as the row gives it: the position beside it does not jump. -->
                     <Border x:Name="Screen"
                             ClipToBounds="True"
                             Background="{ObservableResource SolidBackgroundFillColorBase}"
@@ -833,30 +830,19 @@
                     <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
                             Padding="{TemplateBinding Padding}">
-                            <Grid ColumnSpacing="10">
-                                <!-- The display takes its width before the position gets any, and gives it up first in a
-                                     narrow row. -->
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="1000*" MinWidth="120" MaxWidth="330"/>
-                                    <ColumnDefinition Width="*" MinWidth="80"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
+                            <FlexPanel Spacing="10">
                                 <ContentPresenter ContentTemplate="{TemplateBinding TransportTemplate}"/>
-                                <!-- The width the row asks for the display, whatever it says. -->
-                                <Border Grid.Column="1" Width="330" Visibility="Hidden"/>
-                                <ContentPresenter Grid.Column="1" ContentTemplate="{TemplateBinding DisplayTemplate}"/>
-                                <!-- The position keeps a length of its own however tight the row: it is what the row is for. -->
-                                <ContentPresenter Grid.Column="2" VerticalAlignment="Center" MinWidth="80"
+                                <!-- The display is as wide whatever it says, and in a narrow row gives its width up. -->
+                                <ContentPresenter FlexPanel.Basis="330" FlexPanel.MinLength="120"
+                                                  ContentTemplate="{TemplateBinding DisplayTemplate}"/>
+                                <!-- The position has a length of its own however tight the row: it is what the row is for. -->
+                                <ContentPresenter FlexPanel.Basis="80" FlexPanel.Grow="1" VerticalAlignment="Center"
                                                   ContentTemplate="{TemplateBinding PositionTemplate}"/>
-                                <TextBlock x:Name="Length" Grid.Column="3" VerticalAlignment="Center" FontSize="11"
+                                <TextBlock x:Name="Length" VerticalAlignment="Center" FontSize="11"
                                            Foreground="{ObservableResource TextFillColorSecondary}"
                                            Text="{Ancestor local:AudioPlayerControl, Duration, Converter={TimeSpanToClockTextConverter}}"
                                            AutomationProperties.AutomationId="AudioDuration"/>
-                                <Button x:Name="RepeatButton" Grid.Column="4" Command="{TemplateBinding RepeatCommand}"
+                                <Button x:Name="RepeatButton" Command="{TemplateBinding RepeatCommand}"
                                         Width="30" Height="28" Padding="0" VerticalAlignment="Center"
                                         ToolTipService.ToolTip="{Localize AudioPlayerStrings.RepeatOff}"
                                         AutomationProperties.AutomationId="AudioRepeat"
@@ -870,13 +856,13 @@
                                                    Foreground="{ThemeResource AccentFillColorDefault}"/>
                                     </Grid>
                                 </Button>
-                                <Path Grid.Column="5" Width="7" Height="10" VerticalAlignment="Center"
+                                <Path Width="7" Height="10" VerticalAlignment="Center"
                                       Fill="{ObservableResource TextFillColorSecondary}" Data="M0,3 L3,3 L7,0 L7,10 L3,7 L0,7 Z"/>
-                                <Slider Grid.Column="6" Width="72" MinWidth="0" VerticalAlignment="Center" Minimum="0" Maximum="1"
+                                <Slider Width="72" MinWidth="0" VerticalAlignment="Center" Minimum="0" Maximum="1"
                                         Value="{Ancestor local:AudioPlayerControl, Volume, Mode=TwoWay}"
                                         AutomationProperties.AutomationId="AudioVolume"
                                         AutomationProperties.Name="{Localize AudioPlayerStrings.Volume}"/>
-                            </Grid>
+                            </FlexPanel>
                     </Border>
                     <ControlTemplate.Triggers>
                         <PropertyTrigger Property="Repeat" Value="List">

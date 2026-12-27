@@ -60,6 +60,19 @@
   <Invoke Target="id=FeaturedTiles/type=ListItem,name=1/id=FeatureTile" />
   <Wait Target="id=FeaturedTiles/type=ListItem,name=1/id=FeatureTile" Visibility="Collapsed" />
   <Click Target="id=TileShowcase/name=Viewports" />
+  <!-- The flex panel stand: a line made short takes from green, from blue once blue is to go first, and made long again
+       gives the rest to violet. -->
+  <Select Target="id=FlexPanelStand" />
+  <Wait Target="id=FlexLineLength" />
+  <Set Target="id=FlexLineLength" Value="500" />
+  <Wait Target="id=FlexGreenLength" Name="60" />
+  <Expect Target="id=FlexBlueLength" Name="240" />
+  <Toggle Target="id=FlexBlueFirst" />
+  <Wait Target="id=FlexBlueLength" Name="140" />
+  <Expect Target="id=FlexGreenLength" Name="160" />
+  <Toggle Target="id=FlexBlueFirst" />
+  <Set Target="id=FlexLineLength" Value="700" />
+  <Wait Target="id=FlexVioletLength" Name="180" />
   <Select Target="id=TilesStand" />
   <Wait Target="id=CellWidth" />
 </Scenario>

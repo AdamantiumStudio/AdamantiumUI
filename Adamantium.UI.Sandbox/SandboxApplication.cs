@@ -171,6 +171,7 @@ public class SandboxApplication : Adamantium.UI.Universes.MultiverseApplication
         views.RegisterView<ViewModels.LayoutViewModel, Views.Layout.SkeletonsStandView>(nameof(ViewModels.LayoutStand.Skeletons));
         views.RegisterView<ViewModels.LayoutViewModel, Views.Layout.ExpandersStandView>(nameof(ViewModels.LayoutStand.Expanders));
         views.RegisterView<ViewModels.LayoutViewModel, Views.Layout.TiledPanelStandView>(nameof(ViewModels.LayoutStand.TiledPanel));
+        views.RegisterView<ViewModels.LayoutViewModel, Views.Layout.FlexPanelStandView>(nameof(ViewModels.LayoutStand.FlexPanel));
     }
 
     protected override void OnStartup()

@@ -19,5 +19,9 @@ public enum LayoutStand
 
     /// <summary>Four tiles in a tiled panel's schemes, one maximized on request, the gaps dragged.</summary>
     [Display(Name = "Tiled panel")]
-    TiledPanel
+    TiledPanel,
+
+    /// <summary>A flex panel's line made shorter and longer, its parts giving up their length in turn.</summary>
+    [Display(Name = "Flex panel")]
+    FlexPanel
 }
