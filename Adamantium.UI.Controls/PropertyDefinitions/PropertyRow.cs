@@ -999,7 +999,10 @@ public class PropertyRow : Control
         _editor = FindEditor(this);
         if (_editor == null) return;
 
-        if (_editor is not ToggleButton && _editor is not TextBox { AcceptsReturn: true } and not SliderEditor &&
+        // A template with the whole line is as tall as it says: the first of its pictures would be cut to a line.
+        var isOfWideTemplate = Definition is { SpansRow: true, EditorTemplate: not null };
+        if (!isOfWideTemplate && _editor is not ToggleButton &&
+            _editor is not TextBox { AcceptsReturn: true } and not SliderEditor &&
             _editor is MeasurableUIComponent sized && Owner is { EditorHeight: > 0 })
         {
             sized.Height = Math.Max(Owner.EditorHeight, LineHeightOf(sized));
