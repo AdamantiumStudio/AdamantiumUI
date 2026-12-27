@@ -3,8 +3,11 @@ using System.Linq;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
+using Adamantium.UI.Controls.Buttons;
+using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Resources;
+using Adamantium.UI.Core.Templates;
 using NUnit.Framework;
 
 namespace Adamantium.XamlTests;
@@ -62,6 +65,11 @@ public class PropertyGridThemeTests
         // empty is what makes an inspector look broken.
         if (withEmptyChoice) section.Properties.Add(new SelectorDefinition { Header = "Material", Binding = Bind("Name") });
 
+        return Built(section);
+    }
+
+    private static PropertyGrid Built(PropertySection section)
+    {
         var grid = new PropertyGrid();
         grid.Sections.Add(section);
 
@@ -77,6 +85,41 @@ public class PropertyGridThemeTests
     }
 
     private static Adamantium.UI.Core.Data.Binding Bind(string path) => new(path);
+
+    /// <summary>A line with the whole row holds what is taller than a line of text, as pictures to choose from. The
+    /// first was taken for the line's editor and cut to its height: drawn whole, it was pressed by its top only.
+    /// </summary>
+    [Test]
+    public void AButtonOfALineWithTheWholeRow_IsAsTallAsWhatItHolds()
+    {
+        Use(Fluent());
+        var section = new PropertySection { Header = "Ground", Target = new Target(), IsExpanded = true };
+        section.Properties.Add(new StringDefinition
+        {
+            Header = "Kind",
+            Binding = Bind("Name"),
+            SpansRow = true,
+            EditorTemplate = new DataTemplate(() => new TemplateResult
+            {
+                RootComponent = new Button { Content = new Border { Width = 60, Height = 80 } }
+            })
+        });
+
+        var grid = Built(section);
+
+        Assert.That(ButtonIn(FirstRow(grid)).Bounds.Height, Is.GreaterThanOrEqualTo(80));
+    }
+
+    private static Button ButtonIn(IUIComponent from)
+    {
+        foreach (var child in from.VisualChildren)
+        {
+            if (child is Button { Content: Border } button) return button;
+            if (ButtonIn(child) is { } nested) return nested;
+        }
+
+        return null;
+    }
 
     private static PropertyRow FirstRow(PropertyGrid grid)
     {
