@@ -60,6 +60,20 @@ public class ClosedTabFocusTests
         Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(TabOf(tabs, (string)tabs.SelectedItem)));
     }
 
+    [TestCase("One")]
+    [TestCase("Two")]
+    [TestCase("Four")]
+    public void ATabClosedWithTheFocusOnAnother_LeavesItOnThatTab(string closed)
+    {
+        var tabs = Shown("One", "Two", "Three", "Four");
+        FocusManager.Focus(TabOf(tabs, "Three"));
+
+        tabs.CloseTab(closed);
+        Settle();
+
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(TabOf(tabs, "Three")));
+    }
+
     [Test]
     public void ATabClosedWithTheFocusElsewhere_LeavesItThere()
     {

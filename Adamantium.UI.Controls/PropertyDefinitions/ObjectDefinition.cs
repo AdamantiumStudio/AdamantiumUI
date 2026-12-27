@@ -101,11 +101,14 @@ public class ObjectDefinition : CompositeDefinition
     /// constructor; a kind may carry over what the two share.</summary>
     protected virtual object MakeAnew(Type kind, object current) => Activator.CreateInstance(kind);
 
+    /// <summary>The kinds the choice offers: <see cref="Kinds"/> as given.</summary>
+    protected virtual IReadOnlyList<Type> ListKinds() => Kinds;
+
     // Nothing first, then each kind.
     private List<ObjectKind> ListChoices(ObjectKind none)
     {
         var choices = new List<ObjectKind> { none };
-        foreach (var kind in Kinds)
+        foreach (var kind in ListKinds())
         {
             choices.Add(new ObjectKind(kind.Name, kind, current => MakeAnew(kind, current)));
         }

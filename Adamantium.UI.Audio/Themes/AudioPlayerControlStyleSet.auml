@@ -32,7 +32,12 @@
                             Background="{ObservableResource SolidBackgroundFillColorBase}"
                             BorderBrush="{ObservableResource ControlStrokeColorDefault}" BorderThickness="1"
                             CornerRadius="7" Padding="14 9">
-                        <Grid ColumnDefinitions="*,190" ColumnSpacing="14">
+                        <Grid ColumnSpacing="14">
+                            <!-- The spectrum is 190 wide, less in a narrow player: a station's marks keep their room. -->
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" MinWidth="300"/>
+                                <ColumnDefinition Width="1000*" MaxWidth="190"/>
+                            </Grid.ColumnDefinitions>
                             <StackPanel Spacing="3">
                                 <Grid RowDefinitions="Auto,Auto,Auto" RowSpacing="3">
                                 <TextBlock x:Name="Title" Text="{Ancestor local:AudioPlayerControl, TrackTitle}"
@@ -567,9 +572,9 @@
                     <!-- What went wrong paints the display as the theme's error and says itself there - its title and
                          detail in a line, a close button at the end - over what it showed. A station connected to
                          again paints it as a warning, the try where its song is. The display is as wide whatever it
-                         shows, as its mockup: the position beside it does not jump. -->
+                         shows, the row's column for it: the position beside it does not jump. -->
                     <Border x:Name="Screen"
-                            Width="330"
+                            ClipToBounds="True"
                             Background="{ObservableResource SolidBackgroundFillColorBase}"
                             BorderBrush="{ObservableResource ControlStrokeColorDefault}" BorderThickness="1"
                             CornerRadius="6" Padding="10 0" Height="40">
@@ -828,8 +833,21 @@
                     <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
                             Padding="{TemplateBinding Padding}">
-                            <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="10">
+                            <Grid ColumnSpacing="10">
+                                <!-- The display takes its width before the position gets any, and gives it up first in a
+                                     narrow row. -->
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="1000*" MinWidth="120" MaxWidth="330"/>
+                                    <ColumnDefinition Width="*" MinWidth="80"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
                                 <ContentPresenter ContentTemplate="{TemplateBinding TransportTemplate}"/>
+                                <!-- The width the row asks for the display, whatever it says. -->
+                                <Border Grid.Column="1" Width="330" Visibility="Hidden"/>
                                 <ContentPresenter Grid.Column="1" ContentTemplate="{TemplateBinding DisplayTemplate}"/>
                                 <!-- The position keeps a length of its own however tight the row: it is what the row is for. -->
                                 <ContentPresenter Grid.Column="2" VerticalAlignment="Center" MinWidth="80"

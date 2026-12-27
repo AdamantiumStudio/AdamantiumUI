@@ -19,6 +19,8 @@
                                 BorderThickness="{ResourceReference StrokeControl}"
                                 Padding="{TemplateBinding Padding}">
                             <Grid>
+                                <!-- The swatch's size where nothing gives it one. -->
+                                <Border Width="32" Height="12" Visibility="Hidden"/>
                                 <Border x:Name="PART_Swatch" Background="{TemplateBinding SelectedBrush}"
                                         CornerRadius="4"/>
                                 <!-- NO ONE COLOR TO SHOW - see Fluent's set. -->

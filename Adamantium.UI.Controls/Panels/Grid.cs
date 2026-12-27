@@ -1040,12 +1040,23 @@ public class Grid: Panel
          }
 
          var share = stars > 0 ? Math.Max(left, 0) / stars : 0;   // a "0*" track alone makes stars 0
+
+         // Where the minimums ask for more than the maximums give up, only those short are held now, and the other way
+         // round: what is left for the rest changes, and held at once the two might not fit the space.
+         double missing = 0;
+         for (int i = 0; i < segments.Length; ++i)
+         {
+            if (!segments[i].IsStar || segments[i].IsHeld) continue;
+            var size = share * segments[i].Stars;
+            missing += size > segments[i].Max ? segments[i].Max - size : Math.Max(segments[i].Floor - size, 0);
+         }
+
          var heldOne = false;
          for (int i = 0; i < segments.Length; ++i)
          {
             if (!segments[i].IsStar || segments[i].IsHeld) continue;
             var size = share * segments[i].Stars;
-            if (size > segments[i].Max || size < segments[i].Floor)
+            if ((size > segments[i].Max && missing <= 0) || (size < segments[i].Floor && missing >= 0))
             {
                segments[i].IsHeld = true;
                segments[i].HeldSize = size > segments[i].Max ? segments[i].Max : segments[i].Floor;

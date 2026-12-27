@@ -88,7 +88,17 @@
                                             HorizontalAlignment="Center" VerticalAlignment="Center">
                                         <ContentPresenter x:Name="PART_Icon" Content="{TemplateBinding Icon}"
                                                 Foreground="{TemplateBinding TitleForeground}"
-                                                VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                                VerticalAlignment="Center" Margin="0,0,6,0">
+                                            <!-- Path data or a picture, 16 by 16; an element is shown as it is. -->
+                                            <ContentPresenter.ContentTemplateSelector>
+                                                <DataTemplateSet>
+                                                    <DataTemplate>
+                                                        <IconPresenter Width="16" Height="16" Icon="{Binding}"
+                                                                       Stroke="{Ancestor OverlayWindow, TitleForeground}"/>
+                                                    </DataTemplate>
+                                                </DataTemplateSet>
+                                            </ContentPresenter.ContentTemplateSelector>
+                                        </ContentPresenter>
                                         <ContentPresenter x:Name="PART_Title" Grid.Column="1" Content="{TemplateBinding Title}"
                                                 TextBlock.IsTextSelectionEnabled="False" TextTrimming="CharEllipses"
                                                 Foreground="{TemplateBinding TitleForeground}"

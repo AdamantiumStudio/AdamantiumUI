@@ -115,6 +115,23 @@ public class AutomationDockingTests
     }
 
     [Test]
+    public async Task APanelWithAPaneThatMayNotFloat_IsNotTornOut()
+    {
+        var (session, area) = await Driving();
+        await using var _ = session;
+        area.PaneById("Hierarchy").Allowed = DockZone.All & ~DockZone.Floating;
+        var panel = Tab(session, "Inspector").Parent();
+
+        var refused = Assert.ThrowsAsync<AutomationException>(() => panel.DockAsync(DockPosition.None));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(refused.Message, Does.Contain("may not float"));
+            Assert.That(area.Layout.Roots, Has.Count.EqualTo(1));
+        });
+    }
+
+    [Test]
     public async Task APanel_CarriesEveryPaneInIt()
     {
         var (session, area) = await Driving();

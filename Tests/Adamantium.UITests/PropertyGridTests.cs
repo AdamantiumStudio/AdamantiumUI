@@ -4572,6 +4572,96 @@ public class PropertyGridTests
         });
     }
 
+    // Takes no size below one, saying nothing of it, and no count below zero at all.
+    private sealed class Bounded
+    {
+        private double _size = 1;
+
+        public double Size
+        {
+            get => _size;
+            set => _size = Math.Max(1, value);
+        }
+
+        public uint Count { get; set; } = 2;
+    }
+
+    [TestCase("Size", 1.0)]
+    [TestCase("Count", 2u)]
+    public void ANumberTheObjectDidNotTake_IsNotLeftInTheEditor(string property, object held)
+    {
+        var line = new NumericDefinition { Header = property, Binding = new Binding(property) };
+        var grid = Built(Section(new Bounded(), line));
+        TemplateRows(grid);
+        TreeLoop.Flush(grid);
+        var editor = (NumericUpDown)RowOf(grid, line).Editor;
+
+        editor.Value = -3;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(RowOf(grid, line).Value, Is.EqualTo(held));
+            Assert.That(editor.Value, Is.EqualTo(Convert.ToDouble(held)));
+        });
+    }
+
+    private sealed class HalfDefaults : IDefaultValueSource
+    {
+        public bool TryGetDefaultValue(object target, PropertyDefinition definition, out object value)
+        {
+            value = 0.5;
+            return definition.Header as string == "Scale";
+        }
+    }
+
+    [Test]
+    public void HidingDefaults_LeavesOutThePlainObjectsLinesAtTheirDefault()
+    {
+        var target = new Target { Scale = 0.5, Name = "changed" };
+        var name = new StringDefinition { Header = "Name", Binding = new Binding("Name"), DefaultValue = "entity" };
+        var scale = new NumericDefinition { Header = "Scale", Binding = new Binding("Scale"), DefaultValue = "1.5" };
+        var locked = new NumericDefinition { Header = "Locked", Binding = new Binding("Locked"), DefaultValue = "7" };
+        var enabled = new BooleanDefinition { Header = "Enabled", Binding = new Binding("IsEnabled") };
+        var parts = new CompositeDefinition { Header = "Parts", IsExpanded = true };
+        var part = new NumericDefinition { Header = "Part", Binding = new Binding("Locked"), DefaultValue = "7" };
+        parts.Children.Add(part);
+        var grid = Built(Section(target, name, scale, locked, enabled, parts));
+        PropertyDefinition[] lines = [name, scale, locked, enabled, parts, part];
+
+        grid.HideDefaultValues = true;
+        var shown = lines.Where(line => RowOf(grid, line) != null).ToList();
+        grid.DefaultValueSource = new HalfDefaults();
+        var bySource = lines.Where(line => RowOf(grid, line) != null).ToList();
+        grid.HideDefaultValues = false;
+        var all = lines.Where(line => RowOf(grid, line) != null).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(shown, Is.EqualTo(new PropertyDefinition[] { name, scale, enabled }),
+                "one whose default nobody knows stays; a line of lines goes with them");
+            Assert.That(bySource, Is.EqualTo(new PropertyDefinition[] { name, enabled }), "the source's default comes first");
+            Assert.That(all, Is.EqualTo(lines));
+        });
+    }
+
+    [Test]
+    public void ABrushLineWrittenByHand_OffersEveryBrush_AndOpensIntoTheOneHeld()
+    {
+        var target = new Target { Fill = new SolidColorBrush(Colors.Tomato) };
+        var fill = new BrushDefinition { Header = "Fill", Binding = new Binding("Fill"), IsExpanded = true };
+        var grid = Built(Section(target, fill));
+        TemplateRows(grid);
+        TreeLoop.Flush(grid);
+        var choices = ((DropDown)RowOf(grid, fill).Editor).ItemsSource.Cast<ObjectKind>().Select(kind => kind.Type).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(choices, Does.Contain(typeof(SolidColorBrush)).And.Contain(typeof(LinearGradientBrush)));
+            Assert.That(choices, Does.Not.Contain(typeof(InkBrush)));
+            Assert.That(fill.Children.Select(line => ((Binding)line.Binding).Path.Path), Does.Contain("Fill.Color"));
+        });
+    }
+
     private sealed class WorldView
     {
         public WorldObject Placed { get; init; }

@@ -54,12 +54,20 @@ internal static class WindowInternals
         }
     }
 
-    /// <summary>The window became the active one: the application's, with the keyboard back where it was in it.</summary>
-    public static void BecomeActive(this IWindow window, IUIApplication application)
+    /// <summary>The window became the active one: the application's, with the keyboard back where it was in it, or at its
+    /// first stop unless <paramref name="startsAtFirst"/> is false.</summary>
+    public static void BecomeActive(this IWindow window, IUIApplication application, bool startsAtFirst = true)
     {
         window.SetIsActive(true);
         application.SetActiveWindow(window);
-        FocusManager.EnterWindow(window);
+        if (startsAtFirst)
+        {
+            FocusManager.EnterWindow(window);
+        }
+        else
+        {
+            FocusManager.TryRestoreFocus(window);
+        }
     }
 
     /// <summary>The window is no longer the active one: the keyboard leaves it, remembered for when it is back.</summary>

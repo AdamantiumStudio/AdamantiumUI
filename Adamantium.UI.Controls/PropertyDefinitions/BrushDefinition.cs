@@ -11,6 +11,16 @@ namespace Adamantium.UI.Controls;
 /// kind held. The brush held is never changed itself: a line edited puts a new brush in the property.</summary>
 public class BrushDefinition : ObjectDefinition
 {
+    public BrushDefinition()
+    {
+        Builder = new PropertyDefinitionBuilder();
+    }
+
+    /// <inheritdoc />
+    /// <remarks>Every brush there is, when none were given.</remarks>
+    protected override IReadOnlyList<Type> ListKinds() =>
+        Kinds.Count > 0 || Builder == null ? Kinds : Builder.ListKinds(typeof(Brush));
+
     /// <summary>Whether <paramref name="line"/> shows a part of the brush: one of the lines under this one, at any depth.</summary>
     internal bool Shows(PropertyDefinition line) => Stands(Children, line);
 

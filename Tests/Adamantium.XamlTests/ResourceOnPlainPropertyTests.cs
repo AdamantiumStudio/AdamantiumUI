@@ -70,6 +70,16 @@ public class ResourceOnPlainPropertyTests
         Assert.That(errors.Select(e => e.GetMessage()), Has.Some.Contains("ContextMenu.HorizontalOffset"));
     }
 
+    [TestCase("<ContextMenu HorizontalOffset=\"{Binding Gap}\"/>")]
+    [TestCase("<ContextMenu><ContextMenu.HorizontalOffset><Binding Path=\"Gap\"/></ContextMenu.HorizontalOffset></ContextMenu>")]
+    public void ABinding_OnAPlainProperty_FailsTheBuild(string menu)
+    {
+        AumlCodegenHarness.Generate(AumlCodegenHarness.WindowHeader + $">{menu}</Window>", out var errors);
+
+        Assert.That(errors.Select(e => e.GetMessage()),
+            Has.Some.Contains("ContextMenu.HorizontalOffset").And.Some.Contains("AdamantiumProperty"));
+    }
+
     [Test]
     public void ALiveResource_InAStyleWrittenInAView_IsTheSettersValue()
     {

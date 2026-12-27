@@ -41,6 +41,11 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
     public static readonly AdamantiumProperty IsReadOnlyProperty = AdamantiumProperty.Register(nameof(IsReadOnly),
         typeof(bool), typeof(TextBoxBase), new PropertyMetadata(false));
 
+    /// <summary>Whether all the text is selected as the keyboard comes to the box, so what is typed replaces it: a name
+    /// being changed, a value of a form. A press puts the caret where it lands instead. Off by default.</summary>
+    public static readonly AdamantiumProperty SelectsAllOnFocusProperty = AdamantiumProperty.Register(nameof(SelectsAllOnFocus),
+        typeof(bool), typeof(TextBoxBase), new PropertyMetadata(false));
+
     public static readonly AdamantiumProperty MaxLengthProperty = AdamantiumProperty.Register(nameof(MaxLength),
         typeof(int), typeof(TextBoxBase), new PropertyMetadata(0));   // 0 = unlimited
 
@@ -252,6 +257,12 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
     {
         get => GetValue<bool>(IsReadOnlyProperty);
         set => SetValue(IsReadOnlyProperty, value);
+    }
+
+    public bool SelectsAllOnFocus
+    {
+        get => GetValue<bool>(SelectsAllOnFocusProperty);
+        set => SetValue(SelectsAllOnFocusProperty, value);
     }
 
     bool Adamantium.UI.Core.Input.ITextEntry.TakesTyping => !IsReadOnly;
@@ -653,6 +664,7 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
     private const double CaretPadding = 2.0;   // keep the caret this far from the viewport edge when auto-scrolling
 
     private bool _caretVisible = true;
+    private bool _leftWithWindow;
     private bool _caretSuppressed;   // an owner has taken the press for something that is not typing - see SuppressCaret
     private bool _blinking;
     private double _blinkAccum;
@@ -1898,6 +1910,14 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
     protected override void OnGotFocus(RoutedEventArgs e)
     {
         base.OnGotFocus(e);
+        // Back with its window, the box has the caret and the selection it was left with.
+        if (SelectsAllOnFocus && !_leftWithWindow && e is not KeyboardGotFocusEventArgs { NavigationMethod: NavigationMethod.Mouse })
+        {
+            SelectAll();
+        }
+
+        _leftWithWindow = false;
+
         StartBlink();
         UpdateFloatState();
         InvalidateSurface();
@@ -1907,6 +1927,7 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
     protected override void OnLostFocus(RoutedEventArgs e)
     {
         base.OnLostFocus(e);
+        _leftWithWindow = UIContext?.Focus.IsLeavingWindow == true;
         _caretVisible = false;
         EndComposition();
         UpdateFloatState();

@@ -154,13 +154,21 @@ internal sealed class BrowserWindowWorker : IWindowWorkerService
     /// <summary>Asks the page for its focus, which makes the window the active one.</summary>
     public void Activate()
     {
-        if (_canvas != 0)
+        if (_canvas == 0)
         {
-            BrowserPage.Activate(_canvas);
+            return;
+        }
+
+        var wasActive = _window.IsActive;
+        BrowserPage.Activate(_canvas);
+        if (!wasActive && _window.IsActive)
+        {
+            FocusManager.EnterWindow(_window);
         }
     }
 
-    /// <summary>The page gave the canvas its focus.</summary>
+    /// <summary>The page gave the canvas its focus. A press gives it too, maybe where nothing takes the keyboard, so
+    /// only the element that had it gets it back: Tab then starts at the first one.</summary>
     public void BecomeActive()
     {
         if (_window.IsActive)
@@ -170,7 +178,7 @@ internal sealed class BrowserWindowWorker : IWindowWorkerService
 
         RaiseWithoutActivation();
         UIContext.UIApplication.ActiveWindow?.StopBeingActive(UIContext.UIApplication);
-        _window.BecomeActive(UIContext.UIApplication);
+        _window.BecomeActive(UIContext.UIApplication, startsAtFirst: false);
     }
 
     public PixelPoint ScreenToClient(PixelPoint screen)

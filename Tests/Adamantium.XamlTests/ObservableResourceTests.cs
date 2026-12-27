@@ -8,6 +8,7 @@ using Adamantium.UI.Controls.Buttons;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Data;
+using Adamantium.UI.Core.Diagnostics;
 using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.Media;
@@ -105,6 +106,37 @@ public class ObservableResourceTests
         public string Title { get; set; }
         public double ClientWidth { get; set; }
         public double ClientHeight { get; set; }
+    }
+
+    [Test]
+    public void AKeyNobodyHolds_IsReported_AndOneFoundLaterIsNot()
+    {
+        var reports = new List<string>();
+        BindingTrace.Sink = reports.Add;
+        try
+        {
+            var root = new Root();
+            var button = new Button();
+            root.Children.Add(button);
+            TreeLoop.Of(root);
+            new ObservableResource("AccentColor").Apply(button, "Content");
+            new ObservableResource("NobodysKey").Apply(button, "ToolTip");
+            _rm.AddSource(root, typeof(ResourcesV1), ResourceScope.Global);
+            _rm.FlushResourceChanges();
+
+            TreeLoop.Flush(root);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(button.Content, Is.EqualTo("RED"));
+                Assert.That(reports, Has.Some.Contains("NobodysKey").And.Contains("Button.ToolTip"));
+                Assert.That(reports, Has.None.Contains("AccentColor"));
+            });
+        }
+        finally
+        {
+            BindingTrace.Sink = null;
+        }
     }
 
     // What a template teardown raises on every element under it - including content only passing through, on its way

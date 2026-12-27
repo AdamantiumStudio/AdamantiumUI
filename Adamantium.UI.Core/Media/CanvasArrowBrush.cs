@@ -4,6 +4,7 @@ namespace Adamantium.UI.Core.Media;
 
 /// <summary>An arrow (shaft with optional heads) drawn by its own shader pass, no geometry. Ends and thickness are in the
 /// drawing element's coordinates; a canvas passes screen values to keep them small.</summary>
+[System.ComponentModel.Browsable(false)]
 public sealed class CanvasArrowBrush : Brush
 {
     /// <summary>Where the arrow starts, in the drawing element's own coordinates - the end <see cref="StartHead"/> sits

@@ -7,7 +7,6 @@ public class StreamGeometryContext : IFigureSegments
 {
     private PathFigure figure;
     private List<PathFigure> figures = new List<PathFigure>();
-    private List<MeshContour> contours = new List<MeshContour>();
     private bool isProcessed;
 
     public IFigureSegments BeginFigure(Vector2<double> startPoint, bool isFilled, bool isClosed)
@@ -134,7 +133,8 @@ public class StreamGeometryContext : IFigureSegments
 
     internal MeshContour[] GetContours()
     {
-        contours.Clear();
+        // A list of its own: rows arranged in parallel read one icon of the theme at once.
+        var contours = new List<MeshContour>(figures.Count);
         foreach (var pathFigure in figures)
         {
             // Propagate the figure's open/closed state. MeshContour defaults isGeometryClosed=true, so omitting it

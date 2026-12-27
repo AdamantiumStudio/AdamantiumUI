@@ -90,6 +90,28 @@ public class GridStarMaxSizeTests
         });
     }
 
+    // Held at once, the one at its minimum and the other at its maximum were wider together than the grid.
+    [TestCase(490, 300, 190)]
+    [TestCase(410, 300, 110)]
+    [TestCase(600, 410, 190)]
+    public void AMinimumBesideAMaximum_FitTheSpaceTogether(double width, double first, double second)
+    {
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star), MinWidth = 300 });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1000, GridUnitType.Star), MaxWidth = 190 });
+        var floored = Cell(grid, 0);
+        var capped = Cell(grid, 1);
+
+        Lay(grid, width, 40);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(floored.Bounds.Width, Is.EqualTo(first).Within(0.5));
+            Assert.That(capped.Bounds.X, Is.EqualTo(first).Within(0.5));
+            Assert.That(capped.Bounds.Width, Is.EqualTo(second).Within(0.5));
+        });
+    }
+
     [Test]
     public void AStarRow_StopsAtItsMaxHeight()
     {

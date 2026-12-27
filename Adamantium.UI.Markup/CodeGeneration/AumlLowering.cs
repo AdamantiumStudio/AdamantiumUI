@@ -333,7 +333,7 @@ public class AumlLowering
                     }
                     else
                     {
-                        _writer.Add(EmitSetBinding(isRoot ? "this" : CurrentParent, propRef, localizedVar));
+                        AddSetBinding(isRoot ? "this" : CurrentParent, propRef, localizedVar, typeInfo, diagnostics);
                     }
 
                     continue;
@@ -601,8 +601,7 @@ public class AumlLowering
                             else
                             {
                                 // Ordinary property: establish a live binding on it.
-                                var bindingTarget = isRoot ? "this" : CurrentParent;
-                                _writer.Add(EmitSetBinding(bindingTarget, propRef, bindingVar));
+                                AddSetBinding(isRoot ? "this" : CurrentParent, propRef, bindingVar, typeInfo, diagnostics);
                             }
                             break;
                         }
@@ -721,8 +720,7 @@ public class AumlLowering
                             }
                             else
                             {
-                                var bindingTarget = isRoot ? "this" : CurrentParent;
-                                _writer.Add(EmitSetBinding(bindingTarget, propRef, bindingVar));
+                                AddSetBinding(isRoot ? "this" : CurrentParent, propRef, bindingVar, typeInfo, diagnostics);
                             }
                             continue;
                         }
@@ -1408,6 +1406,18 @@ public class AumlLowering
         return CurrentTemplate != null
             ? Invoke(Variable(bindingTarget), "SetBinding", property, binding, Priority("Template"))
             : Invoke(Variable(bindingTarget), "SetBinding", property, binding);
+    }
+
+    private void AddSetBinding(string bindingTarget, AumlAstPropertyReference propRef, BuildValue binding, IResolvedType type,
+        IDiagnosticSink diagnostics)
+    {
+        if (IsPlainProperty(type, propRef))
+        {
+            diagnostics.ReportError(Metadata.ClassName, MarkupMessages.BindingOnPlainProperty(type.Name, propRef.Name), propRef);
+            return;
+        }
+
+        _writer.Add(EmitSetBinding(bindingTarget, propRef, binding));
     }
 
     private static string Qualified(string fullTypeName) => $"global::{fullTypeName}";

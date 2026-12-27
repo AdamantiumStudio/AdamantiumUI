@@ -4,6 +4,7 @@ namespace Adamantium.UI.Core.Media;
 
 /// <summary>One stroke's ink, drawn as capsules by its own pass. <see cref="Points"/> is a borrowed array in the drawing
 /// element's coordinates; changes are signaled through <see cref="Count"/> and <see cref="Revision"/>.</summary>
+[System.ComponentModel.Browsable(false)]
 public sealed class InkBrush : Brush
 {
     /// <summary>The points, in the drawing element's own coordinates. Only the first <see cref="Count"/> are used.

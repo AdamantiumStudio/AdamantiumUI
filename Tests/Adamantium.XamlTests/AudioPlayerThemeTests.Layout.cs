@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Threading.Tasks;
+using Adamantium.Mathematics;
 using Adamantium.UI.Audio;
 using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Controls.Text;
@@ -69,6 +70,55 @@ public partial class AudioPlayerThemeTests
             }
         });
     }
+
+    [TestCase(900, 330)]
+    [TestCase(701, 330)]
+    [TestCase(680, null)]
+    [TestCase(600, null)]
+    [TestCase(520, null)]
+    public void TheBar_KeepsItsPartsApart_InANarrowRow(double width, double? display)
+    {
+        var player = Laid(new SayingPlayer { View = AudioPlayerView.Bar }, sayer => sayer.Title("Song"));
+
+        player.Measure(new Size<double>(width, 60));
+        player.Arrange(new Rect(0, 0, width, 60));
+
+        var screen = Screen(player);
+        var parts = new[] { "AudioPlayPause", "AudioStop" }.Select(id => Part(player, id)).Append(screen)
+            .Append(Part(player, IsShown(Part(player, "AudioPosition")) ? "AudioPosition" : "AudioWaveform"))
+            .Append(Part(player, "AudioDuration")).Append(Part(player, "AudioRepeat")).Append(Part(player, "AudioVolume"))
+            .ToList();
+        Assert.Multiple(() =>
+        {
+            for (var i = 1; i < parts.Count; i++)
+            {
+                Assert.That(Left(parts[i]), Is.GreaterThanOrEqualTo(Right(parts[i - 1])), $"{parts[i]} after {parts[i - 1]}");
+            }
+
+            Assert.That(Right(parts[^1]), Is.LessThanOrEqualTo(width));
+            if (display is { } wide) Assert.That(screen.RenderSize.Width, Is.EqualTo(wide).Within(1.5));
+        });
+    }
+
+    [TestCase(560)]
+    [TestCase(480)]
+    public void TheFullLook_DrawsTheSpectrumBesideAStationsMarks(double width)
+    {
+        var player = Laid(new SayingPlayer { Width = width }, sayer => sayer.Live());
+        var spectrum = player.GetVisualDescendants().OfType<Spectrum>().Single();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Left(spectrum) - Left(Screen(player)), Is.GreaterThanOrEqualTo(300), "the marks have their room");
+            Assert.That(Right(spectrum), Is.LessThanOrEqualTo(Right(Screen(player))));
+            if (width >= 560) Assert.That(spectrum.RenderSize.Width, Is.EqualTo(190).Within(0.5));
+        });
+    }
+
+    private static IUIComponent Screen(IUIComponent player) =>
+        player.GetVisualDescendants().OfType<Adamantium.UI.Controls.Decorators.Border>().Single(border => border.Name == "Screen");
+
+    private static double Right(IUIComponent element) => Left(element) + element.RenderSize.Width;
 
     // Nothing waits: what would say so takes no room, and the bar ends before the edge.
     [Test]

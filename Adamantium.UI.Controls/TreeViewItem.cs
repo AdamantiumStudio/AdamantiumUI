@@ -262,13 +262,13 @@ public class TreeViewItem : ItemsControl, IHeaderedItemsControl, ISpringLoadable
 
         // The right button picks the node before its release opens the menu, so the menu is about the node pressed -
         // as a finger's hold does. A node already among those chosen keeps the choice, so a menu can act on them all.
-        if (e.ChangedButton == MouseButtons.Right && IsPointerOverHeader)
+        if (e.ChangedButton == MouseButtons.Right && IsOnHeader(e))
         {
             FindOwnerTreeView()?.ChooseForMenu(this);
             return;
         }
 
-        if (e.ChangedButton != MouseButtons.Left || !IsPointerOverHeader)
+        if (e.ChangedButton != MouseButtons.Left || !IsOnHeader(e))
         {
             return;
         }
@@ -304,6 +304,19 @@ public class TreeViewItem : ItemsControl, IHeaderedItemsControl, ISpringLoadable
         // Route the click (with its Ctrl/Shift modifiers) to the owner TreeView - the Single/Multiple/Extended policy lives
         // there, since it must reach across rows to clear or range-select the others.
         owner?.OnItemClicked(this, e.Modifiers);
+    }
+
+    private bool IsOnHeader(PointerPressedEventArgs e)
+    {
+        for (var pressed = e.OriginalSource as IUIComponent; pressed != null && pressed != this; pressed = pressed.VisualParent)
+        {
+            if (ReferenceEquals(pressed, _rowRoot))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // The TreeView hosting this node; its SelectionMode decides the click policy and it owns the flat-list expansion.
