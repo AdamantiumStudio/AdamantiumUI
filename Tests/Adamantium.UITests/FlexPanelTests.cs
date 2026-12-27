@@ -101,7 +101,7 @@ public class FlexPanelTests
         FlexPanel.SetBasis(part, basis);
         FlexPanel.SetMinLength(part, minLength);
         FlexPanel.SetGrow(part, grow);
-        FlexPanel.SetPriority(part, priority);
+        FlexPanel.SetShrinkPriority(part, priority);
         return part;
     }
 

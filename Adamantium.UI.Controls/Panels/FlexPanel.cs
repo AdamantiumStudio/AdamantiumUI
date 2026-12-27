@@ -28,8 +28,8 @@ public class FlexPanel : Panel
         typeof(double), typeof(UIComponent), OfChild(double.NaN));
 
     /// <summary>Whose length goes first: the lowest, of the same priority the one written later.</summary>
-    public static readonly AdamantiumProperty PriorityProperty = AdamantiumProperty.RegisterAttached("Priority",
-        typeof(int), typeof(UIComponent), OfChild(0));
+    public static readonly AdamantiumProperty ShrinkPriorityProperty = AdamantiumProperty.RegisterAttached(
+        "ShrinkPriority", typeof(int), typeof(UIComponent), OfChild(0));
 
     /// <summary>A child's share of the length left over; 0 (default) takes none.</summary>
     public static readonly AdamantiumProperty GrowProperty = AdamantiumProperty.RegisterAttached("Grow",
@@ -58,9 +58,9 @@ public class FlexPanel : Panel
 
     public static void SetMinLength(IAdamantiumComponent element, double value) => element.SetValue(MinLengthProperty, value);
 
-    public static int GetPriority(IAdamantiumComponent element) => element.GetValue<int>(PriorityProperty);
+    public static int GetShrinkPriority(IAdamantiumComponent element) => element.GetValue<int>(ShrinkPriorityProperty);
 
-    public static void SetPriority(IAdamantiumComponent element, int value) => element.SetValue(PriorityProperty, value);
+    public static void SetShrinkPriority(IAdamantiumComponent element, int value) => element.SetValue(ShrinkPriorityProperty, value);
 
     public static double GetGrow(IAdamantiumComponent element) => element.GetValue<double>(GrowProperty);
 
@@ -84,7 +84,7 @@ public class FlexPanel : Panel
                 basis = Along(child.DesiredSize);
             }
 
-            _line.Add(new FlexItem(child, _line.Count, Math.Max(0, basis), GetMinLength(child), GetPriority(child),
+            _line.Add(new FlexItem(child, _line.Count, Math.Max(0, basis), GetMinLength(child), GetShrinkPriority(child),
                 Math.Max(0, GetGrow(child))));
         }
 

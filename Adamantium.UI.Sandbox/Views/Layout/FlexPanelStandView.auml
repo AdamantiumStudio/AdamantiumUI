@@ -48,7 +48,7 @@
             <Border x:Name="Blue"
                     FlexPanel.Basis="240"
                     FlexPanel.MinLength="60"
-                    FlexPanel.Priority="{Binding BluePriority}"
+                    FlexPanel.ShrinkPriority="{Binding BluePriority}"
                     Background="#2563EB"
                     CornerRadius="6"
                     ClipToBounds="True">
