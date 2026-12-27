@@ -17,6 +17,8 @@
                                 BorderThickness="{ResourceReference StrokeThin}"
                                 Padding="{ResourceReference ColorSwatchPadding}">
                             <Grid>
+                                <!-- The swatch's size where nothing gives it one. -->
+                                <Border Width="32" Height="12" Visibility="Hidden"/>
                                 <Border x:Name="PART_Swatch" Background="{TemplateBinding SelectedBrush}" CornerRadius="0"/>
                                 <!-- NO ONE COLOR TO SHOW - see Fluent's set. -->
                                 <TextBlock x:Name="PART_Mixed" Text="—" Visibility="Collapsed"

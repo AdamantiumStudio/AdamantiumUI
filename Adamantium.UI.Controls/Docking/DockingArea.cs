@@ -28,6 +28,7 @@ public class DockingArea : Panel
     private DockingWindow _window;                    // the window a floating area lives in
     private EventHandler<EventArgs> _onWindowClosed;  // "the user closed it" - taken back when WE close it ourselves
     private List<DockingWindow> _spareWindows;
+    private PanePlace _cameFrom;
     private readonly Dictionary<string, (DockZone Zone, string RestoreKey, string State)> _hiddenUnopened = new();
     private (string State, List<DockingWindow> Windows, bool CarriedOver)? _pendingLoad;
     private List<(Pane Pane, DockZone Zone)> _deferredPanes = [];
@@ -1922,11 +1923,12 @@ public class DockingArea : Panel
     }
 
     /// <summary>A pane dragged clear of this area becomes a window of its own - another ROOT of this same layout, which
-    /// is what lets it be saved and docked back.</summary>
+    /// is what lets it be saved and docked back. One not allowed to float is only carried in it, and goes back where it
+    /// stood unless it is docked.</summary>
     internal bool TearOff(Pane pane, TabTearOffEventArgs e)
     {
-        // Not allowed to float: the strip keeps it and goes on reordering.
-        if (pane == null || (pane.Allowed & DockZone.Floating) == 0) return false;
+        // Allowed nowhere: it stays in the strip, which goes on reordering.
+        if (pane == null || (pane.Allowed & DockZone.All) == 0) return false;
         if (string.IsNullOrEmpty(pane.Id)) return false;
         if (Refuses(new PaneTearingOffEventArgs([pane.Id], isWholePanel: false))) return false;
 
@@ -1937,6 +1939,9 @@ public class DockingArea : Panel
         var was = Layout.FindGroup(pane.Id) is { } home && _groupsByNode.TryGetValue(home, out var homeControl)
             ? homeControl.RenderSize
             : default;
+        var place = (pane.Allowed & DockZone.Floating) == 0 && Layout.FindGroup(pane.Id) is { } standing
+            ? Layout.PlaceOf(standing, pane.Id)
+            : null;
 
         if (!Layout.RemovePane(pane.Id)) return false;
 
@@ -1955,6 +1960,7 @@ public class DockingArea : Panel
         Rebuild();   // the pane leaves this tree before the floating area claims it: one component, one parent
 
         var floating = Float(root, pane.Header?.ToString(), out var pieceWindow, was);
+        floating._cameFrom = place;
         Show(floating, pieceWindow, grabX);
 
         // What was just carried out IS what is being worked in. Waiting for the window's activation instead left the
@@ -1976,7 +1982,8 @@ public class DockingArea : Panel
     {
         var node = NodeOf(control);
         if (node == null) return false;
-        if ((AllowedFor(node) & DockZone.Floating) == 0) return false;   // one pane refusing to float holds the panel
+        var allowed = AllowedFor(node);
+        if (allowed == DockZone.None) return false;   // no place that every pane of it may go to
         if (Refuses(new PaneTearingOffEventArgs([..node.PaneIds], isWholePanel: true))) return false;
 
         var title = control.Title?.ToString();
@@ -1984,11 +1991,13 @@ public class DockingArea : Panel
 
         // The panel keeps the size it was docked at - read before it leaves the tree.
         var was = control.RenderSize;
+        var place = (allowed & DockZone.Floating) == 0 ? Layout.PlaceOf(node) : null;
 
         var root = Layout.TearOffGroup(node);
         if (root == null) return false;
 
         var area = Float(root, title, out var window, was);
+        area._cameFrom = place;
 
         // The group CONTROL travels with its node: the panel keeps its tabs, selection and scroll, and its panes are
         // never moved between two items panels.
@@ -2462,38 +2471,62 @@ public class DockingArea : Panel
         Owner._draggedWindow = null;   // this drag is over; the next one re-reads what its panes permit
         area?.ClearAim();
 
-        if (!target.IsValid || area == null) return;
-
-        // BEFORE the model is touched, and of the RECEIVING area: a veto found afterwards would mean undoing a move.
-        if (area.Refuses(new PaneDockingEventArgs([..DockingLayout.PanesIn(root.Content)], target.Node, target.Zone))) return;
-
         // Read BEFORE the move: dropping onto a center indicator merges the dragged group away entirely (its panes
         // become tabs of the target), and afterwards there is no node left to ask what was being carried.
         var carried = ActivePaneOf(root.Content as PaneGroupNode)
                       ?? DockingLayout.PanesIn(root.Content).FirstOrDefault();
 
-        // An EDGE anchor lands BESIDE what it is aimed at, never inside it: in a floating window the document area IS
-        // the whole content, so without saying so a tool dropped on the rim joined the documents and came out dressed
-        // as one (the cross divides the area, the rim does not).
-        if (!Layout.MoveNode(root.Content, target.Node, target.Zone,
-                size: target.IsEdge ? PaneLength.Pixels(EdgeDockSize) : null, beside: target.IsEdge)) return;
+        var donor = FloatingArea(window);
+        if (!Dock(area, target, root))
+        {
+            if (donor?._cameFrom is not { } place) return;
+
+            PutBack(root, place);
+            area = Family.FirstOrDefault(one => ReferenceEquals(one._root ?? Layout.Main, place.Root));
+        }
 
         // The window gives up its controls BEFORE anything rebuilds: their panes are about to join another tree.
         window.Content = null;
-        var donor = FloatingArea(window);
         donor?.Release();
-
-
 
         // What was just dropped is what is being worked in, wherever it ended up - and its WINDOW is what is being
         // worked in too. Without raising it the accent was handed straight back: the emptied window closes, the OS
         // gives focus to whichever window is next in line, and the activation handler follows it. Measured - a tab
         // dropped into the main window lit up and went dark again as a leftover floating window took the focus.
         Owner.MakeActive(carried);
-        area.HostWindow?.Activate();
+        area?.HostWindow?.Activate();
 
         RebuildFamily();
+    }
 
+    private bool Dock(DockingArea area, DockTarget target, DockingRoot root)
+    {
+        if (!target.IsValid || area == null) return false;
+
+        // BEFORE the model is touched, and of the RECEIVING area: a veto found afterwards would mean undoing a move.
+        if (area.Refuses(new PaneDockingEventArgs([..DockingLayout.PanesIn(root.Content)], target.Node, target.Zone))) return false;
+
+        // An EDGE anchor lands BESIDE what it is aimed at, never inside it: in a floating window the document area IS
+        // the whole content, so without saying so a tool dropped on the rim joined the documents and came out dressed
+        // as one (the cross divides the area, the rim does not).
+        return Layout.MoveNode(root.Content, target.Node, target.Zone,
+            size: target.IsEdge ? PaneLength.Pixels(EdgeDockSize) : null, beside: target.IsEdge);
+    }
+
+    private void PutBack(DockingRoot root, PanePlace place)
+    {
+        if (Layout.PutBack(root, place)) return;
+
+        // The place went while the pane was in the air: its side takes it, as it takes a tool brought back.
+        var ids = new List<string>(PanesOf(root));
+        Layout.Roots.Remove(root);
+        foreach (var id in ids)
+        {
+            if (_panesById.TryGetValue(id, out var pane))
+            {
+                Place(id, pane, place.Zone is DockZone.Floating ? DockZone.Center : place.Zone, rearranging: true);
+            }
+        }
     }
 
     private DockingArea FloatingArea(WindowBase window)
@@ -3342,6 +3375,15 @@ public class DockingArea : Panel
         else
         {
             Layout = DockingLayout.FromZones(declarations);
+
+            // The outermost of a side, declared last, first: the next one stands against the edge only then.
+            for (var i = declarations.Count - 1; i >= 0; i--)
+            {
+                if (_groupsByNode.TryGetValue(declarations[i].Group, out var written) && written.State == PaneGroupState.Collapsed)
+                {
+                    Layout.CollapseGroup(declarations[i].Group);
+                }
+            }
 
             // The built tree is about to take the authored groups, and a component belongs to one visual tree. Here
             // rather than in Rebuild, which must not tear the tree down later: that re-applies templates and orphans

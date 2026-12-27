@@ -23,6 +23,7 @@ public class InputTests
     private const double Crew = Top + 182;
     private const double List = 360;
     private const double ListMiddle = Top + 150;
+    private const double Fuel = 260;
 
     private PageServer _server;
     private PageDriver _page;
@@ -253,6 +254,49 @@ public class InputTests
             == bool.TrueString, "the pane is not docked back");
     }
 
+    [Test]
+    public async Task APaneThatMayNotFloat_GoesBackWhereItStood_OrIsDockedWhereItMayBe()
+    {
+        var folder = TestContext.CurrentContext.WorkDirectory;
+        var (stood, back, docked) = (Path.Combine(folder, "PaneStood.png"), Path.Combine(folder, "PaneBack.png"),
+            Path.Combine(folder, "PaneDocked.png"));
+        await _page.ClickAsync(Middle, Entry);
+        await _page.EvaluateAsync("""
+            document.getElementById('beside').style.cssText =
+                'position:fixed;left:0;top:0;width:480px;height:300px;z-index:1';
+            """);
+        await _page.EvaluateAsync("window.openDock()");
+        await WaitForAnotherAsync("canvas.width");
+        await Task.Delay(300);
+        await _page.ClickAsync(Fuel, 18);
+        await TakeAsync(stood);
+
+        await DragAsync(Fuel, 18, 640, 250);
+        var carried = await WaitForAnotherAsync("canvas.width", "body");
+        await _page.ReleaseMouseAsync(640, 250);
+        Assert.That(carried, Is.Not.Null, "the pane is not carried");
+        await UntilCarriedAwayAsync();
+        await TakeAsync(back);
+        Assert.That(SandboxPage.CountDifferent(stood, back, Width, Height), Is.LessThan(MostDifferent), $"{stood}, {back}");
+
+        await DragAsync(Fuel, 18, 190, 160);
+        await _page.ReleaseMouseAsync(190, 160);
+        await UntilCarriedAwayAsync();
+        await TakeAsync(docked);
+        Assert.That(SandboxPage.CountDifferent(stood, docked, Width, Height), Is.GreaterThan(MostDifferent), $"{stood}, {docked}");
+    }
+
+    private Task UntilCarriedAwayAsync() => UntilAsync(async () => await _page.EvaluateAsync(
+        "[...document.querySelectorAll('body > canvas')].every(canvas => canvas.style.visibility === 'hidden')")
+        == bool.TrueString, "the pane is still over the page");
+
+    private async Task TakeAsync(string file)
+    {
+        await _page.MoveMouseAsync(700, 600);
+        await Task.Delay(500);
+        await File.WriteAllBytesAsync(file, await _page.TakePictureAsync(0, 0, Width, Height));
+    }
+
     // A canvas that gets another size is empty until it is drawn again: carried, a window of such flickers.
     [Test]
     public async Task APaneCarried_StaysAsLargeAsItIs()
@@ -472,6 +516,30 @@ public class InputTests
             flight.Stages = 1;
             flight.HasCrew = true;
             flight.Destination = "Venus";
+        });
+    }
+
+    // The window pressed there has the keyboard, and shows it at no element: Tab starts at the first one.
+    [Test]
+    public async Task TabAfterAClickWhereNothingIs_ComesToTheFirstElement()
+    {
+        await _page.ClickAsync(Middle, Top + 290);
+        await TabAsync();
+        await TypeAsync("Proton");
+
+        await ShowsAsync(flight => flight.Rocket = "Proton");
+
+        // Away and pressed there again: back where the keyboard was, as in a window come back to.
+        await _page.EvaluateAsync("document.getElementById('after').focus()");
+        await _page.ClickAsync(Middle, Top + 290);
+        await TabAsync();
+        await _page.PressKeyAsync("Space", " ", 32, " ");
+        await _page.EvaluateAsync("document.getElementById('after').focus()");
+
+        await ShowsAsync(flight =>
+        {
+            flight.Rocket = "Proton";
+            flight.Stages = 1;
         });
     }
 

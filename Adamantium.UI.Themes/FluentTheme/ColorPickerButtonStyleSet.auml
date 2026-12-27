@@ -22,6 +22,8 @@
                                 BorderThickness="1"
                                 Padding="{TemplateBinding Padding}">
                             <Grid>
+                                <!-- The swatch's size where nothing gives it one. -->
+                                <Border Width="32" Height="12" Visibility="Hidden"/>
                                 <Border x:Name="PART_Swatch" Background="{TemplateBinding SelectedBrush}"
                                         CornerRadius="6"/>
                                 <!-- No one color to show: a swatch painted anyway would be one none of them has. -->

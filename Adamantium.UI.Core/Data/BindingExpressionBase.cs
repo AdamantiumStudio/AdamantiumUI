@@ -250,6 +250,10 @@ public abstract class BindingExpressionBase
    public virtual void UpdateTarget()
    { }
 
+   /// <summary>Shows what the source holds after a write of the target, when it holds something else: clamped, or refused.</summary>
+   internal virtual void ShowWhatWasTaken()
+   { }
+
    /// <summary>Whether a change of the value waits for the flush, as against only something about it - its errors.
    /// </summary>
    private protected bool ValuePending;

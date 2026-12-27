@@ -1542,4 +1542,14 @@ public class BindingExpression : BindingExpressionBase
 
    private bool _syncingSlot;   // see UpdateSource: the slot refresh must not drive another write-back
 
+   /// <inheritdoc/>
+   /// <remarks>Nothing while the write still waits: for its moment, or for the source's thread, which shows the answer itself.</remarks>
+   internal override void ShowWhatWasTaken()
+   {
+      if (!_sourceBehind && Trigger != UpdateSourceTrigger.Explicit && SourceThread() == null)
+      {
+         UpdateTarget();
+      }
+   }
+
 }

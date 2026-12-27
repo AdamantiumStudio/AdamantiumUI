@@ -1,8 +1,10 @@
 using System.ComponentModel;
 using System.Linq;
+using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Data;
+using Adamantium.UI.Core.Media;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
@@ -140,6 +142,61 @@ public class PropertyDefinitionBuilderTests
 
         var general = sections.First(s => s.Category == "General");
         Assert.That(general.Properties.Select(PathOf), Is.EquivalentTo(new[] { "Name", "IsEnabled" }));
+    }
+
+    private sealed class Placed
+    {
+        public Vector2<double> Offset { get; set; } = new(3, 4);
+
+        public Nested Corner { get; set; } = new() { X = 7 };
+
+        public Brush Fill { get; set; }
+    }
+
+    [Test]
+    public void AVectorOpensIntoItsFields_AndAnEditReachesTheObject()
+    {
+        var line = (CompositeDefinition)new PropertyDefinitionBuilder().Build(typeof(Placed)).First(one => PathOf(one) == "Offset");
+        var target = new Placed();
+        var x = line.Children.First(child => PathOf(child) == "Offset.X");
+
+        BoundValue.WriteOnce(target, x.Binding, 12.0, null);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(line.Children.Select(PathOf), Is.EqualTo(new[] { "Offset.X", "Offset.Y" }), "not IsZero");
+            Assert.That(x, Is.InstanceOf<NumericDefinition>());
+            Assert.That(x.Header, Is.EqualTo("X"));
+            Assert.That(target.Offset, Is.EqualTo(new Vector2<double>(12, 4)));
+        });
+    }
+
+    [Test]
+    public void APartsDefault_IsWhatItsOwnerStartsWith_NotAFreshPart()
+    {
+        var lines = new PropertyDefinitionBuilder().Build(typeof(Placed)).OfType<CompositeDefinition>()
+            .SelectMany(line => line.Children).ToDictionary(PathOf);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(lines["Offset.X"].DefaultValue, Is.EqualTo(3.0));
+            Assert.That(lines["Corner.X"].DefaultValue, Is.EqualTo(7.0));
+            Assert.That(lines["Corner.Y"].DefaultValue, Is.EqualTo(0.0));
+        });
+    }
+
+    [Test]
+    public void ABrushLine_OffersNoBrushesOfTheControlsOwnDrawing()
+    {
+        var built = (BrushDefinition)new PropertyDefinitionBuilder().Build(typeof(Placed)).First(one => PathOf(one) == "Fill");
+        var names = built.Kinds.Select(kind => kind.Name).ToList();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(names, Does.Contain("SolidColorBrush").And.Contain("LinearGradientBrush"));
+            Assert.That(names, Does.Not.Contain("CanvasArrowBrush").And.Not.Contain("CanvasGridBrush"));
+            Assert.That(names, Does.Not.Contain("InkBrush").And.Not.Contain("CurrentColorBrush"));
+        });
     }
 
     // One section per object is the shape an entity inspector has: a component is a section, its properties are lines.

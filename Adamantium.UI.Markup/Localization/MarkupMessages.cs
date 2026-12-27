@@ -131,6 +131,9 @@ public static class MarkupMessages
         Say(nameof(LiveResourceOnPlainProperty), new PhraseArgument("extension", extension), new PhraseArgument("key", key),
             new PhraseArgument("type", type), new PhraseArgument("property", property));
 
+    public static string BindingOnPlainProperty(string type, string property) =>
+        Say(nameof(BindingOnPlainProperty), new PhraseArgument("type", type), new PhraseArgument("property", property));
+
     public static string TemplateBindingOutsideTemplate() => Say(nameof(TemplateBindingOutsideTemplate));
     public static string AncestorTypeNotResolved(string type) => Say(nameof(AncestorTypeNotResolved), new PhraseArgument("type", type));
 

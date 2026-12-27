@@ -218,6 +218,7 @@ internal sealed class BoundValue : FundamentalUIComponent
         try
         {
             SetCurrentValue(ValueProperty, value);
+            _expression.ShowWhatWasTaken();
         }
         finally
         {

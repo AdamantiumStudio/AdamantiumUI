@@ -542,6 +542,12 @@ public class TabItem : ContentControl, ISelectable, ISpringLoadable
         _pressPos = e.GetPosition(this);
         _pressedBy = e.Pointer;
 
+        // Now, not at the threshold: pulled hard, the first move is already past the tab's edge. A finger may scroll.
+        if (e.Pointer.Type != PointerType.Touch && Owner is { AllowTabDrag: true })
+        {
+            e.Pointer.Capture(this);
+        }
+
         // A finger selects on its tap: one that goes on to scroll the strip selects nothing.
         if (Owner is not { } owner || !_tap.Begin(e, owner))
         {

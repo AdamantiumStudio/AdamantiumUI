@@ -12,6 +12,7 @@ public enum CanvasGridMarks
 
 /// <summary>A procedural grid drawn per pixel from <see cref="Offset"/> and <see cref="Scale"/>. <see cref="Spacing"/>
 /// scales by powers of <see cref="Coarsening"/> to stay above <see cref="MinPitch"/>, cross-fading adjacent levels.</summary>
+[System.ComponentModel.Browsable(false)]
 public sealed class CanvasGridBrush : Brush
 {
     public static readonly AdamantiumProperty MarksProperty = AdamantiumProperty.Register(nameof(Marks),

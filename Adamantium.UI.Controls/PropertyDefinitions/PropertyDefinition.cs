@@ -467,12 +467,42 @@ public abstract class PropertyDefinition : FundamentalUIComponent
         return origins.Count == targets.Count && origins.Distinct().Count() == 1 ? origins[0] : ValuePriority.Default;
     }
 
-    /// <summary>Whether this line is a property that could be given a value on each of <paramref name="targets"/> and was
-    /// on none.</summary>
-    internal bool IsLeftAtDefault(IReadOnlyList<object> targets)
+    /// <summary>Whether each of <paramref name="targets"/> is at the line's default: an element's property nothing gave a
+    /// value, another object's holding the default known of it, a line of lines when all of them are.</summary>
+    internal bool IsLeftAtDefault(IReadOnlyList<object> targets, IDefaultValueSource defaults = null)
     {
         var origins = ListOrigins(targets);
-        return origins.Count > 0 && origins.Count == targets.Count && origins.All(origin => origin == ValuePriority.Default);
+        if (origins.Count > 0)
+        {
+            return origins.Count == targets.Count && origins.All(origin => origin == ValuePriority.Default);
+        }
+
+        if (this is ItemsDefinition || targets.Count == 0)
+        {
+            return false;
+        }
+
+        var hasValue = this is not CompositeDefinition || EditsWhole;
+        if (hasValue && (IsReadOnly || !targets.All(target => HoldsDefault(target, defaults))))
+        {
+            return false;
+        }
+
+        return hasValue && this is not GroupDefinition
+            || Children.Count > 0 && Children.All(child => !child.IsVisible || child.IsLeftAtDefault(targets, defaults));
+    }
+
+    private bool HoldsDefault(object target, IDefaultValueSource defaults)
+    {
+        object own = null;
+        var isGiven = defaults != null && Binding != null && defaults.TryGetDefaultValue(target, this, out own);
+        if (!isGiven && !HasDefault || !TryReadValue(target, out var value, out var type))
+        {
+            return false;
+        }
+
+        var fallback = isGiven ? own : TryReadDefault(type, out var held) ? held : DefaultValue;
+        return SameAsDefault(value, fallback);
     }
 
     // One for each target whose registered, writable property this line shows.

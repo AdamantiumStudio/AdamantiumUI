@@ -126,8 +126,8 @@ public class PropertyDefinitionBuilder
             ?.GetGenericArguments()[0];
 
     /// <summary>The kinds a value of <paramref name="declared"/> can be made of: the public concrete types of the loaded
-    /// assemblies it takes that a parameterless constructor makes.</summary>
-    protected IReadOnlyList<Type> ListKinds(Type declared)
+    /// assemblies it takes that a parameterless constructor makes, but those marked <c>[Browsable(false)]</c>.</summary>
+    protected internal IReadOnlyList<Type> ListKinds(Type declared)
     {
         if (!_kinds.TryGetValue(declared, out var kinds))
         {
@@ -158,7 +158,8 @@ public class PropertyDefinitionBuilder
             }
 
             _madeTypes.AddRange(types.Where(type => type is { IsClass: true, IsAbstract: false, ContainsGenericParameters: false }
-                                                    && type.GetConstructor(Type.EmptyTypes) != null));
+                                                    && type.GetConstructor(Type.EmptyTypes) != null
+                                                    && type.GetCustomAttribute<BrowsableAttribute>()?.Browsable != false));
         }
 
         return _madeTypes;
@@ -170,7 +171,7 @@ public class PropertyDefinitionBuilder
     private PropertyDefinition DefinitionFor(PropertyInfo property, int depth)
     {
         var type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
-        var definition = Create(property, type, depth);
+        var definition = Create(property.Name, type, depth);
         if (definition == null) return null;
 
         definition.Header = property.GetCustomAttribute<DisplayNameAttribute>()?.DisplayName ?? Caption(property.Name);
@@ -184,8 +185,26 @@ public class PropertyDefinitionBuilder
                                 || property.GetCustomAttribute<ReadOnlyAttribute>()?.IsReadOnly == true;
 
         if (!definition.IsReadOnly) ReadDefault(definition, property);
+        if (definition is CompositeDefinition { EditsWhole: false, HasDefault: true, DefaultValue: { } held })
+        {
+            GiveDefaults(definition.Children, held, property.Name.Length + 1);
+        }
 
         return definition;
+    }
+
+    private static void GiveDefaults(IEnumerable<PropertyDefinition> lines, object held, int start)
+    {
+        foreach (var line in lines)
+        {
+            if (!line.IsReadOnly && line.Binding is Binding { Path.Path: { } path }
+                && BoundValue.TryReadOnce(held, new Binding(path[start..]), out var value, out _))
+            {
+                line.DefaultValue = value;
+            }
+
+            GiveDefaults(line.Children, held, start);
+        }
     }
 
     /// <summary>Gives <paramref name="definition"/> its default: the value on a fresh instance; a type without a
@@ -223,7 +242,7 @@ public class PropertyDefinitionBuilder
         }
     }
 
-    private PropertyDefinition Create(PropertyInfo property, Type type, int depth)
+    private PropertyDefinition Create(string name, Type type, int depth)
     {
         if (type == typeof(string)) return new StringDefinition();
         if (type == typeof(bool)) return new BooleanDefinition();
@@ -245,19 +264,38 @@ public class PropertyDefinitionBuilder
         if (!Opens(type, depth)) return new StringDefinition { IsReadOnly = true };
 
         var composite = new CompositeDefinition();
-        foreach (var nested in ListProperties(type))
+        foreach (var child in DescribeParts(type, depth + 1))
         {
-            if (DefinitionFor(nested, depth + 1) is not { } child) continue;
-
             // The child's binding reads the nested object, so its path has to be qualified by the property that holds
             // it - "Position" plus "X" is what reads "Position.X" off the target.
             if (child.Binding is Binding inner && inner.Path?.Path is { Length: > 0 } member)
-                child.Binding = new Binding($"{property.Name}.{member}");
+                child.Binding = new Binding($"{name}.{member}");
 
             composite.Children.Add(child);
         }
 
         return composite.Children.Count > 0 ? composite : new StringDefinition { IsReadOnly = true };
+    }
+
+    private IEnumerable<PropertyDefinition> DescribeParts(Type type, int depth)
+    {
+        // A value made of public fields is those and what can be written: a vector's X and Y, not its IsZero.
+        var fields = type.IsValueType ? type.GetFields(BindingFlags.Public | BindingFlags.Instance) : [];
+        var properties = ListProperties(type).Where(property => fields.Length == 0 || property.SetMethod is { IsPublic: true });
+        return fields.Where(field => !Skip.Contains(field.Name))
+            .Where(field => field.GetCustomAttribute<BrowsableAttribute>()?.Browsable != false)
+            .Select(field => DefinitionFor(field, depth))
+            .Concat(properties.Select(property => DefinitionFor(property, depth)))
+            .Where(part => part != null);
+    }
+
+    private PropertyDefinition DefinitionFor(FieldInfo field, int depth)
+    {
+        var definition = Create(field.Name, Nullable.GetUnderlyingType(field.FieldType) ?? field.FieldType, depth);
+        definition.Header = Caption(field.Name);
+        definition.Binding = new Binding(field.Name);
+        definition.IsReadOnly |= field.IsInitOnly || field.GetCustomAttribute<ReadOnlyAttribute>()?.IsReadOnly == true;
+        return definition;
     }
 
     private static NumericDefinition Number(Type type)

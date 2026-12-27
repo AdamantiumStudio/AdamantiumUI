@@ -181,14 +181,33 @@ public class PaneGroup : TabControl, Panels.IPaneMinimum
             return;
         }
 
-        // EITHER caption: the docked one, or the flyout's while the panel is revealed.
-        var onCaption = (_caption != null && IsWithin(source, _caption))
-                        || (_flyoutCaption is IUIComponent flyout && IsWithin(source, flyout));
-
-        if (!onCaption) return;
+        if (CaptionOf(source) is not { } caption) return;
 
         _captionPress = e.GetPosition(this);
         _captionPressed = true;
+
+        // Pulled hard, the first move is already past the panel's edge.
+        if (e.Pointer.Type != PointerType.Touch)
+        {
+            e.Pointer.Capture(caption);
+        }
+    }
+
+    // EITHER caption: the docked one, or the flyout's while the panel is revealed.
+    private IInputComponent CaptionOf(IUIComponent source)
+    {
+        if (_caption != null && IsWithin(source, _caption)) return _caption as IInputComponent;
+
+        return _flyoutCaption is IUIComponent flyout && IsWithin(source, flyout) ? _flyoutCaption : null;
+    }
+
+    private void LetGoOfCaption(Pointer pointer)
+    {
+        _captionPressed = false;
+        if (pointer.Captured is IUIComponent held && CaptionOf(held) != null)
+        {
+            pointer.Capture(null);
+        }
     }
 
     protected override void OnPointerMoved(PointerEventArgs e)
@@ -201,23 +220,23 @@ public class PaneGroup : TabControl, Panels.IPaneMinimum
 
         if (!e.Properties.IsLeftButtonPressed)
         {
-            _captionPressed = false;
+            LetGoOfCaption(e.Pointer);
             return;
         }
 
         if (!PlatformSettings.ExceedsDragThreshold(e.GetPosition(this) - _captionPress, this)) return;
 
         // Crossing the threshold IS the tear-off, as for a tab: the platform's move loop carries it from here.
-        _captionPressed = false;
+        LetGoOfCaption(e.Pointer);
         Area?.TearOffGroup(this, Mouse.PointerOf(this).GetScreenPosition());
     }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
-        if (e.ChangedButton == MouseButtons.Left)
+        if (_captionPressed && e.ChangedButton == MouseButtons.Left)
         {
-            _captionPressed = false;
+            LetGoOfCaption(e.Pointer);
         }
     }
 
@@ -257,9 +276,9 @@ public class PaneGroup : TabControl, Panels.IPaneMinimum
         set => SetValue(KindProperty, value);
     }
 
-    /// <summary>Docked, put away, or being looked at (see <see cref="PaneGroupState"/>). Set from the model by
-    /// <see cref="DockingArea"/> - which of the three a panel is in is part of a layout, not a state the control keeps to
-    /// itself.</summary>
+    /// <summary>Docked, put away, or being looked at (see <see cref="PaneGroupState"/>). Written in markup,
+    /// <see cref="PaneGroupState.Collapsed"/> starts the panel put away; from then on it is set from the layout by
+    /// <see cref="DockingArea"/>.</summary>
     public static readonly AdamantiumProperty StateProperty = AdamantiumProperty.Register(nameof(State),
         typeof(PaneGroupState), typeof(PaneGroup),
         new PropertyMetadata(PaneGroupState.Docked, PropertyMetadataOptions.AffectsMeasure, OnFoldChanged));

@@ -655,6 +655,90 @@ public class DockingLayout
         return true;
     }
 
+    /// <summary>Where <paramref name="group"/> stands, and its pane <paramref name="paneId"/> among its tabs, for
+    /// <see cref="PutBack"/>.</summary>
+    internal PanePlace PlaceOf(PaneGroupNode group, string paneId = null)
+    {
+        var root = RootOf(group);
+        var bar = root?.EdgeOfBarred(group) ?? DockZone.None;
+        var row = group.Parent;
+        var at = row?.Children.IndexOf(group) ?? -1;
+        var vertical = row?.Orientation == Orientation.Vertical;
+        var place = new PanePlace
+        {
+            Group = group,
+            Root = root,
+            Index = group.PaneIds.IndexOf(paneId),
+            Zone = ZoneOf(group),
+            Bar = bar,
+            BarIndex = bar == DockZone.None ? -1 : root.Bars[bar].IndexOf(group),
+            IsLastOfDocuments = IsLastWellGroup(group),
+            IsDocument = IsDocument(group),
+            Neighbor = row == null ? null : row.Children[at > 0 ? at - 1 : 1],
+            SideOfNeighbor = at > 0
+                ? vertical ? DockZone.Bottom : DockZone.Right
+                : vertical ? DockZone.Top : DockZone.Left,
+            Length = group.Length,
+            RestoreLength = group.RestoreLength,
+            RestoresAcross = group.RestoresAcross
+        };
+
+        foreach (var child in row?.Children ?? [])
+        {
+            place.RowLengths[child] = child.Length;
+        }
+
+        return place;
+    }
+
+    /// <summary>Puts the group a floating root holds back to where it, or the pane in it, stood; false when the layout has
+    /// changed so that the place is no more.</summary>
+    internal bool PutBack(DockingRoot root, PanePlace place)
+    {
+        if (root is not { IsMain: false, Content: PaneGroupNode carried } || !Roots.Contains(place.Root)) return false;
+
+        // One pane of several, or the last document: its panel is still there.
+        if (!ReferenceEquals(carried, place.Group) && RootOf(place.Group) != null)
+        {
+            Roots.Remove(root);
+            var showing = carried.PaneIds[Math.Clamp(carried.ActiveIndex, 0, carried.PaneIds.Count - 1)];
+            for (var i = 0; i < carried.PaneIds.Count; i++) place.Group.Insert(place.Index + i, carried.PaneIds[i]);
+            place.Group.ActiveIndex = place.Group.PaneIds.IndexOf(showing);
+            Normalize();
+            return true;
+        }
+
+        if (place.Bar != DockZone.None)
+        {
+            Roots.Remove(root);
+            carried.RestoreLength = place.RestoreLength;
+            carried.RestoresAcross = place.RestoresAcross;
+            carried.Length = PaneLength.Auto;
+            carried.State = PaneGroupState.Collapsed;
+            var bar = place.Root.Bars[place.Bar];
+            bar.Insert(Math.Min(place.BarIndex, bar.Count), carried);
+            Normalize();
+            return true;
+        }
+
+        if (place.IsLastOfDocuments)
+        {
+            return place.Root.DocumentWell is PaneGroupNode well && MoveNode(carried, well, DockZone.Center);
+        }
+
+        if (place.Neighbor == null || !ReferenceEquals(RootOf(place.Neighbor), place.Root)) return false;
+        if (!MoveNode(carried, place.Neighbor, place.SideOfNeighbor, place.Length, beside: !place.IsDocument)) return false;
+
+        foreach (var child in carried.Parent.Children)
+        {
+            if (place.RowLengths.TryGetValue(child, out var length)) child.Length = length;
+        }
+
+        carried.Length = place.Length;
+        carried.RestoreLength = place.RestoreLength;
+        return true;
+    }
+
     /// <summary>Whether <paramref name="node"/> is <paramref name="ancestor"/> or sits somewhere under it.</summary>
     private static bool IsWithin(PaneNode node, PaneNode ancestor)
     {

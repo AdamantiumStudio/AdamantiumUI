@@ -21,7 +21,7 @@ public partial class PageApplication : UIApplication
         Content = new TextBlock { Text = "Ready to dock", Margin = new Thickness(20) }
     }.Show());
 
-    /// <summary>Opens a window of two documents to be dragged about.</summary>
+    /// <summary>Opens a window of documents to be dragged about, the last of which may not float.</summary>
     [JSExport]
     [SupportedOSPlatform("browser")]
     internal static void OpenDock() => Current.Dispatcher.Post(() =>
@@ -29,6 +29,7 @@ public partial class PageApplication : UIApplication
         var papers = new PaneGroup { Name = "papers", Zone = DockZone.Center };
         papers.Items.Add(new Pane { Id = "Hull", Header = "Hull" });
         papers.Items.Add(new Pane { Id = "Engine", Header = "Engine" });
+        papers.Items.Add(new Pane { Id = "Fuel", Header = "Fuel", Allowed = DockZone.Center | DockZone.Edges });
         var area = new DockingArea();
         area.Children.Add(papers);
         new Window { Content = area }.Show();

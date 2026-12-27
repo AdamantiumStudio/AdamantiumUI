@@ -150,7 +150,7 @@ public class PropertyGrid : Control
     /// objects, only where they have the same one. None by default.</summary>
     public static readonly AdamantiumProperty DefaultValueSourceProperty = AdamantiumProperty.Register(
         nameof(DefaultValueSource), typeof(IDefaultValueSource), typeof(PropertyGrid),
-        new PropertyMetadata(null, (d, _) => ((PropertyGrid)d).Refresh()));
+        new PropertyMetadata(null, OnDefaultValueSourceChanged));
 
     /// <summary>Shows only properties whose name contains this, ignoring case; a matching section keeps all its lines.
     /// Folded parts holding matches open while searching.</summary>
@@ -171,8 +171,8 @@ public class PropertyGrid : Control
         nameof(ShowValueOrigins), typeof(Boolean), typeof(PropertyGrid),
         new PropertyMetadata(false, PropertyMetadataOptions.AffectsMeasure, OnRowsFilterChanged));
 
-    /// <summary>Whether the rows of an inspected element's properties nothing gave a value - at their default - are
-    /// left out, the ones set shown.</summary>
+    /// <summary>Whether rows at their default are left out: an inspected element's property nothing gave a value, any other
+    /// object's holding its <see cref="PropertyDefinition.DefaultValue"/>. Decided as the rows are built.</summary>
     public static readonly AdamantiumProperty HideDefaultValuesProperty = AdamantiumProperty.Register(
         nameof(HideDefaultValues), typeof(Boolean), typeof(PropertyGrid),
         new PropertyMetadata(false, PropertyMetadataOptions.AffectsMeasure, OnRowsFilterChanged));
@@ -812,7 +812,8 @@ public class PropertyGrid : Control
         if (!row.Definition.TryConvert(edited, row.ValueType, keepUnshown && !row.IsMixed ? row.Value : null, out var value) ||
             !row.WriteValue(value))
         {
-            if (edited == null) row.ShowHeld();
+            // Text stays as typed, to be put right; anything else refused shows what the object holds.
+            if (edited is not string) row.ShowHeld();
             return false;
         }
 
@@ -1038,6 +1039,14 @@ public class PropertyGrid : Control
     // The rows are built again: which are shown, and what each tells beside its value.
     private static void OnRowsFilterChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e) =>
         (component as PropertyGrid)?.Rebuild();
+
+    private static void OnDefaultValueSourceChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (component is not PropertyGrid grid) return;
+
+        if (grid.HideDefaultValues) grid.Rebuild();
+        else grid.Refresh();
+    }
 
     private static void OnSearchTextChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
     {
@@ -1361,7 +1370,7 @@ public class PropertyGrid : Control
         }
 
         if (searching && !Answers(definition, wanted)) return;
-        if (HideDefaultValues && definition.IsLeftAtDefault(targets)) return;
+        if (HideDefaultValues && definition.IsLeftAtDefault(targets, DefaultValueSource)) return;
 
         // The row already at this place, if there is one. Re-aimed rather than replaced - see the note where the panel
         // is reused.

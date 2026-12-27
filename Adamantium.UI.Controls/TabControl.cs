@@ -726,6 +726,7 @@ public class TabControl : Selector
     private int _enterTries;
     private bool _focusClosedAway;
     private bool _ringClosedAway;
+    private object _focusedItem;
 
     internal void EnterTab(TabItem container)
     {
@@ -776,12 +777,16 @@ public class TabControl : Selector
         if (UIContext?.Focus.Focused is IUIComponent { IsAttachedToVisualTree: true } || SelectedIndex < 0)
         {
             _focusClosedAway = false;
+            _focusedItem = null;
             return;
         }
 
-        if (ContainerOfTab(SelectedIndex) is not IInputComponent { IsAttachedToVisualTree: true } chosen) return;
+        // The headers are built anew: back to the one that had it, where another was closed.
+        var index = _focusedItem == null ? -1 : Items.IndexOf(_focusedItem);
+        if (ContainerOfTab(index < 0 ? SelectedIndex : index) is not IInputComponent { IsAttachedToVisualTree: true } chosen) return;
 
         _focusClosedAway = false;
+        _focusedItem = null;
         FocusManager.Return(chosen, _ringClosedAway);
     }
 
@@ -2053,6 +2058,8 @@ public class TabControl : Selector
         if (args.Cancel) return;
 
         _focusClosedAway = IsKeyboardFocusWithin;
+        var focused = (UIContext?.Focus.Focused as IUIComponent)?.GetSelfAndVisualAncestors().OfType<TabItem>().FirstOrDefault();
+        _focusedItem = focused == null || ReferenceEquals(focused, tab) ? null : ItemAt(IndexOfTab(focused));
         _ringClosedAway = UIContext?.Focus.IsFocusVisible == true;
         TakeOutClosed(tab, index, args.Item);
         TellClosed(args.Item);

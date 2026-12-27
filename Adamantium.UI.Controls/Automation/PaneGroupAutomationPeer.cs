@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Adamantium.Navigation;
 using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Controls.Docking;
 using Adamantium.UI.Core;
@@ -27,7 +28,8 @@ public class PaneGroupAutomationPeer : TabControlAutomationPeer, IDockProvider
         if (position == DockPosition.None)
         {
             var area = AreaHolding(group);
-            if (area == null || !area.TearOffGroup(group, group.PointToScreen(default)))
+            var mayFloat = Panes().All(pane => (pane.Allowed & DockZone.Floating) != 0);
+            if (area == null || !mayFloat || !area.TearOffGroup(group, group.PointToScreen(default)))
             {
                 throw new InvalidOperationException($"'{Name}' may not float, or the application refused it.");
             }
