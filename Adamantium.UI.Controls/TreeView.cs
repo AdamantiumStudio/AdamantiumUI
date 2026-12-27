@@ -39,7 +39,8 @@ public class TreeView : ItemsControl
     // takes a choice back. A tree that only ever wrote it held a selection nobody else could end: picking the same node
     // a second time was not a change, so whoever acted on the change never heard about it.
     public static readonly AdamantiumProperty SelectedItemProperty = AdamantiumProperty.Register(nameof(SelectedItem),
-        typeof(object), typeof(TreeView), new PropertyMetadata(null, OnSelectedItemChanged));
+        typeof(object), typeof(TreeView),
+        new PropertyMetadata(null, PropertyMetadataOptions.BindsTwoWayByDefault, OnSelectedItemChanged));
 
     /// <summary>The member a node names its parent by - an entity's <c>Owner</c>. With it, a node written into
     /// <see cref="SelectedItem"/> from outside is revealed: the branches above it are opened if it sits in a closed one,

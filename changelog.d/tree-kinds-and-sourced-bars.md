@@ -2,6 +2,8 @@
 
 - `DockingArea.DividerThickness` is a property to bind and style (`DividerThicknessProperty`): changed, it reaches the
   panes already standing and the windows torn out of the area.
+- `TreeView.SelectedItem` binds two-way by default, as the one of a list or of tabs: a row picked reaches the model
+  without `Mode=TwoWay`.
 
 ### Fixed
 
@@ -14,4 +16,6 @@
 - A tab scrolled to at the end of its strip stood under the fade of the edge: it is shown clear of it.
 - Text in a layer - tabs under the fade, a masked or a rasterized element - could stay without some of its letters: the
   layer held its texture as finished before the last of them reached it.
+- A tab closed with the keyboard on it, or on its page, left the keyboard nowhere, and the keys of the `TabControl`
+  silent: the tab chosen in its place has it.
 - A `ToolBarTray` made from data failed as it was let go of, when its bars took their commands from an `ItemsSource`.
