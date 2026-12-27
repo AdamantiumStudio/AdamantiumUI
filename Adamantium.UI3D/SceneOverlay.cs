@@ -14,7 +14,7 @@ namespace Adamantium.UI3D;
 /// drawing for all of them. As big as the camera's view, in points; each root as big as what it holds, at its corner -
 /// where it stands on the screen and how deep is its own <see cref="UIRoot3D.Place"/>, so the camera moving changes no
 /// layout.</summary>
-internal sealed class SceneOverlay : Panel, IRootVisualComponent, IHitTestChildren
+internal sealed class SceneOverlay : Panel, IRootVisualComponent
 {
     private SceneDragGhost _dragGhost;
 
@@ -78,18 +78,6 @@ internal sealed class SceneOverlay : Panel, IRootVisualComponent, IHitTestChildr
             plates.Sort(static (one, other) => one.ZIndex.CompareTo(other.ZIndex));
             return plates;
         }
-    }
-
-    /// <summary>All it holds, front to back, but the HUDs empty at the point: there the mouse is the game's.</summary>
-    public IReadOnlyList<IUIComponent> GetHitTestChildren(Vector2<double> localPoint)
-    {
-        if (!Children.OfType<Hud>().Any(hud => hud.IsEmptyAt(localPoint)))
-        {
-            return null;
-        }
-
-        return VisualChildren.Where(child => child is not Hud hud || !hud.IsEmptyAt(localPoint)).Reverse()
-            .OrderByDescending(static child => child.ZIndex).ToList();
     }
 
     /// <summary>A press in the scene beside all its controls - the game's: the plates' popups a stray press takes away

@@ -1,5 +1,9 @@
-### Fixed
+### Added
 
-- A HUD (`Hud`) took every press over the whole output, as the panel laying out its controls does: holding the right
-  button no longer turned the camera while a game played. The mouse now goes to the game through a HUD's empty places;
-  its controls and whatever has a background - a menu over a dimmed scene - take it as before.
+- `UIComponent.IsSelfHitTestVisible`: false lets the mouse through the element itself, while its children still take
+  theirs - for a panel that only lays out controls over something else to be reached. `IsHitTestVisible` turns the
+  children off too. The themes' `ContentControl` passes it to its template, so it works on a `View` and a `Hud`.
+
+### Changed
+
+- `SlidePanel` and the canvas's layers let the mouse through by `IsSelfHitTestVisible`, false for them by default.

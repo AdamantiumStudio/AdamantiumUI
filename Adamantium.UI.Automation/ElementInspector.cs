@@ -163,6 +163,11 @@ internal static class ElementInspector
             layout.Append(" not-hit-testable");
         }
 
+        if (!element.IsSelfHitTestVisible)
+        {
+            layout.Append(" not-self-hit-testable");
+        }
+
         // On screen but dead is a state the picture cannot tell apart from a live one.
         if (element is FundamentalUIComponent { Lifecycle: not VisualLifecycle.Live } fundamental)
         {

@@ -38,6 +38,8 @@ public class SlidePanel : ContentControl
 
     static SlidePanel()
     {
+        // It draws nothing where it is declared, yet its popup fills the slot and would take every press there.
+        IsSelfHitTestVisibleProperty.OverrideMetadata(typeof(SlidePanel), new PropertyMetadata(false));
         // A drawer stands off its content; the chrome property itself is Control's, only the default differs.
         PaddingProperty.OverrideMetadata(typeof(SlidePanel),
             new PropertyMetadata(new Thickness(16),
@@ -134,11 +136,6 @@ public class SlidePanel : ContentControl
         e.Handled = true;
         SetCurrentValue(IsOpenProperty, false);
     }
-
-    // Renders nothing where declared - its whole UI lives in the overlay via the Popup. Its template root (a zero-size
-    // Popup) is arranged to fill the layout slot, and a UIComponent hit-tests its box by default (=> true), so without
-    // this the invisible panel would SWALLOW every click over that slot (the content behind it stopped responding).
-    public override bool HitTestCore(Vector2<double> localPoint) => false;
 
     private static void OnIsOpenChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
     {

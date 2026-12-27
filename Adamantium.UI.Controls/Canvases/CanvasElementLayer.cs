@@ -17,10 +17,8 @@ public class CanvasElementLayer : Panel
     /// <summary>The canvas whose camera places this layer's children.</summary>
     public InfiniteCanvas Owner { get; set; }
 
-    /// <summary>NOT ITSELF A TARGET - the same reason <see cref="CanvasChromeLayer"/> is not. A panel catches the mouse
-    /// across its whole box here, and this one is the size of the canvas: left as it was, the plane underneath could
-    /// not be pressed at all. The controls it holds are still hit-tested; the empty space between them is not.</summary>
-    public override bool HitTestCore(Vector2<double> localPoint) => false;
+    static CanvasElementLayer() =>
+        IsSelfHitTestVisibleProperty.OverrideMetadata(typeof(CanvasElementLayer), new PropertyMetadata(false));
 
     public CanvasElementLayer()
     {

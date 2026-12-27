@@ -39,9 +39,8 @@ public class CanvasNodeRowSocketPanel : Panel
         set => SetValue(SocketTemplateProperty, value);
     }
 
-    // Laid over the whole node: never hit itself, or it takes every press meant for the rows under it - the socket
-    // grips among them. An items control here would be hit the same way, which is why the panel makes its own.
-    public override bool HitTestCore(Vector2<double> localPoint) => false;
+    static CanvasNodeRowSocketPanel() =>
+        IsSelfHitTestVisibleProperty.OverrideMetadata(typeof(CanvasNodeRowSocketPanel), new PropertyMetadata(false));
 
     private static void OnPinsChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
     {

@@ -408,7 +408,7 @@ public sealed class DesignerSession : IDisposable
     {
         if (_lastWindow is not IUIComponent root) return false;
 
-        for (var node = root.GetVisualsAt(new Vector2<double>(x, y)).FirstOrDefault(); node != null; node = node.VisualParent)
+        for (var node = VisualsAt(root, x, y).FirstOrDefault(); node != null; node = node.VisualParent)
         {
             if (node is not TabItem tab) continue;
 
@@ -446,7 +446,7 @@ public sealed class DesignerSession : IDisposable
     {
         if (_lastWindow is not IUIComponent root) return false;
 
-        var hit = root.GetVisualsAt(new Vector2<double>(x, y)).FirstOrDefault();
+        var hit = VisualsAt(root, x, y).FirstOrDefault();
         for (var node = hit; node != null; node = node.VisualParent)
         {
             if (node is not Expander expander) continue;
@@ -846,6 +846,10 @@ public sealed class DesignerSession : IDisposable
         return HitTestResult.None;
     }
 
+    // Front to back, but those the mouse goes through after what is seen behind them.
+    private static IEnumerable<IUIComponent> VisualsAt(IUIComponent root, double x, double y) =>
+        root.GetVisualsAt(new Vector2<double>(x, y)).OrderByDescending(static visual => visual.IsSelfHitTestVisible);
+
     // Hit-tests the last rendered tree at (x,y) in design space and walks up to the nearest element with a place in
     // markup: one of the previewed file's (File null), or one a nested view's generated code recorded (Design.Source) -
     // template-internal parts have neither. Shared by HitTest, SelectAt and Hover.
@@ -857,22 +861,24 @@ public sealed class DesignerSession : IDisposable
         // non-input visual like a Border or a Shape. HitTest returns only IInputComponent targets, so clicking a bare
         // Border fell through to the nearest interactive element behind it (e.g. the containing panel) - the "selects the
         // background panel, not the control in front" bug.
-        var hit = root.GetVisualsAt(new Vector2<double>(x, y)).FirstOrDefault();
-        for (var current = hit; current is not null; current = current.VisualParent)
+        foreach (var hit in VisualsAt(root, x, y))
         {
-            if (_lastSourceMap.TryGetValue(current, out var span))
+            for (var current = hit; current is not null; current = current.VisualParent)
             {
-                return (current, null, span.Line, span.Position);
-            }
+                if (_lastSourceMap.TryGetValue(current, out var span))
+                {
+                    return (current, null, span.Line, span.Position);
+                }
 
-            if (Design.AuthoredOf(current) is { } authored && _lastSourceMap.TryGetValue(authored, out var shown))
-            {
-                return (current, null, shown.Line, shown.Position);
-            }
+                if (Design.AuthoredOf(current) is { } authored && _lastSourceMap.TryGetValue(authored, out var shown))
+                {
+                    return (current, null, shown.Line, shown.Position);
+                }
 
-            if (Design.SourceOf(current) is { } source)
-            {
-                return (current, source.File, source.Line, source.Column);
+                if (Design.SourceOf(current) is { } source)
+                {
+                    return (current, source.File, source.Line, source.Column);
+                }
             }
         }
 

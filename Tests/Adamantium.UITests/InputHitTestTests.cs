@@ -32,6 +32,29 @@ public class InputHitTestTests
         Assert.That(hit, Is.SameAs(inner), "the button inside the Border must be the hit target, not the Grid");
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public void HitTest_APanelNotSelfHitTestable_LetsTheMouseThrough_ButItsChildrenTakeIt(bool isEnabled)
+    {
+        var behind = new Button { Width = 200, Height = 50 };
+        var inner = new Button { Width = 100, Height = 50, HorizontalAlignment = HorizontalAlignment.Left };
+        var panel = new Grid { IsSelfHitTestVisible = false, IsEnabled = isEnabled, Background = Brushes.White };
+        panel.Children.Add(inner);
+        IUIComponent root = new Grid { Children = { behind, panel } };
+        ((Grid)root).Measure(new Size<double>(200, 50));
+        ((Grid)root).Arrange(new Rect(0, 0, 200, 50));
+        var beside = new Vector2<double>(150, 25);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(root.HitTest(beside), Is.SameAs(behind), "beside its child");
+            Assert.That(root.HitTestBounds(beside), Is.SameAs(behind), "hovered beside its child");
+            Assert.That(root.GetVisualsAt(beside).First(), Is.SameAs(panel), "the designer picks it");
+            if (isEnabled)
+                Assert.That(root.HitTest(new Vector2<double>(50, 25)), Is.SameAs(inner), "over its child");
+        });
+    }
+
     // A DISABLED CONTROL TAKES THE PRESS AND DOES NOTHING WITH IT. It used to be skipped entirely, which made it a
     // HOLE: the press went through to whatever was behind, so a grayed button sitting on a row folded the row instead,
     // and turning a control off quietly changed what the thing under it does.

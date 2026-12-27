@@ -10,15 +10,14 @@ namespace Adamantium.UI.Controls.Canvases;
 /// <see cref="CanvasPane.Placement"/>; <see cref="Inset"/> says what docked panes take away. A pane in a top corner is
 /// measured with the height left above the panes in the bottom corner under it, so it never runs into them - what does
 /// not fit is the pane's to scroll. Never less than its <c>MinHeight</c>, which keeps its grip within reach on a canvas
-/// too short for both.</summary>
+/// too short for both. A press between the panes reaches the plane.</summary>
 public class CanvasChromeLayer : Panel
 {
     // The panes declared in the canvas's template; their template order is their drawing order.
     private readonly List<CanvasPane> _panes = new();
 
-    /// <summary>The layer itself is not a hit target, so presses between panes reach the plane; its panes are still tested,
-    /// which <c>IsHitTestVisible</c> would prevent.</summary>
-    public override bool HitTestCore(Vector2<double> localPoint) => false;
+    static CanvasChromeLayer() =>
+        IsSelfHitTestVisibleProperty.OverrideMetadata(typeof(CanvasChromeLayer), new PropertyMetadata(false));
 
     public static readonly AdamantiumProperty PaneInsetProperty = AdamantiumProperty.Register(nameof(PaneInset),
         typeof(Thickness), typeof(CanvasChromeLayer),
