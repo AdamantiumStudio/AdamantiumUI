@@ -144,7 +144,8 @@ public class NumericUpDown : RangeLimitsBase, ITrackpadPanTarget
         nameof(SnapsToSmallChange), typeof(bool), typeof(NumericUpDown), new PropertyMetadata(false));
 
     public static readonly AdamantiumProperty IsReadOnlyProperty = AdamantiumProperty.Register(
-        nameof(IsReadOnly), typeof(bool), typeof(NumericUpDown), new PropertyMetadata(false));
+        nameof(IsReadOnly), typeof(bool), typeof(NumericUpDown),
+        new PropertyMetadata(false, (a, _) => ((NumericUpDown)a).UpdateButtons()));
 
     public static readonly AdamantiumProperty DelayProperty = AdamantiumProperty.Register(nameof(Delay),
         typeof(int), typeof(NumericUpDown), new PropertyMetadata(0));
