@@ -1373,10 +1373,12 @@ public class TreeView : ItemsControl
         }
 
         shown?.SyncHasItems();
-        var wanted = shown?.IsExpanded ?? (_expandMember != null && _isNodeExpanded(row.Node));
+        var wanted = shown is { IsExpanded: true } || (_expandMember != null && _isNodeExpanded(row.Node));
         if (wanted && row.HasChildren && !row.IsExpanded)
         {
             SetRowExpanded(row, true);
+            // Its arrow turns with it.
+            shown?.SetCurrentValue(TreeViewItem.IsExpandedProperty, true);
         }
     }
 

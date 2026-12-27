@@ -10,6 +10,7 @@
 - A `TreeView` with an `ItemTemplateSelector` - a `DataTemplateSet` of one template for each kind of node - showed its
   roots alone: each node's children are now those its own `HierarchicalDataTemplate` names.
 - A `TreeView` whose `ItemContainerStyle` sets `IsExpanded` to true, bound to nothing, came with every branch shut.
+- A `TreeView` row whose node says it is open, shown with no children yet, stayed shut as it was given its first one.
 - A `TabControl` or a dock of panes with a pinned tab open, standing in a row of its own, could lay its strip out over
   and over: the strip panned to a tab that is not on it.
 - The buttons in the title of a `PropertySection` stood at its top, cut by it in Graphite: they are centered.
