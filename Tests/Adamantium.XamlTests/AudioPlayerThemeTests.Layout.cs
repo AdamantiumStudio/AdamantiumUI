@@ -100,6 +100,18 @@ public partial class AudioPlayerThemeTests
         });
     }
 
+    [TestCase("A")]
+    [TestCase("A song whose title is much longer than the display of the bar has room to show at once")]
+    public void TheBar_WithRoomForAnything_IsAsWideWhateverPlays(string title)
+    {
+        var player = Laid(new SayingPlayer { View = AudioPlayerView.Bar }, sayer => sayer.Title(title));
+
+        player.Measure(new Size<double>(double.PositiveInfinity, 60));
+        player.Arrange(new Rect(0, 0, player.DesiredSize.Width, 60));
+
+        Assert.That(Screen(player).RenderSize.Width, Is.EqualTo(330).Within(0.5));
+    }
+
     [TestCase(560)]
     [TestCase(480)]
     public void TheFullLook_DrawsTheSpectrumBesideAStationsMarks(double width)
