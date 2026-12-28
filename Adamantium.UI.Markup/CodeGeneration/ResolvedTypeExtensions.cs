@@ -9,4 +9,10 @@ public static class ResolvedTypeExtensions
     public static bool Attaches(this IResolvedType owner, string property) =>
         owner.Members.Any(member => member.Name == "Set" + property && member.IsStatic
                                     && member.MemberKind == ResolvedMemberKind.Method && member.ParameterNames.Count == 2);
+
+    /// <summary>The property an argument without a name goes to, marked <c>[DefaultProperty]</c>, or null.</summary>
+    public static IResolvedProperty DefaultProperty(this IResolvedType extension) =>
+        extension.FindPropertyWithAttribute("Adamantium.UI.Core.MarkupExtensions.DefaultPropertyAttribute", out var property)
+            ? property
+            : null;
 }

@@ -1356,7 +1356,9 @@ public class AumlLowering
 
         foreach (var arg in extension.Arguments)
         {
-            EmitExtensionArgument(created, extension.TypeReference.Name, arg.Name, arg.Value, diagnostics, isResource);
+            // {Twice 21}: an argument without a name is the default property's.
+            var argument = string.IsNullOrEmpty(arg.Name) ? type.DefaultProperty().Name : arg.Name;
+            EmitExtensionArgument(created, extension.TypeReference.Name, argument, arg.Value, diagnostics, isResource);
         }
 
         return created;
