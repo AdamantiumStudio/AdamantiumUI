@@ -1,4 +1,5 @@
 using Adamantium.UI.Controls;
+using Adamantium.UI.Core.Controls;
 
 namespace Adamantium.UI3D;
 
@@ -7,7 +8,8 @@ namespace Adamantium.UI3D;
 /// file of its own with its view model (<c>x:ViewModel</c>); the one a scene or the game starts with
 /// (<see cref="StartupHudAttribute"/>) is put on each output by <see cref="HUDProcessor"/>, and any other is shown where its
 /// view model is put, as a window's views are: one HUD is swapped for another, or nested in it, by its view model.
-/// </summary>
+/// It takes the mouse as any control does; one the game is to be reached through sets
+/// <see cref="UIComponent.IsSelfHitTestVisible"/> to false on itself and on the panels laying it out.</summary>
 public class Hud : View
 {
 }

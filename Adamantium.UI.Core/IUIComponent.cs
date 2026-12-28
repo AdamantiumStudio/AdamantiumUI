@@ -59,6 +59,7 @@ public interface IUIComponent : IFundamentalUIComponent
     Double SelfOpacity { get; set; }
     bool IsEnabled { get; set; }
     Boolean IsHitTestVisible { get; set; }
+    Boolean IsSelfHitTestVisible { get; set; }
     bool IsGeometryValid { get; }
 
     /// <summary>Whether its last record produced no draw commands; set by the recorder, false until first recorded. Says

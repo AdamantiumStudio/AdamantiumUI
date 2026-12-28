@@ -53,6 +53,7 @@ public static class InputExtensions
       foreach (var child in HitTestChildren(element, local))
          CollectVisuals(child, local, result);
 
+      // One not self-hit-testable too: the designer selects it and drops into it.
       // Any visual on its actual geometry is a candidate (not only IInputComponent) - the only difference from the input
       // collector above, so non-interactive authored elements are reachable by the designer's selection.
       if (inBox && element.HitTestCore(local))
@@ -89,7 +90,7 @@ public static class InputExtensions
                CollectShownOnDisabled(child, local, result, boundsOnly);
          }
 
-         if (element is IInputComponent off && inBox) result.Add(off);
+         if (element is IInputComponent off && inBox && element.IsSelfHitTestVisible) result.Add(off);
 
          return;
       }
@@ -106,7 +107,8 @@ public static class InputExtensions
       // point must be inside its box (broad), and on its actual geometry, not just inside its bounding box - so a click
       // in a shape's empty bbox corner falls through to whatever is really there. boundsOnly skips the geometry test
       // (the mouse-over fallback: bounds containment is enough).
-      if (inBox && element is IInputComponent input && (boundsOnly || element.HitTestCore(local)))
+      if (inBox && element.IsSelfHitTestVisible && element is IInputComponent input &&
+          (boundsOnly || element.HitTestCore(local)))
          result.Add(input);
    }
 
@@ -125,7 +127,8 @@ public static class InputExtensions
       foreach (var child in HitTestChildren(element, local))
          CollectShownOnDisabled(child, local, result, boundsOnly);
 
-      if (inBox && element is IInputComponent input && element.GetValue<bool>(DisabledHover.ShowOnDisabledProperty) &&
+      if (inBox && element.IsSelfHitTestVisible && element is IInputComponent input &&
+          element.GetValue<bool>(DisabledHover.ShowOnDisabledProperty) &&
           (boundsOnly || element.HitTestCore(local)))
          result.Add(input);
    }

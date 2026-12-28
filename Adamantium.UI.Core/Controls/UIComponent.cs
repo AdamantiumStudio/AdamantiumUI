@@ -148,6 +148,10 @@ public class UIComponent : FundamentalUIComponent, IUIComponent
         AdamantiumProperty.Register(nameof(IsHitTestVisible),
             typeof(Boolean), typeof(UIComponent), new PropertyMetadata(true));
 
+    public static readonly AdamantiumProperty IsSelfHitTestVisibleProperty =
+        AdamantiumProperty.Register(nameof(IsSelfHitTestVisible),
+            typeof(Boolean), typeof(UIComponent), new PropertyMetadata(true));
+
     // Opt-in clipping of descendants to the bounds, so shadows and AA fringes overflow unless asked. AffectsRender: a
     // toggle changes the scissor every descendant is drawn under.
     public static readonly AdamantiumProperty ClipToBoundsProperty = AdamantiumProperty.Register(nameof(ClipToBounds),
@@ -1258,6 +1262,13 @@ public class UIComponent : FundamentalUIComponent, IUIComponent
     {
         get => GetValue<Boolean>(IsHitTestVisibleProperty);
         set => SetValue(IsHitTestVisibleProperty, value);
+    }
+
+    /// <summary>Whether the element takes the mouse itself, not only by its children, as it does by default.</summary>
+    public Boolean IsSelfHitTestVisible
+    {
+        get => GetValue<Boolean>(IsSelfHitTestVisibleProperty);
+        set => SetValue(IsSelfHitTestVisibleProperty, value);
     }
 
     /// <summary>The inherited font family for text in this element and its descendants. Unset (null) means "inherit from
