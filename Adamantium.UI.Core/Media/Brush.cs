@@ -258,6 +258,40 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
    {
    }
 
+   private protected void HangPart(AdamantiumComponent part)
+   {
+      // A part with nothing to ask stays free: a move in the inheritance tree costs every element its cached values, and
+      // an animated brush is cloned on every frame.
+      if (part.InheritanceParent != null || !Data.BindingEngine.NeedsOwner(part))
+      {
+         return;
+      }
+
+      part.InheritanceParent = this;
+      if (InheritanceParent != null)
+      {
+         Data.BindingEngine.RefreshWithParts(part);
+         Resources.ResourceResolver.Resolve(part, Data.BindingExpressionBase.NearestElement(this) as IUIComponent);
+      }
+      else if (AnyOwner is AdamantiumComponent owner)
+      {
+         // The brush had nothing to ask until now, so it hangs nowhere yet.
+         _anchorConsidered = false;
+         Anchor(owner);
+      }
+   }
+
+   private protected void ReleasePart(AdamantiumComponent part)
+   {
+      if (!ReferenceEquals(part.InheritanceParent, this))
+      {
+         return;
+      }
+
+      part.InheritanceParent = null;
+      Data.BindingEngine.DeactivateBindings(part);
+   }
+
    // Under the lock: the owner is out of the map, and the brush out of the owner's list.
    private void Forget(AdamantiumComponent owner)
    {

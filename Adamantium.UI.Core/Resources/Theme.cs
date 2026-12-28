@@ -451,34 +451,6 @@ public class Theme : AdamantiumComponent, ITheme
         return false;
     }
 
-    // Expand a BasedOn selector into the base styles a deriving style pulls in - base-first, deduped, and recursive (a
-    // base may itself be BasedOn another). `seen` starts with the deriving style so a base can't re-pull it (cycle guard).
-    internal void CollectBasedOn(StyleSelector basedOn, List<Style> result, HashSet<Style> seen)
-    {
-        // BasedOn names the type a style takes its base from; where an element stands is no base.
-        if (basedOn.HasAncestors)
-            throw new InvalidOperationException($"BasedOn '{basedOn}' names ancestors: it takes a type alone.");
-
-        foreach (var type in basedOn.Types)
-            foreach (var s in StylesForType(type))
-                AddWithBases(s, result, seen);
-    }
-
-    private void AddWithBases(Style s, List<Style> result, HashSet<Style> seen)
-    {
-        if (!seen.Add(s)) return;
-        if (s.BasedOn is { Types.Count: > 0 }) CollectBasedOn(s.BasedOn, result, seen);   // its own bases first
-        result.Add(s);
-    }
-
-    // The PURE-TYPE styles for a type (no id/class/group facet) - the set an instance of exactly that type would match.
-    // BasedOn pulls these in for a derived control that opts into the base look.
-    // A style that names ancestors is no style of the type: it holds only under them.
-    private IEnumerable<Style> StylesForType(Type type) =>
-        MergedStyles.Styles.Where(s =>
-            s.Selector.Id == null && s.Selector.Classes.Count == 0 && s.Selector.ClassGroups.Count == 0
-            && !s.Selector.HasAncestors && s.Selector.Types.Any(t => t == type));
-
     // ── Variants ──────────────────────────────────────────────────────────────────────────────────────────────────
     // The theme owns one brush per palette key; a variant supplies colors, so switching writes O(palette keys) and no
     // element.

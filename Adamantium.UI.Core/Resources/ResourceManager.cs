@@ -1,10 +1,13 @@
-﻿namespace Adamantium.UI.Core.Resources;
+﻿using System.Runtime.CompilerServices;
+
+namespace Adamantium.UI.Core.Resources;
 
 public class ResourceManager : IResourceManager
 {
     private ResourceProvider _localResources { get; }
     private ResourceProvider _globalResources { get; }
     private ResourceProvider _themeResources { get; }
+    private readonly ConditionalWeakTable<Theme, ResourceProvider> _otherThemes = new();
 
     // Coalesced change signal for live {ObservableResource}s. A mutation only sets the flag; the actual event fires once
     // per layout pass (FlushResourceChanges), so a theme swap - which removes the old sources then adds the new ones
@@ -113,15 +116,51 @@ public class ResourceManager : IResourceManager
         // The palette of the theme in force at this element, after Local dictionaries and before the global scope;
         // per requester, since subtrees may show different variants.
         // A requester in no instance yet is answered with these resources' own theme: it is asking them.
-        if ((ThemeContext.For(requester) ?? ThemeManager?.CurrentTheme) is Theme scoped
-            && scoped.PaletteValue(name) is { } fromPalette)
-            return fromPalette;
+        if ((ThemeContext.For(requester) ?? ThemeManager?.CurrentTheme) is Theme scoped)
+        {
+            if (scoped.PaletteValue(name) is { } fromPalette)
+                return fromPalette;
+
+            // The Theme scope holds the application's theme alone: another theme's numbers and icons come from its own.
+            if (ThemeManager?.CurrentTheme is Theme current && !ReferenceEquals(current.VariantRoot, scoped.VariantRoot)
+                && _otherThemes.GetValue(scoped.VariantRoot, OwnResourcesOf).FindResource(name) is { } own)
+                return Materialize(own);
+        }
 
         var themeResource = FindResourceInScope(name, ResourceScope.Theme);
         if (themeResource != null)
             return themeResource;
 
         return FindResourceInScope(name, ResourceScope.Global);
+    }
+
+    private static ResourceProvider OwnResourcesOf(Theme theme)
+    {
+        // In the order the Theme scope takes them as a theme becomes the current one, so the same entry wins.
+        var own = new ResourceProvider();
+        if (ResourceContext.GetSource(theme)?.Source is { } source)
+        {
+            own.AddSource(theme, source, linked => AddLinked(own, theme, linked));
+        }
+
+        if (ResourceContext.GetResources(theme) is { } resources)
+        {
+            AddLinked(own, theme, resources);
+            own.AddSource(theme, resources);
+        }
+
+        return own;
+    }
+
+    private static void AddLinked(ResourceProvider own, Theme theme, ResourceDictionary dictionary)
+    {
+        foreach (var include in dictionary.Includes)
+        {
+            if (include?.Source != null)
+            {
+                own.AddSource(theme, include.Source, linked => AddLinked(own, theme, linked));
+            }
+        }
     }
 
     // Logical parent first (bridging a template boundary via TemplatedParent, so template content still sees resources
@@ -259,6 +298,31 @@ public class ResourceManager : IResourceManager
         return bands;
     }
 
+    public IReadOnlyList<IReadOnlyList<Style>> GetStyleScopesOver(IFundamentalUIComponent element)
+    {
+        if (!_globalResources.HasStyles && !_localResources.HasStyles)
+        {
+            return [];
+        }
+
+        var scopes = new List<IReadOnlyList<Style>>();
+        for (var owner = element.LogicalParent; owner != null; owner = owner.LogicalParent)
+        {
+            if (_localResources.HasStylesOf(owner))
+            {
+                var styles = new List<Style>();
+                _localResources.CollectStyles(owner, styles);
+                scopes.Add(styles);
+            }
+        }
+
+        var global = new List<Style>();
+        _globalResources.CollectStyles(global);
+        scopes.Add(global);
+        scopes.Reverse();
+        return scopes;
+    }
+
     private int CountScopesOver(IFundamentalUIComponent element)
     {
         var scopes = 0;
@@ -333,6 +397,7 @@ public class ResourceManager : IResourceManager
         _localResources.InvalidateCache();
         _themeResources.InvalidateCache();
         _globalResources.InvalidateCache();
+        foreach (var (_, resources) in _otherThemes) resources.InvalidateCache();
         _resourcesDirty = true;
     }
 

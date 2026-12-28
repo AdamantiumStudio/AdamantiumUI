@@ -10,12 +10,12 @@ namespace Adamantium.UI.Generators;
 internal static class LanguageTableShapes
 {
     /// <summary>The shapes of the tables <paramref name="files"/> make: one for each table with a file in the base
-    /// language. A table only translated here, made in another assembly, has none.</summary>
+    /// language. A table only translated or overridden here, made in another assembly, has none.</summary>
     public static IReadOnlyList<LanguageTableShape> Of(IEnumerable<LanguageFile> files, string rootNamespace, string neutralLanguage)
     {
         var baseLanguage = LanguageFileParser.BaseLanguage(neutralLanguage);
         var result = new List<LanguageTableShape>();
-        foreach (var file in files.Where(f => f.Table != null && string.Equals(f.Language, baseLanguage, StringComparison.OrdinalIgnoreCase)))
+        foreach (var file in files.Where(f => f.Table != null && !f.IsOverride && string.Equals(f.Language, baseLanguage, StringComparison.OrdinalIgnoreCase)))
         {
             var fullName = $"{LanguageFileParser.TableNamespace(file.Folder, rootNamespace)}.{file.Table}";
             if (result.Any(shape => shape.FullName == fullName))

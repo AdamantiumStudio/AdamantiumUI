@@ -222,8 +222,9 @@ The `Adamantium.Navigation` package:
 - **Live switching:** `Languages.Current` changes the language while the application runs; every `{Localize}`, and
   every binding that writes numbers or dates, follows it. A language file also says how its language writes dates,
   times and numbers.
-- **Libraries and themes:** an application translates or overrides a library's table with a file of the same name.
-  The themes' own strings come in English and Russian.
+- **Libraries and themes:** an application translates a library's table with a file of the same name, and changes its
+  phrases in any language with a file that says so: `<Language Overrides="TextBoxStrings">`. The themes' own strings
+  come in English and Russian.
 - **Tooling:** the language server completes and checks `.alang` files and `{Localize}`, and adds the strings a
   translation lacks.
 

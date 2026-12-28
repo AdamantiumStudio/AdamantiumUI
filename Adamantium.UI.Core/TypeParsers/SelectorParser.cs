@@ -56,14 +56,10 @@ public class SelectorParser : ITypeParser<StyleSelector>
     {
         // Peel off any "[Prop=Value]" condition fragments first (Avalonia-style), leaving the structural part to the
         // existing type/class/id parsing. Each fragment becomes a runtime property gate on the style's setters.
-        var splitItem = ExtractConditions(rawItem, selector);
+        var splitItem = ExtractId(ExtractConditions(rawItem, selector), selector);
         if (splitItem.Length == 0) return;
 
-        if (splitItem.StartsWith('#'))
-        {
-            selector.Id = splitItem.Substring(1);
-        }
-        else if (splitItem.StartsWith('.'))
+        if (splitItem.StartsWith('.'))
         {
             if (splitItem.Contains('.')) // several chained classes
             {
@@ -88,6 +84,18 @@ public class SelectorParser : ITypeParser<StyleSelector>
                 selector.Classes.Add(parts[i]);
             }
         }
+    }
+
+    private static string ExtractId(string item, StyleSelector selector)
+    {
+        var start = item.IndexOf('#');
+        if (start < 0) return item;
+
+        // Up to the next class, so the id stands alone or after the type or its classes: "Button#Launch.Accent".
+        var end = item.IndexOf('.', start);
+        if (end < 0) end = item.Length;
+        selector.Id = item[(start + 1)..end];
+        return item.Remove(start, end - start);
     }
 
     private static Type Resolve(string name)

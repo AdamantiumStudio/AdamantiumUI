@@ -251,7 +251,7 @@ public static class ResourceResolver
                 continue;
             }
 
-            target.SetValue(ask.Property, scoped);
+            target.SetValue(ask.Property, scoped, ask.Priority);
             resolvedAny = true;
         }
 
