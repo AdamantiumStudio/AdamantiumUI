@@ -71,6 +71,24 @@ public class ValidationTests
     }
 
     [Test]
+    public void TheFirstError_IsShownByABindingToTheElement()
+    {
+        var (form, box) = Bound();
+        var words = new TextBlock();
+        words.SetBinding("Text", new Binding("(Validation.Error)") { Source = box });
+
+        form.Say(nameof(Form.Name), "Enter a name.");
+        TreeLoop.Flush(box);
+        TreeLoop.Flush(words);
+        Assert.That(words.Text, Is.EqualTo("Enter a name."));
+
+        form.Say(nameof(Form.Name));
+        TreeLoop.Flush(box);
+        TreeLoop.Flush(words);
+        Assert.That(words.Text, Is.Empty);
+    }
+
+    [Test]
     public void AnErrorTakenBack_LeavesTheElement()
     {
         var (form, box) = Bound();
