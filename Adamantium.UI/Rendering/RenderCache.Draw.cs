@@ -912,6 +912,11 @@ public partial class RenderCache
             StreamStaleBecause("textBand");
         }
 
+        if (device != null && _opsRecorded)
+        {
+            DrawApartWhatMovedOutOfOrder();
+        }
+
         // Clean-frame replay: re-issue the last recorded walk's op stream and skip the per-unit loop (the retained buffers
         // still hold its bytes). Only a fully-Clean build qualifies; a Partial/Full re-walks and re-records.
         NoteGroupsMoving();   // before the movers are carried, which forgets them
@@ -1096,9 +1101,16 @@ public partial class RenderCache
         BeginRasterFrame();
         ResetGroups();
 
+        IUIComponent apart = null;   // the moving element whose subtree the walk is in, drawn between two flushes
         for (var groupIndex = 0; groupIndex < _groups.Count; groupIndex++)
         {
             var group = _groups[groupIndex];
+
+            if (device != null && DrawnApartWith(group.Component) is var movesWith && !ReferenceEquals(movesWith, apart))
+            {
+                FlushBatches(device, fullScissor, ref scissorNarrowed);
+                apart = movesWith;
+            }
 
             if (cloneRun == null && group.Clones is { Count: > 0 } clones)
             {
