@@ -7,10 +7,12 @@ using Adamantium.Apple.Foundation;
 using Adamantium.Apple.ObjectiveC;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.IOS.UIKit;
+using Adamantium.Multiverse.Input;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Resources;
+using Adamantium.UI.Platforms.Apple;
 using Adamantium.UI.Threading;
 
 namespace Adamantium.UI.Platforms.IOS;
@@ -89,6 +91,7 @@ internal sealed class IOSPlatform : IApplicationPlatform
         var platform = new IOSPlatform();
         container.RegisterInstance<IApplicationPlatform>(platform);
         container.RegisterInstance<IDragGhost>(new IOSDragGhost(platform));
+        container.RegisterInstance<IGamepadBackend>(new AppleGamepadBackend());
     }
 
     /// <summary>Hands the main thread to UIKit for good; <paramref name="run"/> is called there once there is a scene,

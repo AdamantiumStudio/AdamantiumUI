@@ -3,11 +3,11 @@ using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Adamantium.UI.Platforms.MacOS;
+namespace Adamantium.UI.Platforms.Apple;
 
 /// <summary>Runs one motor of a gamepad off the thread that asks - starting it waits for the gamepad - as it was last
 /// asked: what was asked between is skipped, though a run asked for is felt however soon it was ended.</summary>
-internal sealed class MacOSGamepadMotor
+internal sealed class AppleGamepadMotor
 {
     private readonly Lock _lock = new();
     private readonly IHapticMotor _motor;
@@ -24,7 +24,7 @@ internal sealed class MacOSGamepadMotor
 
     /// <summary>The motor <paramref name="motor"/>, null for a place that has none, as fine as <paramref name="sharpness"/>
     /// until told otherwise.</summary>
-    internal MacOSGamepadMotor(IHapticMotor motor, float sharpness = 0)
+    internal AppleGamepadMotor(IHapticMotor motor, float sharpness = 0)
     {
         _motor = motor;
         _askedSharpness = Math.Clamp(sharpness, 0, 1);

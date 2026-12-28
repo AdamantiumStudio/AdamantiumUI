@@ -4,11 +4,11 @@ using Adamantium.Apple.Foundation;
 using Adamantium.Apple.GameController;
 using Adamantium.Apple.ObjectiveC;
 
-namespace Adamantium.UI.Platforms.MacOS;
+namespace Adamantium.UI.Platforms.Apple;
 
 /// <summary>A motor of a gamepad through Core Haptics: a pattern without end, its strength and sharpness changed as it
 /// plays.</summary>
-internal sealed class MacOSHapticMotor(IntPtr controller, IntPtr locality) : IHapticMotor
+internal sealed class AppleHapticMotor(IntPtr controller, IntPtr locality) : IHapticMotor
 {
     private IntPtr _engine;
     private IntPtr _player;
