@@ -4,8 +4,8 @@ namespace Adamantium.UI.Core;
 public interface IFileDialogPlatform
 {
     /// <summary>Shows the platform's save dialog, modal to the window the user pressed from, and ends with the chosen
-    /// path, or null when the user canceled. Asked on the UI thread, it runs at once: the task has ended when it returns.
-    /// </summary>
+    /// path, or null when the user canceled. The application may have access to that file alone, not to its folder, and
+    /// an empty file may be there already, in place of the one the user chose to replace.</summary>
     Task<string> SaveAsync(SaveFileRequest request);
 
     /// <summary>The same for opening: the path of an EXISTING file, or null when the user canceled.</summary>
