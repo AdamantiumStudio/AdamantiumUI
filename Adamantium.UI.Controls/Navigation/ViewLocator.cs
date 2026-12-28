@@ -4,7 +4,8 @@ using Adamantium.UI.Core;
 namespace Adamantium.UI.Controls.Navigation;
 
 /// <summary>Default <see cref="IViewLocator"/>. Resolution order: explicit factory, explicit map, then the naming
-/// convention (searched in the view-model's assembly first, then all loaded assemblies, cached per type).</summary>
+/// convention (searched in the view-model's assembly first, then all loaded assemblies, cached per type). Of several
+/// views of the name, the one whose namespace is nearest to the view-model's is taken.</summary>
 public sealed class ViewLocator : IViewLocator
 {
     // Asked by every UI instance of the application, on its own thread, and by the background builds of views: the
@@ -82,19 +83,28 @@ public sealed class ViewLocator : IViewLocator
     {
         var viewName = viewModelType.Name.Replace("ViewModel", "View");   // FooViewModel -> FooView
 
-        var inSameAssembly = FindView(SafeGetTypes(viewModelType.Assembly), viewName);
+        var inSameAssembly = FindView(SafeGetTypes(viewModelType.Assembly), viewName, viewModelType);
         if (inSameAssembly != null) return inSameAssembly;
 
         foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
         {
-            var found = FindView(SafeGetTypes(assembly), viewName);
+            var found = FindView(SafeGetTypes(assembly), viewName, viewModelType);
             if (found != null) return found;
         }
         return null;
     }
 
-    private static Type FindView(IEnumerable<Type> types, string viewName)
-        => types.FirstOrDefault(t => t.Name == viewName && typeof(IUIComponent).IsAssignableFrom(t));
+    private static Type FindView(IEnumerable<Type> types, string viewName, Type viewModelType)
+        => types.Where(t => t.Name == viewName && typeof(IUIComponent).IsAssignableFrom(t))
+            .MinBy(t => NamespaceDistance(t, viewModelType));
+
+    private static int NamespaceDistance(Type view, Type viewModel)
+    {
+        var from = (view.Namespace ?? "").Split('.');
+        var to = (viewModel.Namespace ?? "").Split('.');
+        var shared = from.Zip(to).TakeWhile(pair => pair.First == pair.Second).Count();
+        return from.Length + to.Length - 2 * shared;
+    }
 
     private static IEnumerable<Type> SafeGetTypes(System.Reflection.Assembly assembly)
         => Adamantium.Core.Reflection.LoadableTypes.Of(assembly);
