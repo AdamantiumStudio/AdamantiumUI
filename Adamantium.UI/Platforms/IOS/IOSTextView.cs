@@ -78,7 +78,7 @@ internal static unsafe class IOSTextView
             (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, CGPoint, IntPtr>)&FindCharacter, "@@:{CGPoint=dd}")
         .AddMethod("isSecureTextEntry", (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, byte>)&IsSecret, "B@:")
         .AddMethod("autocapitalizationType", (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, nint>)&GetNone, "q@:")
-        .AddMethod("autocorrectionType", (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, nint>)&GetNo, "q@:")
+        .AddMethod("autocorrectionType", (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, nint>)&GetCorrects, "q@:")
         .AddMethod("spellCheckingType", (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, nint>)&GetNo, "q@:")
         .AddMethod("smartQuotesType", (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, nint>)&GetNo, "q@:")
         .AddMethod("smartDashesType", (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, nint>)&GetNo, "q@:")
@@ -261,7 +261,11 @@ internal static unsafe class IOSTextView
     [UnmanagedCallersOnly]
     private static byte IsSecret(IntPtr self, IntPtr selector) => InputOf(self)?.IsSecret == true ? (byte)1 : (byte)0;
 
-    // The keyboard changes nothing of what is typed: an entry may be for code or numbers as well as for prose.
+    // In prose, as the user has it in the settings of the system.
+    [UnmanagedCallersOnly]
+    private static nint GetCorrects(IntPtr self, IntPtr selector) => InputOf(self)?.IsProse == true ? 0 : 1;
+
+    // The box draws its own marks, and what it has written stays as typed: an entry may be for code or numbers.
     [UnmanagedCallersOnly]
     private static nint GetNo(IntPtr self, IntPtr selector) => 1;
 

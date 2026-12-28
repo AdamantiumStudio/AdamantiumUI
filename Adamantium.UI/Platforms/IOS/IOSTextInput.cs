@@ -4,11 +4,14 @@ using Adamantium.Apple.CoreGraphics;
 using Adamantium.Apple.Foundation;
 using Adamantium.IOS.UIKit;
 using Adamantium.Mathematics;
+using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Input.Raw;
+using Adamantium.UI.Core.RoutedEvents;
 using Adamantium.UI.Platforms.Apple;
+using Adamantium.UI.Text;
 
 namespace Adamantium.UI.Platforms.IOS;
 
@@ -25,6 +28,12 @@ internal sealed class IOSTextInput : ITextInputTarget
     private Vector2<double> _wentDownAt;
     private bool _isTouched;
     private bool _hasKeys;
+
+    // The box with the focus whose spelling is checked; null for any other entry.
+    private TextBox _prose;
+
+    // Told to the elements' thread of work, and not to the elements yet.
+    private int _pending;
 
     internal IOSTextInput(IWindow window, IUIContext context)
     {
@@ -45,13 +54,18 @@ internal sealed class IOSTextInput : ITextInputTarget
 
     internal bool IsComposing => _typed.IsComposing;
 
+    /// <summary>Whether the keyboard suggests words and corrects them: where the spelling is checked anyway
+    /// (<see cref="SpellCheck"/>), for any other entry may be for code or numbers.</summary>
+    internal bool IsProse => _typed.IsProse;
+
     /// <summary>Whether what is typed is a secret, as a password.</summary>
     internal bool IsSecret { get; private set; }
 
     /// <summary>Whom UIKit wants told of changes the keyboard did not make; null for no one.</summary>
     internal IntPtr Delegate { get; set; }
 
-    /// <summary>The text the keyboard knows of: typed since the caret was last put elsewhere, and composed.</summary>
+    /// <summary>The text the keyboard knows of: typed since the caret was last put elsewhere - of prose, all of the line
+    /// before it - and composed.</summary>
     internal string Text => _typed.Text;
 
     internal NSRange MarkedRange => _typed.MarkedRange;
@@ -80,6 +94,7 @@ internal sealed class IOSTextInput : ITextInputTarget
     internal void Detach()
     {
         _context.Focus.Moved -= OnFocusMoved;
+        FollowBox(null);
         _textView = IntPtr.Zero;
         _keysView = IntPtr.Zero;
     }
@@ -112,9 +127,12 @@ internal sealed class IOSTextInput : ITextInputTarget
     private void Follow(bool showsKeyboard)
     {
         CaretMoved?.Invoke();
-        TakesText = FindEntry() != null;
+        var entry = FindEntry();
+        TakesText = entry != null;
         var view = TakesText ? _textView : _keysView;
         var showedKeyboard = ShowsKeyboard;
+        var wasProse = IsProse;
+        FollowBox(entry is TextBox box && SpellCheck.GetIsEnabled(box) ? box : null);
         ShowsKeyboard = TakesText && showsKeyboard;
         if (view == IntPtr.Zero)
         {
@@ -125,9 +143,58 @@ internal sealed class IOSTextInput : ITextInputTarget
         {
             UIResponder.BecomeFirst(view);
         }
-        else if (TakesText && ShowsKeyboard != showedKeyboard)
+        else if (TakesText && (ShowsKeyboard != showedKeyboard || IsProse != wasProse))
         {
             UIResponder.ReloadInputViews(view);
+        }
+    }
+
+    private void FollowBox(TextBox box)
+    {
+        if (!ReferenceEquals(_prose, box))
+        {
+            if (_prose != null)
+            {
+                _prose.PropertyChanged -= OnProseChanged;
+            }
+
+            _prose = box;
+            _typed.IsProse = box != null;
+            if (box != null)
+            {
+                box.PropertyChanged += OnProseChanged;
+            }
+        }
+
+        RecallLine();
+    }
+
+    private void OnProseChanged(object sender, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (e.Property == TextBoxBase.CaretIndexProperty || e.Property == TextBoxBase.SelectionLengthProperty ||
+            e.Property == TextBox.TextProperty)
+        {
+            // An edit changes them one by one.
+            _context.Dispatcher.Post(RecallLine);
+        }
+    }
+
+    // The keyboard is told of the line as it is, however the caret came there, but not while it is ahead of the box.
+    private void RecallLine()
+    {
+        if (_prose == null || _pending > 0 || _typed.IsComposing || _textView == IntPtr.Zero)
+        {
+            return;
+        }
+
+        var text = _prose.Text ?? string.Empty;
+        var before = _prose.SelectionLength > 0 ? 0 : Math.Clamp(_prose.CaretIndex, 0, text.Length);
+        var line = text.AsSpan(0, before);
+        line = line[(line.LastIndexOfAny('\r', '\n') + 1)..];
+        if (!line.SequenceEqual(Text))
+        {
+            var recalled = line.ToString();
+            Change(() => _typed.Recall(recalled));
         }
     }
 
@@ -170,14 +237,19 @@ internal sealed class IOSTextInput : ITextInputTarget
             Change(() =>
             {
                 _typed.Commit();
-                _typed.ForgetTyped();
+                if (!IsProse)
+                {
+                    _typed.ForgetTyped();
+                }
             });
         }
     }
 
+    /// <summary>A key was pressed that may do anything to what was typed. Of prose the line is known again once it has.
+    /// </summary>
     internal void ForgetTyped()
     {
-        if (Text.Length > 0)
+        if (Text.Length > 0 && !IsProse)
         {
             Change(_typed.ForgetTyped);
         }
@@ -320,12 +392,18 @@ internal sealed class IOSTextInput : ITextInputTarget
             new RawKeyboardEventArgs(key, RawKeyboardEventType.KeyUp, press, InputModifiers.None, Now), _window);
     }
 
-    private void Report(Action report) => _context.Dispatcher.Post(() =>
+    private void Report(Action report)
     {
-        if (!_window.IsClosed)
+        _pending++;
+        _context.Dispatcher.Post(() =>
         {
-            report();
-            CaretMoved?.Invoke();
-        }
-    });
+            _pending--;
+            if (!_window.IsClosed)
+            {
+                report();
+                CaretMoved?.Invoke();
+                RecallLine();
+            }
+        });
+    }
 }

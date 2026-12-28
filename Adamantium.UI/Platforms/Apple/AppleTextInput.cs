@@ -37,6 +37,10 @@ internal sealed class AppleTextInput(ITextInputTarget target)
     /// <summary>Which composition this is, the last one's when none is.</summary>
     internal int CompositionNumber { get; private set; }
 
+    /// <summary>Whether whole words are written, which the input method corrects by those before: it is told of all of the
+    /// line up to the caret, not of what was typed last only.</summary>
+    internal bool IsProse { get; set; }
+
     /// <summary>Hands a key to the input method and reports what it made of it, with the key itself unless the input
     /// method took it for what is composed or for an accent. False when it has no use for the key at all.</summary>
     internal bool Press(Func<bool> interpret, Action reportKey)
@@ -75,6 +79,9 @@ internal sealed class AppleTextInput(ITextInputTarget target)
     /// <summary>The caret went elsewhere: what was typed is no longer before it.</summary>
     internal void ForgetTyped() => _typed = string.Empty;
 
+    /// <summary>The line before the caret is <paramref name="line"/> now, whoever wrote it.</summary>
+    internal void Recall(string line) => _typed = line;
+
     /// <summary>Backspace took the character before the caret, or the last of what is composed.</summary>
     internal void TakeBackLast()
     {
@@ -97,7 +104,7 @@ internal sealed class AppleTextInput(ITextInputTarget target)
         text = Printable(text) + Erase(replaced);
         if (text.Length > 0)
         {
-            _typed = text;
+            _typed = IsProse ? _typed + text : text;
             Report(() => target.Type(text));
         }
 

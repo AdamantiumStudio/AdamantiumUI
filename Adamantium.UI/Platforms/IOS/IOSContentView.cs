@@ -8,8 +8,8 @@ using Adamantium.UI.Core.Input.Raw;
 
 namespace Adamantium.UI.Platforms.IOS;
 
-/// <summary>The view a window is drawn into, its layer a CAMetalLayer; the fingers and the pointer on it and the
-/// keys pressed are handed to the window.</summary>
+/// <summary>The view a window is drawn into, its layer a CAMetalLayer; the fingers and the pointer on it, the keys
+/// pressed and the drags are handed to the window.</summary>
 internal static unsafe class IOSContentView
 {
     private static readonly IntPtr MetalLayerClass = ObjCFrameworks.GetClass("CAMetalLayer");
@@ -18,6 +18,7 @@ internal static unsafe class IOSContentView
         .AddClassMethod("layerClass", (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, IntPtr>)&GetLayerClass, "#@:")
         .AddPresses()
         .AddGestures()
+        .AddDrags()
         .AddMethod(UIPointerInteraction.StyleMethod,
             (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, IntPtr, IntPtr, IntPtr>)&GetPointerStyle, "@@:@@")
         .AddMethod("touchesBegan:withEvent:",
@@ -37,6 +38,7 @@ internal static unsafe class IOSContentView
         ObjCManagedObject.Attach(view, window);
         UIView.TakeManyTouches(view);
         IOSGestureMethods.Follow(view);
+        IOSDragMethods.Follow(view);
         return view;
     }
 

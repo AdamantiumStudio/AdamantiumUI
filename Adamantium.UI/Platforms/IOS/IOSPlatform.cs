@@ -13,6 +13,7 @@ using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Printing;
 using Adamantium.UI.Core.Resources;
+using Adamantium.UI.Core.Text;
 using Adamantium.UI.Platforms.Apple;
 using Adamantium.UI.Threading;
 
@@ -54,6 +55,8 @@ internal sealed class IOSPlatform : IApplicationPlatform
         PlatformSettings.Platform = Input;
         Cursor.Platform = Cursors;
         Displays.Platform = new NoDesktop();
+        FileAccess = new IOSFileAccess();
+        DragDrop = new IOSDragDrop(FileAccess);
         _files = new IOSFileDialog(this);
         FileDialog.Platform = _files;
         _printing = new IOSPrintPlatform(this);
@@ -73,6 +76,10 @@ internal sealed class IOSPlatform : IApplicationPlatform
     internal IOSInput Input { get; } = new();
 
     internal IOSCursors Cursors { get; } = new();
+
+    internal IOSFileAccess FileAccess { get; }
+
+    internal IOSDragDrop DragDrop { get; }
 
     /// <summary>What carries a floating window: the pointer that does may have gone down in another.</summary>
     internal IOSWindowCarrier Carrier { get; } = new();
@@ -95,7 +102,11 @@ internal sealed class IOSPlatform : IApplicationPlatform
         var platform = new IOSPlatform();
         container.RegisterInstance<IApplicationPlatform>(platform);
         container.RegisterInstance<IDragGhost>(new IOSDragGhost(platform));
+        container.RegisterInstance<INativeDragDrop>(platform.DragDrop);
         container.RegisterInstance<IGamepadBackend>(new AppleGamepadBackend());
+        var spelling = new IOSSpelling(platform);
+        container.RegisterInstance<ISpellChecker>(spelling);
+        container.RegisterInstance<IWordPredictor>(spelling);
     }
 
     /// <summary>Hands the main thread to UIKit for good; <paramref name="run"/> is called there once there is a scene,

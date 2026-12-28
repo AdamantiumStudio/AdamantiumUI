@@ -53,8 +53,10 @@ public sealed partial class DragSession : IDragSession
     private Vector2<double>? _grabPoint;
 
     // What carries the drag: the pointer that pressed the source, or the mouse for a drag started from code.
-    // From another application's drag, the mouse of the window it is over.
-    private Pointer DragPointer => _pointer ?? Mouse.PointerOf(_source ?? _externalRoot as IUIComponent);
+    // Of another application's drag, the mouse of the window it is over, whatever a finger pressed here earlier.
+    private Pointer DragPointer => _externalActive && !_carriedOn
+        ? Mouse.PointerOf(_externalRoot as IUIComponent)
+        : _pointer ?? Mouse.PointerOf(_source ?? _externalRoot as IUIComponent);
     private bool _dragging;
     private IDataPackage _data;
     private byte[] _ghostBgra;
@@ -162,6 +164,7 @@ public sealed partial class DragSession : IDragSession
 
     private void Attach(IInputComponent source)
     {
+        TakeBack(_offer);
         source.AddHandler(PointerEvents.PointerMovedEvent, MoveHandler, handledEventsToo: true);
         source.AddHandler(PointerEvents.PointerReleasedEvent, UpHandler, handledEventsToo: true);
         source.AddHandler(PointerEvents.PreviewPointerReleasedEvent, PreviewUpHandler, handledEventsToo: true);
@@ -223,6 +226,7 @@ public sealed partial class DragSession : IDragSession
             if (!PlatformSettings.ExceedsDragThreshold(PointerOnScreen() - _startScreen)) return;
             // A finger in a list it can scroll carries a row only once it has held it: until then its move is a scroll.
             if (!FingerScroll.LetsFingerCarry(e.Pointer, (IUIComponent)_source)) return;
+            if (WaitsForSystem()) return;
             BeginDrag();
         }
         e.Handled = true;   // the carried thing's, so a scroll area around it does not take the finger
@@ -1088,24 +1092,27 @@ public sealed partial class DragSession : IDragSession
     private IReadOnlyList<object> Lift(object data)
     {
         _dragging = true;
-        // A row's own DragData, from its view model, is what it carries; without one it carries the table's records.
-        var records = data == null && _source is DataGridRow row && GetDragData(row) == null ? RecordsCarriedFrom(row) : null;
-        _data = data != null ? AsPackage(data)
-            : records != null ? AsPackage(records)
-            : ResolveData((AdamantiumComponent)_source);
+        _data = ResolveCarried(data, out var records);
         // Decided ONCE, here: an external-capable source runs the whole gesture through the OS drag loop (so it can be
         // dropped into other applications), everything else stays on our own loop with its live CLR payload. Never
         // switched mid-drag - the platform loop is modal and has to own the gesture from the start.
         _externalCapable = (GetAllowExternalDrag((AdamantiumComponent)_source) || Native is { CarriesInAppDrags: true }) &&
-                           Native is { IsAvailable: true } && DragPointer.Type == PointerType.Mouse && Mouse.Platform?.Window == null &&
+                           Native is { IsAvailable: true, BeginsDrags: false } &&
+                           DragPointer.Type == PointerType.Mouse &&
+                           Mouse.Platform?.Window == null &&
                            _source.RootVisual is not { KeepsDrags: true };
         DragPointer.Capture(_source);   // so move/up keep coming once the pointer leaves the source
         // An external overlay (a screenshot tool) stealing capture must not hang the drag.
         _source.AddHandler(PointerEvents.PointerCaptureLostEvent, LostCaptureHandler, handledEventsToo: true);
+        TellStarted(_data);
+        return records;
+    }
 
-        // The source records the payload's origin before any target touches its collections; the point is in source
-        // coordinates.
-        var startArgs = new DragDropEventArgs(_data, _source, SourceClientPoint(_startScreen))
+    // The source records the payload's origin before any target touches its collections, and may add to the payload; the
+    // point is in source coordinates.
+    private void TellStarted(IDataPackage data)
+    {
+        var startArgs = new DragDropEventArgs(data, _source, SourceClientPoint(_startScreen))
         {
             // The origin collection (the source list's ItemsSource), so the VM can identify WHERE the drag came from by
             // reference - unambiguous after a Copy duplicates a value across lists.
@@ -1114,8 +1121,17 @@ public sealed partial class DragSession : IDragSession
         var started = GetDragStartedCommand((AdamantiumComponent)_source);
         if (started != null && started.CanExecute(startArgs)) started.Execute(startArgs);
 
-        OfferPictureAsFile();
-        return records;
+        OfferPictureAsFile(data);
+    }
+
+    // What the source carries: the data given, else a row's own DragData, from its view model, else the table's records,
+    // which are given back too.
+    private IDataPackage ResolveCarried(object data, out IReadOnlyList<object> records)
+    {
+        records = data == null && _source is DataGridRow row && GetDragData(row) == null ? RecordsCarriedFrom(row) : null;
+        return data != null ? AsPackage(data)
+            : records != null ? AsPackage(records)
+            : ResolveData((AdamantiumComponent)_source);
     }
 
     private void BakeGhost(IReadOnlyList<object> records)
@@ -1155,9 +1171,9 @@ public sealed partial class DragSession : IDragSession
     }
 
     // Added after DragStarted and only if the source offered no files; the file is written lazily when a drop asks.
-    private void OfferPictureAsFile()
+    private static void OfferPictureAsFile(IDataPackage package)
     {
-        if (!DragDropOptions.OfferImagesAsFiles || _data is not { } package) return;
+        if (!DragDropOptions.OfferImagesAsFiles || package == null) return;
         if (!package.Contains(DataFormats.Image) || package.Contains(DataFormats.Files)) return;
         package.SetDeferred(DataFormats.Files, () => DragImageFile.Write(package.Get(DataFormats.Image) as byte[]));
     }
@@ -1382,7 +1398,7 @@ public sealed partial class DragSession : IDragSession
     {
         if (!_dragging) return;
         HideGhost();
-        RunDragCompleted(new DragDropEventArgs(_data, _source, default) { Effects = DragDropEffects.None });
+        RunDragCompleted(_source, new DragDropEventArgs(_data, _source, default) { Effects = DragDropEffects.None });
         Detach(_source);
         Reset();
     }
@@ -1492,7 +1508,7 @@ public sealed partial class DragSession : IDragSession
         // then nets to a re-add (a no-op / reorder), not a delete - which the reverse order would cause (the target's add is
         // a no-op because the item is still there, then the source's remove would wipe it). This split is also what makes
         // cross-window / cross-VM Move work: the target can't touch a collection it doesn't own, so the source removes.
-        RunDragCompleted(args);   // source REMOVES on Move
+        RunDragCompleted(_source, args);   // source REMOVES on Move
 
         if (target != null && effects != DragDropEffects.None)
         {

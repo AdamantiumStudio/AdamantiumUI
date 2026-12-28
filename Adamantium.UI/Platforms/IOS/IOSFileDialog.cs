@@ -21,9 +21,6 @@ internal sealed class IOSFileDialog : IFileDialogPlatform
     private readonly IntPtr _onGone;
     private readonly List<IOSFilePicker> _pickers = [];
 
-    // The URLs that hold access to the user's files, by path; choosing a file again replaces its URL.
-    private readonly Dictionary<string, IntPtr> _accessed = [];
-
     internal IOSFileDialog(IOSPlatform platform)
     {
         _platform = platform;
@@ -76,7 +73,7 @@ internal sealed class IOSFileDialog : IFileDialogPlatform
         var paths = new string[NSArray.CountOf(urls)];
         for (var index = 0; index < paths.Length; index++)
         {
-            paths[index] = Access(NSArray.ObjectAt(urls, index));
+            paths[index] = _platform.FileAccess.Take(NSArray.ObjectAt(urls, index));
         }
 
         answered.Finish(paths, _onGone);
@@ -158,25 +155,6 @@ internal sealed class IOSFileDialog : IFileDialogPlatform
             NSObject.Release(handle);
         });
         return picker.Answer;
-    }
-
-    private string Access(IntPtr url)
-    {
-        var path = NSURL.PathOf(url);
-        if (!NSURL.StartAccess(url))
-        {
-            // The application's own.
-            return path;
-        }
-
-        if (_accessed.Remove(path, out var previous))
-        {
-            NSURL.StopAccess(previous);
-            NSObject.Release(previous);
-        }
-
-        _accessed[path] = NSObject.Retain(url);
-        return path;
     }
 
     private void Close(Predicate<IOSFilePicker> isDone)

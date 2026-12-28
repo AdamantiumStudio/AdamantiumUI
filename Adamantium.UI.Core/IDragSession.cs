@@ -47,4 +47,17 @@ public interface IDragSession
 
     /// <summary>Stops <paramref name="window"/> accepting drops from other applications, as it closes.</summary>
     void RefuseNativeDrops(IWindow window);
+
+    /// <summary>The OS is about to begin a drag out of <paramref name="window"/> by itself, and asks what the press
+    /// there would carry into other applications; false for nothing. The source is told that its drag has started.
+    /// </summary>
+    bool TryOfferToSystem(IWindow window, out NativeDragOffer offer);
+
+    /// <summary>The OS has begun the drag of <paramref name="offer"/>, and carries it from here on
+    /// (<see cref="INativeDragDrop.BeginDrag"/>); false when it is offered no longer.</summary>
+    bool HandToSystem(NativeDragOffer offer);
+
+    /// <summary>The OS does not carry <paramref name="offer"/> after all: its source is told that the drag ended with
+    /// nothing done. A next press or offer takes it back too.</summary>
+    void TakeBack(NativeDragOffer offer);
 }
