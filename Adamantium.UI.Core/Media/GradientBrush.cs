@@ -45,6 +45,11 @@ public abstract class GradientBrush : Brush
 
     private void OnStopChanged(object sender, AdamantiumPropertyChangedEventArgs e) => RaiseChanged();
 
+    private protected override void AnchorParts(AdamantiumComponent owner)
+    {
+        foreach (var stop in GradientStops) Data.BindingEngine.HangUnder(stop, owner);
+    }
+
     // PAINT: how the gradient extends past its ends is evaluated per-fragment; the shape is untouched (see Brush.Opacity).
     public static readonly AdamantiumProperty SpreadMethodProperty = AdamantiumProperty.Register(nameof(SpreadMethod),
         typeof(GradientSpreadMethod), typeof(GradientBrush), new PropertyMetadata(GradientSpreadMethod.Pad, PropertyMetadataOptions.AffectsPaint));

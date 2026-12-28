@@ -209,7 +209,8 @@ float MetalVisibility(float at, float ab, float ToV, float BoV, float NoV, float
 /// Schlick's Fresnel over a metal's F0 - for a conductor that is its color, which is why gold reflects gold.
 float3 MetalFresnel(float3 f0, float u)
 {
-    float f = pow(1.0 - u, 5.0);
+    // Clamped: NoV stands a hair above 1 on a flat face, and pow of a negative base is not a number - a black pixel.
+    float f = pow(saturate(1.0 - u), 5.0);
     return f0 + (1.0 - f0) * f;
 }
 

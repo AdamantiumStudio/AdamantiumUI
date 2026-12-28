@@ -258,6 +258,10 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
    {
    }
 
+   private protected virtual void AnchorParts(AdamantiumComponent owner)
+   {
+   }
+
    // Under the lock: the owner is out of the map, and the brush out of the owner's list.
    private void Forget(AdamantiumComponent owner)
    {
@@ -353,6 +357,7 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
       }
 
       _anchorConsidered = true;
+      AnchorParts(owner);
 
       if (Data.BindingEngine.HangUnder(this, owner) != null)
       {

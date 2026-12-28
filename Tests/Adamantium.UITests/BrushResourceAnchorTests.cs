@@ -32,6 +32,20 @@ public class BrushResourceAnchorTests
         Assert.That(brush.Color, Is.EqualTo(Colors.Red));
     }
 
+    [Test]
+    public void ABindingOnAGradientStop_FollowsTheDataOfTheElementThatDrawsWithTheBrush()
+    {
+        var stop = new GradientStop();
+        stop.SetBinding(GradientStop.ColorProperty, new Binding("Accent"));
+        var border = new Border { DataContext = new Palette { Accent = Colors.Red } };
+
+        border.Background = new LinearGradientBrush { GradientStops = { stop } };
+        Assert.That(stop.Color, Is.EqualTo(Colors.Red));
+
+        border.DataContext = new Palette { Accent = Colors.Blue };
+        Assert.That(stop.Color, Is.EqualTo(Colors.Blue));
+    }
+
     /// <summary>A theme brush is shared by thousands of elements. The FIRST owner wins, so assigning it again does not
     /// re-establish its expressions - which on a theme load would be thousands of re-establishments for an answer that
     /// does not change.</summary>
