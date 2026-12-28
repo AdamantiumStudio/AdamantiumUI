@@ -31,6 +31,39 @@ public class AppleTextInputTests
     }
 
     [Test]
+    public void OfProse_AllOfTheLineIsTold()
+    {
+        _input.IsProse = true;
+        _input.Recall("I ");
+        _input.Insert("se", NSRange.None);
+        _input.Insert("e", NSRange.None);
+
+        Assert.That(_input.Text, Is.EqualTo("I see"));
+    }
+
+    [Test]
+    public void AWordOfProseCorrected_TakesItsPlace()
+    {
+        _input.IsProse = true;
+        _input.Recall("on teh");
+        _input.Insert("the", new NSRange(3, 3));
+
+        Assert.That(_input.Text, Is.EqualTo("on the"));
+        Assert.That(_target.Seen, Is.EqualTo(new[] { "erase teh", "type the" }));
+    }
+
+    [Test]
+    public void AWordCorrectedInTheMidst_TypesWhatStandsAfterItAgain()
+    {
+        _input.IsProse = true;
+        _input.Recall("teh cat");
+        _input.Insert("the", new NSRange(0, 3));
+
+        Assert.That(_input.Text, Is.EqualTo("the cat"));
+        Assert.That(_target.Seen, Is.EqualTo(new[] { "erase teh cat", "type the cat" }));
+    }
+
+    [Test]
     public void AnArrow_IsItsKeyAlone()
     {
         Press(_input.Command);

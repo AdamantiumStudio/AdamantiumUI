@@ -17,6 +17,7 @@ public sealed partial class DragSession : INativeDropSink
     // Source side: this gesture goes to the OS (AllowExternalDrag); once carried on, another loop runs it - the OS's,
     // or that of the window the scene is shown in - and says how it ended.
     private bool _externalCapable;
+    private NativeDragOffer _offer;   // what the OS has lifted and may begin to carry; its press may be gone by then
     private bool _carriedOn;
     private bool _sourceCompleted;   // the source's DragCompleted already ran (the drop landed on one of OUR roots)
 
@@ -137,9 +138,33 @@ public sealed partial class DragSession : INativeDropSink
         DragDropEffects offered) =>
         ExternalDrop(ExternalDragOrigin.ThisProcess, root, data, point, InputModifiers.None, offered);
 
-    // Another loop's thread. Record the state and schedule ONE update - a move storm collapses into a single pass, since
-    // drag-over is idempotent state, not a stream of events. The answer is the last effect the engine settled on.
+    // From another loop's thread, record the state and schedule ONE update - a move storm collapses into a single pass,
+    // since drag-over is idempotent state, not a stream of events. The answer is the last effect the engine settled on.
     private DragDropEffects ExternalDragOver(ExternalDragOrigin origin, IRootVisualComponent root, IDataPackage data,
+        PixelPoint screenPoint, InputModifiers modifiers, DragDropEffects allowed)
+    {
+        if (CarriesItself) return DragDropEffects.None;
+
+        RememberExternal(origin, root, data, screenPoint, modifiers, allowed);
+        _externalActive = true;
+
+        // The OS drags on the trees' own thread: there is nothing to wait for, and the answer is of this very point.
+        if (root.UIContext?.Dispatcher.IsLoopThread == true)
+        {
+            AnswerNow();
+        }
+        else if (!_externalUpdatePending)
+        {
+            _externalUpdatePending = true;
+            Post(root, RunExternalUpdate);
+        }
+        return _externalEffect;
+    }
+
+    // A drag on our own loop, in another hand of the user's: one at a time.
+    private bool CarriesItself => _dragging && !_carriedOn;
+
+    private void RememberExternal(ExternalDragOrigin origin, IRootVisualComponent root, IDataPackage data,
         PixelPoint screenPoint, InputModifiers modifiers, DragDropEffects allowed)
     {
         _externalOrigin = origin;
@@ -148,14 +173,20 @@ public sealed partial class DragSession : INativeDropSink
         ExternalPoint = screenPoint;
         _externalModifiers = modifiers;
         _externalAllowed = allowed;
-        _externalActive = true;
+    }
 
-        if (!_externalUpdatePending)
+    // Within a call of the OS's, which an exception of the target's own code must not leave through.
+    private void AnswerNow()
+    {
+        try
         {
-            _externalUpdatePending = true;
-            Post(root, RunExternalUpdate);
+            RunExternalUpdate();
         }
-        return _externalEffect;
+        catch (Exception e)
+        {
+            _externalEffect = DragDropEffects.None;
+            Serilog.Log.Logger.Error(e, "What a drag is over failed to say whether it takes it");
+        }
     }
 
     private void ExternalDragLeave(IRootVisualComponent root)
@@ -169,10 +200,10 @@ public sealed partial class DragSession : INativeDropSink
         Post(root, ClearAfterLeave);
     }
 
-    // Unless it has come over another window since.
+    // Unless it has come over another window since, or is one a drag of ours was not to be disturbed by.
     private void ClearAfterLeave()
     {
-        if (!_externalActive)
+        if (!_externalActive && !CarriesItself)
             ClearExternalFeedback();
     }
 
@@ -181,14 +212,15 @@ public sealed partial class DragSession : INativeDropSink
     private DragDropEffects ExternalDrop(ExternalDragOrigin origin, IRootVisualComponent root, IDataPackage data,
         PixelPoint screenPoint, InputModifiers modifiers, DragDropEffects allowed)
     {
-        _externalOrigin = origin;
-        _externalRoot = root;
-        _externalData = data;
-        ExternalPoint = screenPoint;
-        _externalModifiers = modifiers;
-        _externalAllowed = allowed;
+        if (CarriesItself) return DragDropEffects.None;
+
         var effect = _externalEffect;
-        Post(root, CompleteExternalDrop);
+        Post(root, () =>
+        {
+            // Another drag may have come over a window since.
+            RememberExternal(origin, root, data, screenPoint, modifiers, allowed);
+            CompleteExternalDrop();
+        });
         return effect;
     }
 
@@ -229,7 +261,7 @@ public sealed partial class DragSession : INativeDropSink
 
         if (_carriedOn && _source != null && effects != DragDropEffects.None)
         {
-            RunDragCompleted(args);
+            RunDragCompleted(_source, args);
             _sourceCompleted = true;
         }
 
@@ -300,6 +332,66 @@ public sealed partial class DragSession : INativeDropSink
 
     // ------------------------------------------------------------------ drag-out: our gesture handed to the OS
 
+    public bool TryOfferToSystem(IWindow window, out NativeDragOffer offer)
+    {
+        offer = null;
+        if (IsDragActive || _source is not AdamantiumComponent source || !GetAllowExternalDrag(source) ||
+            DragPointer.Properties.Buttons == MouseButtons.None ||
+            !ReferenceEquals(SourceWindow(_source as IUIComponent), window))
+        {
+            return false;
+        }
+
+        TakeBack(_offer);
+        var data = ResolveCarried(null, out _);
+        offer = new NativeDragOffer(_source, data, _allowedEffects);
+        _offer = offer;
+        // Now, not as the drag begins: the OS wants all of what it carries as it lifts it.
+        TellStarted(data);
+        return true;
+    }
+
+    public bool HandToSystem(NativeDragOffer offer)
+    {
+        if (IsDragActive || !ReferenceEquals(_offer, offer)) return false;
+
+        // The OS may have called the press off already, to carry the source itself.
+        Detach(_source);
+        _source = null;
+        _pointer = null;
+        _offer = null;
+        if (!Arm(offer.Source, offer.AllowedEffects))
+        {
+            TellNotCarried(offer);
+            return false;
+        }
+
+        _dragging = true;
+        _data = offer.Data;
+        _externalCapable = true;
+        StartNativeDrag();
+        return _carriedOn;
+    }
+
+    public void TakeBack(NativeDragOffer offer)
+    {
+        if (offer == null || !ReferenceEquals(_offer, offer)) return;
+
+        _offer = null;
+        TellNotCarried(offer);
+    }
+
+    private void TellNotCarried(NativeDragOffer offer) => RunDragCompleted(offer.Source,
+        new DragDropEventArgs(offer.Data, offer.Source, default) { Effects = DragDropEffects.None });
+
+    // What the OS has lifted is its to carry. A mouse that moves on with such a source is taken by it in a moment; a
+    // finger that does not hold still first is not.
+    private bool WaitsForSystem() => _offer != null ||
+                                     Native is { IsAvailable: true, BeginsDrags: true } &&
+                                     DragPointer.Type == PointerType.Mouse &&
+                                     GetAllowExternalDrag((AdamantiumComponent)_source) &&
+                                     _source.RootVisual is not { KeepsDrags: true };
+
     /// <summary>Hand the started gesture to the platform drag loop, ghost and all. Called once the snapshot has baked -
     /// the last thing our own loop owed this drag.</summary>
     private void StartNativeDrag()
@@ -310,7 +402,8 @@ public sealed partial class DragSession : INativeDropSink
         // Unhook BEFORE releasing the capture: the release raises PointerCaptureLost, which would cancel the very drag we
         // are handing over. From here the OS owns the pointer.
         Detach(source);
-        if (Mouse.PointerOf(source) is { } mouse && ReferenceEquals(mouse.Captured, source)) mouse.Capture(null);
+        if (ReferenceEquals(DragPointer.Captured, source)) DragPointer.Capture(null);
+        _pointer = null;   // the OS's drag moves the mouse, whatever pressed: a finger is gone by now
 
         // ptOffset (0,0): the cursor sits at the image's top-left, so the ghost trails down-right of it - the same
         // relationship our own floating ghost has.
@@ -330,17 +423,17 @@ public sealed partial class DragSession : INativeDropSink
         _carriedOn = false;
         if (!_sourceCompleted && _source != null)
         {
-            RunDragCompleted(new DragDropEventArgs(_data, _source, default) { Effects = effects });
+            RunDragCompleted(_source, new DragDropEventArgs(_data, _source, default) { Effects = effects });
         }
         Reset();
     }
 
-    private void RunDragCompleted(DragDropEventArgs args)
+    private static void RunDragCompleted(IInputComponent source, DragDropEventArgs args)
     {
-        if (_source is IObservableComponent source)
+        if (source is IObservableComponent observable)
         {
             args.RoutedEvent = DragDropEvents.DragCompletedEvent;
-            source.RaiseEvent(args);
+            observable.RaiseEvent(args);
             var handled = args.Handled;
             // The same args go on to the target's drop.
             args.Handled = false;
@@ -350,7 +443,7 @@ public sealed partial class DragSession : INativeDropSink
             }
         }
 
-        var completed = GetDragCompletedCommand((AdamantiumComponent)_source);
+        var completed = GetDragCompletedCommand((AdamantiumComponent)source);
         if (completed != null && completed.CanExecute(args)) completed.Execute(args);
     }
 

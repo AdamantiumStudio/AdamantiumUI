@@ -50,6 +50,32 @@ public class MacOSDragDropTests
     }
 
     [Test]
+    public void ABareString_GoesAsText()
+    {
+        Put(new DataPackage("Item 42"));
+
+        Assert.That(new MacOSClipboard(_pasteboard).Read().Get(DataFormats.Text), Is.EqualTo("Item 42"));
+    }
+
+    [Test]
+    public void SeveralStrings_GoAsLines()
+    {
+        Put(new DataPackage(new[] { "one", "two" }));
+
+        Assert.That(new MacOSClipboard(_pasteboard).Read().Get(DataFormats.Text), Is.EqualTo("one\ntwo"));
+    }
+
+    [Test]
+    public void TextByName_GoesBeforeABareString()
+    {
+        var sent = new DataPackage("Item 42");
+        sent.Set(DataFormats.Text, "named");
+        Put(sent);
+
+        Assert.That(new MacOSClipboard(_pasteboard).Read().Get(DataFormats.Text), Is.EqualTo("named"));
+    }
+
+    [Test]
     public void APromise_IsMadeWhenItIsAskedFor()
     {
         var made = 0;

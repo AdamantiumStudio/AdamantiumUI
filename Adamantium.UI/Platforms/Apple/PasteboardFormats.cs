@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Text;
 using Adamantium.Imaging;
 using Adamantium.UI.Core.Input;
@@ -51,6 +52,20 @@ internal static class PasteboardFormats
         (_, byte[] own) => (OwnType(format), own),
         _ => null
     };
+
+    /// <summary>The text of a package of a bare string, or of several, a line each, and no text by name; null for none.
+    /// </summary>
+    internal static (string Type, byte[] Bytes)? EncodeBareText(IDataPackage package)
+    {
+        if (package.Contains(DataFormats.Text))
+            return null;
+
+        var text = package.Get(typeof(string).FullName) as string;
+        if (text == null && !package.Contains(DataFormats.Files) && package.Get<IEnumerable<string>>() is { } lines)
+            text = string.Join('\n', lines);
+
+        return Encode(DataFormats.Text, text);
+    }
 
     /// <summary>A value of a format as a pasteboard has it of <paramref name="type"/>; null for none.</summary>
     internal static byte[] EncodeAs(string type, string format, object value) => type switch

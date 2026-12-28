@@ -14,6 +14,10 @@ public interface INativeDragDrop
     /// <see cref="BeginDrag"/>.</summary>
     bool CarriesInAppDrags => false;
 
+    /// <summary>True where the OS alone begins a drag into other applications (iPadOS): it asks what is dragged
+    /// (<see cref="IDragSession.TryOfferToSystem"/>), and <see cref="BeginDrag"/> only answers that.</summary>
+    bool BeginsDrags => false;
+
     /// <summary>Make <paramref name="window"/> a native drop target, delivering to <paramref name="sink"/>. Registered
     /// ONCE at window creation and left on for the window's life - never per drag. Call on the thread that owns the
     /// native window.</summary>

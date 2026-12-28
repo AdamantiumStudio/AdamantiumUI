@@ -96,6 +96,8 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
 
     internal IOSTextInput TextInput { get; private set; }
 
+    internal IOSWindowDrags Drags { get; private set; }
+
     public void SetWindow(IWindow window)
     {
         _window = window;
@@ -108,6 +110,8 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         Pointer = new IOSPointer(window, context, platform.Input, platform.Carrier, TextInput);
         Trackpad = new IOSTrackpad(window, context, platform.Input);
         Presses = new IOSPresses(window, context, platform.Input, platform.KeyRepeat, TextInput);
+        Drags = new IOSWindowDrags(window, platform.DragDrop);
+        DragDrop.RegisterNativeDropTarget(window);
         window.Closed += OnWindowClosed;
         if (IsAnother && !IsForScene)
         {
@@ -1032,6 +1036,7 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         TextInput.CaretMoved -= FollowCaret;
         TextInput.Detach();
         platform.Carrier.Forget(this);
+        DragDrop.UnregisterNativeDropTarget(_window);
         Touches.LetGo();
         Pointer.LetGo();
         platform.Unregister(this);

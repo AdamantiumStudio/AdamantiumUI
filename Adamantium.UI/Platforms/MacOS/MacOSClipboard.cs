@@ -60,6 +60,9 @@ internal sealed class MacOSClipboard(IntPtr pasteboard) : IClipboard
                 data.Add(encoded);
         }
 
+        if (PasteboardFormats.EncodeBareText(package) is { } text)
+            data.Add(text);
+
         if (data.Count == 0 && promised.Count == 0 && files.Count == 0)
             return [];
 
