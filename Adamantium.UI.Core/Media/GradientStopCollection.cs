@@ -10,4 +10,10 @@ public sealed class GradientStopCollection : ObservableCollection<GradientStop>
     public GradientStopCollection() { }
 
     public GradientStopCollection(IEnumerable<GradientStop> stops) : base(stops) { }
+
+    /// <summary>Removes the stops one by one: a clear names none of them, and the brush could not let go of them.</summary>
+    protected override void ClearItems()
+    {
+        while (Count > 0) RemoveAt(Count - 1);
+    }
 }

@@ -96,7 +96,7 @@ public abstract class Drawing : AdamantiumComponent, ITransformHolder
         }
 
         owned.InheritanceParent = this;
-        BindingEngine.RefreshBindings(owned);
+        BindingEngine.RefreshWithParts(owned);
     }
 
     /// <summary>Whether this drawing still draws with <paramref name="owned"/> through another of its properties, so
@@ -128,7 +128,7 @@ public abstract class Drawing : AdamantiumComponent, ITransformHolder
             ? back
             : null;
         HungFrom.Remove(owned);
-        BindingEngine.RefreshBindings(owned);
+        BindingEngine.RefreshWithParts(owned);
     }
 
     bool ITransformHolder.RedrawsItself => false;

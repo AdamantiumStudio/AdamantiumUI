@@ -30,24 +30,41 @@ public abstract class GradientBrush : Brush
     // gradient (a shimmer sweeping the offsets forever) repaints the drawing element every frame.
     private void WatchStops()
     {
-        foreach (var stop in GradientStops) stop.PropertyChanged += OnStopChanged;
+        foreach (var stop in GradientStops) TakeStop(stop);
         GradientStops.CollectionChanged += OnStopsCollectionChanged;
     }
 
     private void OnStopsCollectionChanged(object sender, NotifyCollectionChangedEventArgs e)
     {
         if (e.OldItems != null)
-            foreach (GradientStop stop in e.OldItems) stop.PropertyChanged -= OnStopChanged;
+        {
+            foreach (GradientStop stop in e.OldItems)
+            {
+                stop.PropertyChanged -= OnStopChanged;
+                ReleasePart(stop);
+            }
+        }
+
         if (e.NewItems != null)
-            foreach (GradientStop stop in e.NewItems) stop.PropertyChanged += OnStopChanged;
+        {
+            foreach (GradientStop stop in e.NewItems) TakeStop(stop);
+        }
+
         RaiseChanged();
+    }
+
+    private void TakeStop(GradientStop stop)
+    {
+        stop.PropertyChanged += OnStopChanged;
+        HangPart(stop);
     }
 
     private void OnStopChanged(object sender, AdamantiumPropertyChangedEventArgs e) => RaiseChanged();
 
-    private protected override void AnchorParts(AdamantiumComponent owner)
+    private protected override void OnOwnerJoined(AdamantiumComponent owner)
     {
-        foreach (var stop in GradientStops) Data.BindingEngine.HangUnder(stop, owner);
+        // A stop may have been bound after the brush took it.
+        foreach (var stop in GradientStops) HangPart(stop);
     }
 
     // PAINT: how the gradient extends past its ends is evaluated per-fragment; the shape is untouched (see Brush.Opacity).
