@@ -1,4 +1,4 @@
-namespace Adamantium.UI.Platforms.MacOS;
+namespace Adamantium.UI.Platforms.Apple;
 
 /// <summary>A motor of a gamepad.</summary>
 internal interface IHapticMotor

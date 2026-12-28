@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Adamantium.UI.Platforms.MacOS;
+using Adamantium.UI.Platforms.Apple;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
@@ -10,13 +10,13 @@ namespace Adamantium.UITests;
 /// <summary>A gamepad's motor runs off the thread that asks, as last asked, and is let go of for good when the gamepad is
 /// disconnected.</summary>
 [TestFixture]
-public class MacOSGamepadMotorTests
+public class AppleGamepadMotorTests
 {
     [Test]
     public async Task ItRunsAsAsked_AndStandsStillAtZero_ReadyToRunAgain()
     {
         var motor = new Motor();
-        var gamepadMotor = new MacOSGamepadMotor(motor);
+        var gamepadMotor = new AppleGamepadMotor(motor);
 
         await Ask(gamepadMotor, 0.5f);
         await Ask(gamepadMotor, 0);
@@ -33,7 +33,7 @@ public class MacOSGamepadMotorTests
     public async Task ItRunsAsFineAsItWasMade_UntilToldOtherwise()
     {
         var motor = new Motor();
-        var gamepadMotor = new MacOSGamepadMotor(motor, sharpness: 1);
+        var gamepadMotor = new AppleGamepadMotor(motor, sharpness: 1);
 
         await Ask(gamepadMotor, 0.5f);
         gamepadMotor.SetSharpness(0.3f);
@@ -50,7 +50,7 @@ public class MacOSGamepadMotorTests
     public async Task SharpnessChangedStandingStill_WaitsForTheNextRun()
     {
         var motor = new Motor();
-        var gamepadMotor = new MacOSGamepadMotor(motor);
+        var gamepadMotor = new AppleGamepadMotor(motor);
 
         gamepadMotor.SetSharpness(0.6f);
         await gamepadMotor.Applying;
@@ -64,7 +64,7 @@ public class MacOSGamepadMotorTests
     public async Task TheSameAskedAgain_IsNotSentAgain()
     {
         var motor = new Motor();
-        var gamepadMotor = new MacOSGamepadMotor(motor);
+        var gamepadMotor = new AppleGamepadMotor(motor);
 
         for (var frame = 0; frame < 100; frame++)
             gamepadMotor.Run(0.5f);
@@ -80,7 +80,7 @@ public class MacOSGamepadMotorTests
     public async Task WhatWasAskedWhileItStarts_IsSkipped_ForTheLast()
     {
         var motor = new Motor { Gate = new ManualResetEventSlim() };
-        var gamepadMotor = new MacOSGamepadMotor(motor);
+        var gamepadMotor = new AppleGamepadMotor(motor);
 
         gamepadMotor.Run(0.1f);
         motor.Entered.Wait();
@@ -96,7 +96,7 @@ public class MacOSGamepadMotorTests
     public async Task ARunEndedBeforeItBegan_IsFeltForAWhile()
     {
         var motor = new Motor { Gate = new ManualResetEventSlim() };
-        var gamepadMotor = new MacOSGamepadMotor(motor) { ShortestRun = TimeSpan.FromMilliseconds(60) };
+        var gamepadMotor = new AppleGamepadMotor(motor) { ShortestRun = TimeSpan.FromMilliseconds(60) };
 
         gamepadMotor.Run(0.5f);
         motor.Entered.Wait();
@@ -116,7 +116,7 @@ public class MacOSGamepadMotorTests
     public async Task APulseWhileTheLastIsEnded_IsRun()
     {
         var motor = new Motor { Gate = new ManualResetEventSlim(true) };
-        var gamepadMotor = new MacOSGamepadMotor(motor);
+        var gamepadMotor = new AppleGamepadMotor(motor);
         await Ask(gamepadMotor, 0.5f);
         motor.Gate.Reset();
         motor.Entered.Reset();
@@ -135,7 +135,7 @@ public class MacOSGamepadMotorTests
     public async Task StoppedByTheSystem_ItRunsAgain()
     {
         var motor = new Motor();
-        var gamepadMotor = new MacOSGamepadMotor(motor) { AfterFailure = TimeSpan.FromMilliseconds(200) };
+        var gamepadMotor = new AppleGamepadMotor(motor) { AfterFailure = TimeSpan.FromMilliseconds(200) };
         await Ask(gamepadMotor, 0.5f);
 
         motor.WasStopped = true;
@@ -156,7 +156,7 @@ public class MacOSGamepadMotorTests
     public async Task ThatCannotBeRun_IsTriedAgainOnlyAfterAWhile(bool throws)
     {
         var motor = new Motor { Fails = true, Throws = throws };
-        var gamepadMotor = new MacOSGamepadMotor(motor) { AfterFailure = TimeSpan.FromMilliseconds(200) };
+        var gamepadMotor = new AppleGamepadMotor(motor) { AfterFailure = TimeSpan.FromMilliseconds(200) };
 
         for (var frame = 0; frame < 10; frame++)
             await Ask(gamepadMotor, 0.1f * frame);
@@ -178,7 +178,7 @@ public class MacOSGamepadMotorTests
     public async Task StandingStillForLong_ItIsLetGoOf()
     {
         var motor = new Motor();
-        var gamepadMotor = new MacOSGamepadMotor(motor) { Ready = TimeSpan.FromMilliseconds(100) };
+        var gamepadMotor = new AppleGamepadMotor(motor) { Ready = TimeSpan.FromMilliseconds(100) };
         await Ask(gamepadMotor, 0.5f);
         await Task.Delay(200);
         gamepadMotor.Tick();
@@ -202,7 +202,7 @@ public class MacOSGamepadMotorTests
     public async Task Closed_ItIsLetGoOf_EvenWhileStarting()
     {
         var motor = new Motor { Gate = new ManualResetEventSlim() };
-        var gamepadMotor = new MacOSGamepadMotor(motor);
+        var gamepadMotor = new AppleGamepadMotor(motor);
 
         gamepadMotor.Run(1);
         motor.Entered.Wait();
@@ -221,7 +221,7 @@ public class MacOSGamepadMotorTests
     [Test]
     public async Task APlaceWithNoMotor_DoesNothing()
     {
-        var gamepadMotor = new MacOSGamepadMotor(null);
+        var gamepadMotor = new AppleGamepadMotor(null);
 
         await Ask(gamepadMotor, 1);
         gamepadMotor.Tick();
@@ -233,7 +233,7 @@ public class MacOSGamepadMotorTests
     public async Task Strengths_AreHeldWithinTheMotors()
     {
         var motor = new Motor();
-        var gamepadMotor = new MacOSGamepadMotor(motor);
+        var gamepadMotor = new AppleGamepadMotor(motor);
 
         await Ask(gamepadMotor, 7);
         await Ask(gamepadMotor, float.NaN);
@@ -241,7 +241,7 @@ public class MacOSGamepadMotorTests
         Assert.That(motor.Runs, Is.EqualTo(new[] { 1f, 0 }));
     }
 
-    private static Task Ask(MacOSGamepadMotor motor, float strength)
+    private static Task Ask(AppleGamepadMotor motor, float strength)
     {
         motor.Run(strength);
         return motor.Applying;
