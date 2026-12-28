@@ -651,6 +651,25 @@ public class LocalizeMarkupTests
     }
 
     [Test]
+    public void AnOverriddenTable_StaysTheLibrarys()
+    {
+        var library = AumlCodegenHarness.Project(
+            new Dictionary<string, string> { ["DeckStrings.en.alang"] = """<Language><Phrase Key="Close" Text="Close"/><Phrase Key="Open" Text="Open"/></Language>""" },
+            new Dictionary<string, string> { ["RootNamespace"] = "Test.Deck" });
+        var project = AumlCodegenHarness.Project(new Dictionary<string, string>
+        {
+            ["DeckStrings.en.alang"] = """<Language Overrides="DeckStrings"><Phrase Key="Close" Text="Shut"/></Language>""",
+            ["MainWindow.auml"] = AumlCodegenHarness.WindowHeader + """><TextBlock Text="{Localize DeckStrings.Open}"/></Window>""",
+        }, references: [library.Reference]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(project.Errors, Is.Empty, AumlCodegenHarness.Errors(project.Errors));
+            Assert.That(project.Source, Does.Contain("global::Test.Deck.DeckStrings.Current"));
+        });
+    }
+
+    [Test]
     public void ATableNobodyHas_FailsTheBuild()
     {
         var project = Project("""<TextBlock Text="{Localize Missing.Close}"/>""");
