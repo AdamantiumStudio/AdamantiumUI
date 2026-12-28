@@ -229,7 +229,7 @@ public class DefaultAumlTransformer : IAumlTransformer
                 var isDefault = false;
                 if (string.IsNullOrEmpty(argument.Name))
                 {
-                    var result = type.FindPropertyWithAttribute("Adamantium.UI.Core.MarkupExtensions.DefaultPropertyAttribute", out property);
+                    property = type.DefaultProperty();
                     isDefault = positional++ == 0;
                 }
                 else

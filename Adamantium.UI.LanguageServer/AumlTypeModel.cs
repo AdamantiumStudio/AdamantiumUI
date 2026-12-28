@@ -928,7 +928,7 @@ public sealed class AumlTypeModel
     /// <summary>The markup extension's positional/default argument property (the one marked
     /// <c>[DefaultProperty]</c>, e.g. <c>Binding.Path</c>), or null when the extension has none.</summary>
     public IResolvedProperty GetDefaultProperty(IResolvedType extensionType) =>
-        extensionType.FindPropertyWithAttribute("Adamantium.UI.Core.MarkupExtensions.DefaultPropertyAttribute", out var p) ? p : null;
+        extensionType.DefaultProperty();
 
     private static readonly string[] CommonColors =
     {

@@ -53,6 +53,20 @@ public class AumlMarkupExtensionProvideTests
     }
 
     [Test]
+    public void AnArgumentWithoutAName_GoesToTheDefaultProperty()
+    {
+        var errors = AumlCodegenHarness.Compile(AumlCodegenHarness.WindowHeader + " xmlns:t=\"clr-namespace:Adamantium.XamlTests;assembly=Adamantium.XamlTests\">" +
+            "<TextBlock Width=\"{t:Twice 21}\"/></Window>");
+        var loaded = AumlLoader.Load("<TextBlock " + Namespaces + " Width=\"{t:Twice 21}\"/>");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(errors, Is.Empty, string.Join(" | ", errors.Select(d => d.ToString())));
+            Assert.That(((TextBlock)loaded.Root)?.Width, Is.EqualTo(42), string.Join(" | ", loaded.Diagnostics));
+        });
+    }
+
+    [Test]
     public void InATemplate_TheProperty_TakesIt_ForEachBuild()
     {
         var result = AumlLoader.Load(
@@ -103,6 +117,7 @@ public static class Noted
 /// <summary>Twice its <see cref="Value"/>.</summary>
 public sealed class Twice : MarkupExtension
 {
+    [DefaultProperty]
     public double Value { get; set; }
 
     public override object ProvideObject(MarkupContext context) => Value * 2;
