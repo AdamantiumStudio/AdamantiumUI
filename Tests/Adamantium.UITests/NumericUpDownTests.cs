@@ -4,6 +4,7 @@ using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Controls.Text;
+using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.RoutedEvents;
 using Adamantium.UI.Core.Templates;
 using Adamantium.UI.Extensions;
@@ -55,6 +56,16 @@ public class NumericUpDownTests
     {
         var button = (RepeatButton)box.GetTemplateChild(part);
         button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, button) { RoutedEvent = ButtonBase.ClickEvent });
+    }
+
+    private sealed class Halves : ValueConverter
+    {
+        public override object Convert(object value, System.Type targetType, object parameter, CultureInfo culture) =>
+            string.Create(culture, $"{(double)value * 2} halves");
+
+        public override object ConvertBack(object value, System.Type targetType, object parameter,
+            CultureInfo culture) =>
+            double.TryParse(((string)value).Replace(" halves", ""), culture, out var halves) ? halves / 2 : null;
     }
 
     private sealed class Recorded : Adamantium.Core.Commands.ICommand
@@ -310,6 +321,47 @@ public class NumericUpDownTests
         box.StringFormat = "{0:N1} kg";
 
         Assert.That(TextOf(box).Text, Is.EqualTo("3.0 kg"));
+    }
+
+    // A number written and typed another way: halves here, as a clock's time is of hours.
+    [Test]
+    public void AConverter_WritesTheValue_AndReadsWhatIsTyped()
+    {
+        var box = NewBox(value: 2, max: 100);
+        box.Culture = CultureInfo.InvariantCulture;
+        box.StringFormat = "N2";
+        box.ValueConverter = new Halves();
+        var text = TextOf(box);
+        var written = text.Text;
+        text.Text = "7 halves";
+        text.RaiseEvent(new RoutedEventArgs(Adamantium.UI.Core.Input.FocusManager.LostFocusEvent));
+        var read = box.Value;
+        text.Text = "nothing of the kind";
+        text.RaiseEvent(new RoutedEventArgs(Adamantium.UI.Core.Input.FocusManager.LostFocusEvent));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(written, Is.EqualTo("4 halves"));
+            Assert.That(read, Is.EqualTo(3.5));
+            Assert.That(box.Value, Is.EqualTo(3.5));
+            Assert.That(text.Text, Is.EqualTo("7 halves"));
+        });
+    }
+
+    // A clock's colon is no part of a number: only a box whose text a converter reads lets it in.
+    [TestCase(false)]
+    [TestCase(true)]
+    public void ACharacterOfNoNumber_IsTyped_WhereAConverterReadsIt(bool isConverted)
+    {
+        var box = NewBox(value: 2, max: 100);
+        box.ValueConverter = isConverted ? new Halves() : null;
+        var typed = new Adamantium.UI.Core.Input.TextInputEventArgs(":")
+        {
+            RoutedEvent = Adamantium.UI.Core.Input.Keyboard.PreviewTextInputEvent
+        };
+        TextOf(box).RaiseEvent(typed);
+
+        Assert.That(typed.Handled, Is.EqualTo(!isConverted));
     }
 
     [Test]

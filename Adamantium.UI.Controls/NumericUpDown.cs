@@ -7,6 +7,7 @@ using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Controls;
+using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.RoutedEvents;
@@ -83,6 +84,12 @@ public class NumericUpDown : RangeLimitsBase, ITrackpadPanTarget
     /// format is 35 %, with the sign or without.</summary>
     public static readonly AdamantiumProperty StringFormatProperty = AdamantiumProperty.Register(
         nameof(StringFormat), typeof(string), typeof(NumericUpDown), new PropertyMetadata(null, OnFormatChanged));
+
+    /// <summary>Writes the value and reads what is typed in place of <see cref="StringFormat"/>: a clock's time of a
+    /// number of hours. What it reads as no number is not taken.</summary>
+    public static readonly AdamantiumProperty ValueConverterProperty = AdamantiumProperty.Register(
+        nameof(ValueConverter), typeof(IValueConverter), typeof(NumericUpDown),
+        new PropertyMetadata(null, OnFormatChanged));
 
     /// <summary>Culture used to write and to read the number back. Null = the current culture.</summary>
     public static readonly AdamantiumProperty CultureProperty = AdamantiumProperty.Register(
@@ -315,6 +322,12 @@ public class NumericUpDown : RangeLimitsBase, ITrackpadPanTarget
     {
         get => GetValue<string>(StringFormatProperty);
         set => SetValue(StringFormatProperty, value);
+    }
+
+    public IValueConverter ValueConverter
+    {
+        get => GetValue<IValueConverter>(ValueConverterProperty);
+        set => SetValue(ValueConverterProperty, value);
     }
 
     public CultureInfo Culture
@@ -621,12 +634,22 @@ public class NumericUpDown : RangeLimitsBase, ITrackpadPanTarget
 
     private string FormatValue(double value, CultureInfo culture)
     {
+        if (ValueConverter is { } converter)
+            return converter.Convert(value, typeof(string), null, culture)?.ToString() ?? string.Empty;
+
         var format = StringFormat;
         return string.IsNullOrEmpty(format) ? value.ToString(culture) : NumberInFormat.Write(value, format, culture);
     }
 
     private bool TryParse(string text, out double value)
-        => NumberInFormat.TryRead(text, StringFormat, ParsingNumberStyle, EffectiveCulture, out value);
+    {
+        if (ValueConverter is not { } converter)
+            return NumberInFormat.TryRead(text, StringFormat, ParsingNumberStyle, EffectiveCulture, out value);
+
+        var read = converter.ConvertBack(text, typeof(double), null, EffectiveCulture) as double?;
+        value = read ?? 0;
+        return read != null;
+    }
 
     private string ValueText() => Value.HasValue ? FormatValue(Value.Value) : string.Empty;
 
@@ -922,6 +945,9 @@ public class NumericUpDown : RangeLimitsBase, ITrackpadPanTarget
             e.Handled = true;
             return;
         }
+
+        // What a converter reads, only it knows.
+        if (ValueConverter != null) return;
 
         var numbers = EffectiveCulture.NumberFormat;
         foreach (var c in e.Text)
