@@ -95,11 +95,12 @@
              Validation.HasError, the line under it says why. -->
         <TextBlock x:Name="CheckedLabel" Text="{Localize TextStrings.CheckedTitle}" Margin="0,16,0,6"/>
         <StackPanel DataContext="{Binding NameCheck}">
-            <TextBox AutomationProperties.AutomationId="CheckedName" AutomationProperties.LabeledBy="{Binding ElementName=CheckedLabel}"
+            <TextBox x:Name="CheckedBox"
+                     AutomationProperties.AutomationId="CheckedName" AutomationProperties.LabeledBy="{Binding ElementName=CheckedLabel}"
                      Text="{Binding Name, Mode=TwoWay}"
                      Width="520" HorizontalAlignment="Left"/>
             <TextBlock AutomationProperties.AutomationId="CheckedNameError"
-                       Text="{Binding Error}" Margin="0,6,0,0"
+                       Text="{Binding (Validation.Error), ElementName=CheckedBox}" Margin="0,6,0,0"
                        Foreground="{ObservableResource SystemFillColorCritical}"/>
         </StackPanel>
 
