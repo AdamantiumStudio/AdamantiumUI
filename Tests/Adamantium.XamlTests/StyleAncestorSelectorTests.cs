@@ -217,6 +217,23 @@ public class StyleAncestorSelectorTests
         return Parse(selector).Match(button);
     }
 
+    [TestCase("#Launch", ExpectedResult = true, TestName = "AnIdAlone_IsTheElementOfIt")]
+    [TestCase("Button#Launch", ExpectedResult = true, TestName = "ATypeWithAnId_IsTheElementOfBoth")]
+    [TestCase("Button#Dock", ExpectedResult = false, TestName = "ATypeWithAnId_IsNotAnElementOfAnotherId")]
+    [TestCase("Border#Launch", ExpectedResult = false, TestName = "ATypeWithAnId_IsNotAnElementOfAnotherType")]
+    [TestCase("Button#Launch.Accent", ExpectedResult = true, TestName = "AnIdBeforeAClass_IsTheElementOfAll")]
+    [TestCase("Button.Accent#Launch", ExpectedResult = true, TestName = "AnIdAfterAClass_IsTheElementOfAll")]
+    [TestCase("Button#Launch.Big", ExpectedResult = false, TestName = "AnIdBeforeAClass_IsNotAnElementWithoutIt")]
+    [TestCase("#Launch.Accent", ExpectedResult = true, TestName = "AnIdWithAClass_IsTheElementOfBoth")]
+    [TestCase("Button#Launch[IsEnabled=False]", ExpectedResult = true, TestName = "AnIdBeforeACondition_IsTheElementOfIt")]
+    public bool ASelectorWithAnId(string selector)
+    {
+        var button = new Button { Id = "Launch" };
+        button.Classes.Add("Accent");
+
+        return Parse(selector).Match(button);
+    }
+
     [Test]
     public void AConditionOnAnAncestor_IsRefused()
     {
@@ -226,6 +243,7 @@ public class StyleAncestorSelectorTests
     [TestCase("Border Button")]
     [TestCase("Button[IsEnabled=False]")]
     [TestCase("#Launch")]
+    [TestCase("Button#Launch")]
     public void ABasedOnNamingMoreThanTypesAndClasses_IsRefused(string basedOn)
     {
         Assert.That(() => Style.CollectBases(Parse(basedOn), [], [], []), Throws.InvalidOperationException);
