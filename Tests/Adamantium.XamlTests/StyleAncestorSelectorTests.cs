@@ -223,11 +223,11 @@ public class StyleAncestorSelectorTests
         Assert.That(() => Parse("Border[IsEnabled=False] Button"), Throws.TypeOf<FormatException>());
     }
 
-    [Test]
-    public void ABasedOnNamingAncestors_IsRefused()
+    [TestCase("Border Button")]
+    [TestCase("Button[IsEnabled=False]")]
+    [TestCase("#Launch")]
+    public void ABasedOnNamingMoreThanTypesAndClasses_IsRefused(string basedOn)
     {
-        var theme = new Theme("ancestors");
-
-        Assert.That(() => theme.CollectBasedOn(Parse("Border Button"), [], []), Throws.InvalidOperationException);
+        Assert.That(() => Style.CollectBases(Parse(basedOn), [], [], []), Throws.InvalidOperationException);
     }
 }

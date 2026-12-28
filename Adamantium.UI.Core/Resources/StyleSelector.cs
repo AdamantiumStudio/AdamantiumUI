@@ -91,6 +91,21 @@ public class StyleSelector
     internal static IFundamentalUIComponent ParentOf(IFundamentalUIComponent node) =>
         node.LogicalParent ?? (node as IUIComponent)?.VisualParent;
 
+    internal bool NamesClasses => Classes.Count > 0 || ClassGroups.Count > 0;
+
+    /// <summary>The selector is met by an element of exactly <paramref name="type"/> with <paramref name="classes"/>,
+    /// wherever it stands and whatever its id: the look a style based on that type and those classes takes.</summary>
+    internal bool IsLookOf(Type type, HashSet<string> classes)
+    {
+        if (HasAncestors || Id != null || (Types.Count == 0 ? !NamesClasses : !Types.Any(t => t == type)))
+        {
+            return false;
+        }
+
+        return Classes.All(classes.Contains)
+               && (ClassGroups.Count == 0 || ClassGroups.Any(group => group.GetElements().All(classes.Contains)));
+    }
+
     // How closely this selector's type facet matches a control's runtime type: 0 = the selector targets the EXACT type,
     // N = it targets a type N inheritance steps up (a base). A selector with no type facet (class/id/condition only) is
     // the least type-specific. Used to order overlapping matched styles base-first so the most-derived one applies last.

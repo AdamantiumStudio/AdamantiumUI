@@ -298,6 +298,31 @@ public class ResourceManager : IResourceManager
         return bands;
     }
 
+    public IReadOnlyList<IReadOnlyList<Style>> GetStyleScopesOver(IFundamentalUIComponent element)
+    {
+        if (!_globalResources.HasStyles && !_localResources.HasStyles)
+        {
+            return [];
+        }
+
+        var scopes = new List<IReadOnlyList<Style>>();
+        for (var owner = element.LogicalParent; owner != null; owner = owner.LogicalParent)
+        {
+            if (_localResources.HasStylesOf(owner))
+            {
+                var styles = new List<Style>();
+                _localResources.CollectStyles(owner, styles);
+                scopes.Add(styles);
+            }
+        }
+
+        var global = new List<Style>();
+        _globalResources.CollectStyles(global);
+        scopes.Add(global);
+        scopes.Reverse();
+        return scopes;
+    }
+
     private int CountScopesOver(IFundamentalUIComponent element)
     {
         var scopes = 0;

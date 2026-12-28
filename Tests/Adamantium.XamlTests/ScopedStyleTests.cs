@@ -13,6 +13,7 @@ using Adamantium.UI.Core.Markup;
 using Adamantium.UI.Core.MarkupExtensions;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Core.Resources.Triggers;
+using Adamantium.UI.Core.TypeParsers;
 using NUnit.Framework;
 
 namespace Adamantium.XamlTests;
@@ -623,6 +624,64 @@ public class ScopedStyleTests
             Assert.That(plate.Height, Is.EqualTo(17), "the theme's style for the type it is based on");
             Assert.That(plate.Width, Is.EqualTo(42), "and its own setters over it");
         });
+    }
+
+    [Test]
+    public void AStyleBasedOnAClass_TakesTheClassStyleBesideIt()
+    {
+        var hatch = TestStyles.Create(typeof(Border), "Height", 17.0, className: "Hatch");
+        hatch.Setters.Add(new Setter("Width", 10.0));
+        var outer = TestStyles.Create(typeof(Border), "Width", 42.0, className: "Outer");
+        outer.BasedOn = new SelectorParser().Parse("Border.Hatch");
+        var plate = new Border { Classes = Classes.Parse("Outer") };
+        var scope = CreateScope(outer, hatch, TestStyles.Create(typeof(Border), "Height", 5.0));
+        scope.Children.Add(plate);
+        Show(scope);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(plate.Height, Is.EqualTo(17), "the class it is based on, over the plain type");
+            Assert.That(plate.Width, Is.EqualTo(42), "and its own setters over it");
+        });
+    }
+
+    [Test]
+    public void AStyleBasedOnAClass_TakesTheThemesStyleForIt_AndNoOtherClass()
+    {
+        var styles = ((Theme)_app.ThemeManager.CurrentTheme).MergedStyles;
+        styles.Add(TestStyles.Create(typeof(PlateLook), "Height", 17.0, className: "Hatch"));
+        styles.Add(TestStyles.Create(typeof(PlateLook), "Width", 5.0, className: "Other"));
+        var style = TestStyles.Create(typeof(Border), "Opacity", 0.5, className: "Plate");
+        style.BasedOn = new StyleSelector { Types = { typeof(PlateLook) }, Classes = { "Hatch" } };
+        var plate = new Border { Classes = Classes.Parse("Plate") };
+        var scope = CreateScope(style);
+        scope.Children.Add(plate);
+        Show(scope);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(plate.Height, Is.EqualTo(17));
+            Assert.That(plate.Width, Is.NaN);
+        });
+    }
+
+    [Test]
+    public void AStyleBasedOnAClass_FollowsTheScopeThatHasIt()
+    {
+        var outer = TestStyles.Create(typeof(Border), "Width", 42.0, className: "Outer");
+        outer.BasedOn = new SelectorParser().Parse("Border.Hatch");
+        var plate = new Border { Classes = Classes.Parse("Outer") };
+        var inner = CreateScope(TestStyles.Create(typeof(Border), "Height", 17.0, className: "Hatch"));
+        inner.Children.Add(plate);
+        var scope = CreateScope(outer);
+        scope.Children.Add(inner);
+        var window = Show(scope);
+        Assert.That(plate.Height, Is.EqualTo(17));
+
+        ResourceContext.SetResources(inner, CreateDictionary(TestStyles.Create(typeof(Border), "Height", 30.0, className: "Hatch")));
+        Settle(window);
+
+        Assert.That(plate.Height, Is.EqualTo(30));
     }
 
     [Test]

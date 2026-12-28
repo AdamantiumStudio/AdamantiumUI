@@ -46,8 +46,10 @@ public class Style : AdamantiumComponent
     public StyleSelector Selector { get; set; }
 
     /// <summary>Explicit style inheritance - the antidote to type matching being EXACT. The bases' setters and triggers
-    /// apply FIRST, so this style overrides them; several compose like mixins, left to right. Found by exact type in the
-    /// theme, recursively. Same type syntax as <see cref="Selector"/>. Under a selector that tests the element's
+    /// apply FIRST, so this style overrides them; several compose like mixins, left to right. Types and classes, as in
+    /// <see cref="Selector"/>: "Button.Accent" is all that a <c>Button</c> of the class <c>Accent</c> wears - by exact type,
+    /// recursively, in the theme and, for a style of no theme, in the styles over the element. An ancestor, an id or a
+    /// condition there throws. Under a selector that tests the element's
     /// properties ("TabControl[TabStripPlacement=Left]") the bases' triggers are in force only while the test holds, as
     /// this style's own are; the bases' setters apply as the bases' own, whatever the test says.</summary>
     public StyleSelector BasedOn { get; set; }
@@ -277,15 +279,17 @@ public class Style : AdamantiumComponent
     // The bases this style is BasedOn, base-first, deduped and recursive; empty when there is no BasedOn, the common
     // case. Memoized because a style's bases are constant for its lifetime - a theme swap builds fresh Style objects -
     // so thousands of identical containers do not each re-scan the theme.
-    private IReadOnlyList<Style> ResolveBases() => _resolvedBases ??= CollectBases(Theme as Theme);
+    private IReadOnlyList<Style> ResolveBases() => _resolvedBases ??= CollectBases(Theme as Theme, []);
 
-    private List<Style> CollectBases(Theme theme)
+    private bool HasBase => BasedOn is { } basedOn && (basedOn.Types.Count > 0 || basedOn.NamesClasses);
+
+    private List<Style> CollectBases(Theme theme, IReadOnlyList<IReadOnlyList<Style>> scopes)
     {
         var result = new List<Style>();
-        if (BasedOn is { Types.Count: > 0 } && theme != null)
+        if (HasBase)
         {
             var seen = new HashSet<Style> { this };   // guard against a self/cyclic BasedOn
-            theme.CollectBasedOn(BasedOn, result, seen);
+            CollectBases(BasedOn, [theme?.MergedStyles.Styles ?? [], .. scopes], result, seen);
         }
 
         foreach (var baseStyle in result)
@@ -297,15 +301,54 @@ public class Style : AdamantiumComponent
         return result;
     }
 
+    /// <summary>Adds the styles <paramref name="basedOn"/> names, each after its own bases and once: of every one of
+    /// <paramref name="sources"/> in turn, the theme's first, and within one those of more classes later.</summary>
+    internal static void CollectBases(StyleSelector basedOn, IReadOnlyList<IEnumerable<Style>> sources, List<Style> result,
+        HashSet<Style> seen)
+    {
+        // Where an element stands, which one it is and what state it is in are no look to take.
+        if (basedOn.HasAncestors || basedOn.HasConditions || basedOn.Id != null)
+        {
+            throw new InvalidOperationException(
+                $"BasedOn '{basedOn}' names an ancestor, an id or a condition: it takes types and classes alone.");
+        }
+
+        var classes = basedOn.Classes.Concat(basedOn.ClassGroups.SelectMany(group => group.GetElements())).ToHashSet();
+        IEnumerable<Type> types = basedOn.Types.Count > 0 ? basedOn.Types : [null];
+        foreach (var type in types)
+        {
+            foreach (var source in sources)
+            {
+                var looks = source.Where(style => style.Selector.IsLookOf(type, classes))
+                    .OrderBy(style => style.Selector.Classes.Count + style.Selector.ClassGroups.Count);
+                foreach (var style in looks)
+                {
+                    if (!seen.Add(style))
+                    {
+                        continue;
+                    }
+
+                    if (style.HasBase)
+                    {
+                        // A theme's own style is based on the theme alone.
+                        CollectBases(style.BasedOn, style.Theme != null ? [sources[0]] : sources, result, seen);
+                    }
+
+                    result.Add(style);
+                }
+            }
+        }
+    }
+
     private IReadOnlyList<Style> GetBasesFor(IFundamentalUIComponent component)
     {
-        if (Theme != null || BasedOn is not { Types.Count: > 0 })
+        if (Theme != null || !HasBase)
         {
             return ResolveBases();
         }
 
         var theme = GetThemeAt(component);
-        var bases = CollectBases(theme);
+        var bases = CollectBases(theme, GetScopesOver(component));
         _basesByComponent.AddOrUpdate(component, new AppliedBases(theme, bases));
         return bases;
     }
@@ -324,11 +367,15 @@ public class Style : AdamantiumComponent
     private static Theme GetThemeAt(IFundamentalUIComponent component) =>
         (ThemeContext.For(component) as Theme)?.VariantRoot;
 
-    /// <summary>The bases this style gave <paramref name="component"/> are still those of the theme in force there; when
-    /// another theme came in, a style of no theme is to be attached anew.</summary>
+    private static IReadOnlyList<IReadOnlyList<Style>> GetScopesOver(IFundamentalUIComponent component) =>
+        (component as FundamentalUIComponent)?.ResourceManager?.GetStyleScopesOver(component) ?? [];
+
+    /// <summary>The bases this style gave <paramref name="component"/> are still those of the theme and the scopes over it;
+    /// when they are others, a style of no theme is to be attached anew.</summary>
     internal bool HasBasesFor(IFundamentalUIComponent component) =>
         !_basesByComponent.TryGetValue(component, out var applied)
-        || ReferenceEquals(applied.Theme, GetThemeAt(component));
+        || ReferenceEquals(applied.Theme, GetThemeAt(component))
+        && applied.Bases.SequenceEqual(CollectBases(applied.Theme, GetScopesOver(component)));
 
     private int StyleBandOfSelector()
     {
