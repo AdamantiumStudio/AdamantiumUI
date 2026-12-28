@@ -2,6 +2,7 @@ using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Buttons;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Controls.Panels;
+using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core.Input;
 using NUnit.Framework;
 
@@ -63,6 +64,29 @@ public class FocusReturnTests
         focusReturn.Restore(overlay, panel);
 
         Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(field));
+    }
+
+    // The keyboard on a display goes by it: it leaves for a dialog over the field.
+    [Test]
+    public void AField_IsNotEdited_WhileWhatLiesOverItHasTheFocus()
+    {
+        var field = new TextBox();
+        var button = new Button();
+        var popup = new Popup { Child = button };
+        var panel = new StackPanel();
+        panel.Children.Add(field);
+        panel.Children.Add(popup);
+        var window = new Window { UIContext = TreeLoop.Context, Width = 200, Height = 100, Content = panel };
+        Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
+        FocusManager.Focus(field);
+        Assume.That(TreeLoop.Context.Focus.FindEditedEntry(), Is.SameAs(field));
+
+        popup.IsOpen = true;
+        Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
+        FocusManager.Focus(button);
+
+        Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(button));
+        Assert.That(TreeLoop.Context.Focus.FindEditedEntry(), Is.Null);
     }
 
     [Test]

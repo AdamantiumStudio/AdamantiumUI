@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Adamantium.Core.DependencyInjection;
+using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Controls.Primitives;
@@ -120,6 +121,32 @@ public class TextBoxThemeMenuTests
         Assert.That(rows.Skip(rows.IndexOf("Separator") + 1).First(), Is.EqualTo("Cut"));
         // By the word: under the caret, not under the box's left edge.
         Assert.That(box.ContextMenu.HorizontalOffset, Is.GreaterThan(box.Padding.Left + 1));
+    }
+
+    // The keyboard on a display goes by it: a word picked in the menu does not have it leave and come back.
+    [Test]
+    public void ABox_IsEditedStill_WhileItsMenuHasTheFocus()
+    {
+        UseFluent();
+        var box = new TextBox { Text = "This is" };
+        var window = Shown(new StackPanel { Children = { box } });
+        var row = new MenuItem { Header = "Thesis" };
+        box.ContextMenu.Items.Insert(0, row);
+        box.Focus();
+        box.ContextMenu.Open(box);
+        TreeLoop.Of(window);
+        Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
+        window.PopupLayer.UpdateLayout(new Size<double>(window.ClientWidth, window.ClientHeight));
+        var focus = window.UIContext.Focus;
+
+        row.Focus();
+
+        Assert.That(focus.Focused, Is.SameAs(row));
+        Assert.That(focus.FindEditedEntry(), Is.SameAs(box));
+
+        box.ContextMenu.IsOpen = false;
+
+        Assert.That(focus.Focused, Is.SameAs(box));
     }
 
     // A floating placeholder given later takes its strip above the lines, as one given from the start does.
