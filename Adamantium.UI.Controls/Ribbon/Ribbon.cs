@@ -1220,7 +1220,7 @@ public class Ribbon : Selector
 
         // The STRIP needs to know the context: the panel cuts its runs from neighboring headers and the theme paints
         // the header in the group's color. The strip holds headers, so the tab's group is copied onto its header.
-        header.ContextualGroup = GroupOf(item as RibbonTab);
+        header.ContextualGroup = GroupOf(item);
         Watch(header.ContextualGroup);
         header.Visibility = IsShown(header.ContextualGroup) ? Visibility.Visible : Visibility.Collapsed;
 
@@ -1339,12 +1339,13 @@ public class Ribbon : Selector
 
     // The tab states its group directly (code, or a view model that owns the contexts) or names it by key. The object
     // wins: a key is only how MARKUP points at one, since a group is not a visual and cannot be named as an element.
-    private RibbonContextualGroup GroupOf(RibbonTab tab)
+    // A tab given as data names it by key alone.
+    private RibbonContextualGroup GroupOf(object item)
     {
-        if (tab == null) return null;
-        if (tab.ContextualGroup is { } stated) return stated;
+        var tab = item as RibbonTab;
+        if (tab?.ContextualGroup is { } stated) return stated;
 
-        var key = tab.ContextualGroupKey;
+        var key = tab != null ? tab.ContextualGroupKey : (item as IRibbonContextualTab)?.ContextualGroupKey;
         if (string.IsNullOrEmpty(key) || _contextualGroups == null) return null;
 
         foreach (var group in _contextualGroups)
@@ -1419,7 +1420,7 @@ public class Ribbon : Selector
     {
         for (var i = Items.Count - 1; i >= 0; i--)
         {
-            if (Items[i] is RibbonTab tab && GroupOf(tab) == null) return i;
+            if (Items[i] is { } tab && GroupOf(tab) == null) return i;
         }
 
         return -1;

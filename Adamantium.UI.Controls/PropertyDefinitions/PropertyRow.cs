@@ -311,10 +311,10 @@ public class PropertyRow : Control
         _committing = true;
         try
         {
-            // A spinner or a slider still held, dragged or turned writes again soon: the line is settled once it is let
-            // go.
+            // A spinner, a slider or a curve's point still held, dragged or turned writes again soon: the line is
+            // settled once it is let go.
             var interactive = _editor is NumericUpDown { IsInteracting: true }
-                or SliderEditor { Slider.IsInteracting: true };
+                or SliderEditor { Slider.IsInteracting: true } or CurveLineEditor { Curve.IsInteracting: true };
             var written = Owner?.Write(this, Definition.ReadEditor(_editor), keepUnshown: true, interactive) ?? false;
             _interactionWritten |= written && interactive;
             return written;
@@ -1002,7 +1002,7 @@ public class PropertyRow : Control
         // A template with the whole line is as tall as it says: the first of its pictures would be cut to a line.
         var isOfWideTemplate = Definition is { SpansRow: true, EditorTemplate: not null };
         if (!isOfWideTemplate && _editor is not ToggleButton &&
-            _editor is not TextBox { AcceptsReturn: true } and not SliderEditor &&
+            _editor is not TextBox { AcceptsReturn: true } and not SliderEditor and not CurveLineEditor &&
             _editor is MeasurableUIComponent sized && Owner is { EditorHeight: > 0 })
         {
             sized.Height = Math.Max(Owner.EditorHeight, LineHeightOf(sized));
@@ -1027,6 +1027,12 @@ public class PropertyRow : Control
         {
             slider.ValueChanged += OnEditorValueChanged;
             slider.InteractionEnded += OnEditorInteractionEnded;
+        }
+
+        if (_editor is CurveLineEditor { Curve: var curve })
+        {
+            curve.ValuesChanged += OnEditorValueChanged;
+            curve.InteractionEnded += OnEditorInteractionEnded;
         }
 
         if (_editor is Selector chooser) chooser.SelectionChanged += OnEditorChosen;
@@ -1062,6 +1068,12 @@ public class PropertyRow : Control
             slider.InteractionEnded -= OnEditorInteractionEnded;
         }
 
+        if (_editor is CurveLineEditor { Curve: var curve })
+        {
+            curve.ValuesChanged -= OnEditorValueChanged;
+            curve.InteractionEnded -= OnEditorInteractionEnded;
+        }
+
         // A move cut off with its editor - the row rebuilt - is settled where it stood.
         SettleInteraction();
 
@@ -1087,7 +1099,7 @@ public class PropertyRow : Control
             // The swatch is named here for the same reason the spinner is: it CONTAINS a picker full of fields and
             // sliders, and a hunt for "the first focusable thing" would come back with one of those.
             if (child is NumericUpDown or DropDown or SegmentedControl or ToggleButton or TextBox or ColorPickerButton
-                or DateTimeField or DurationField or SliderEditor)
+                or DateTimeField or DurationField or SliderEditor or CurveLineEditor)
                 return (IInputComponent)child;
             if (FindEditor(child) is { } nested) return nested;
         }

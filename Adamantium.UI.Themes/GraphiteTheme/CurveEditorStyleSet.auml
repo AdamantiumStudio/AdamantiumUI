@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<StyleSet xmlns="http://adamantium/ui"
+          xmlns:x="http://adamantium/ui/xaml/extensions">
+
+    <!-- CurveEditor: it draws itself - a field, what lies under the curve, the curve in the accent and its points. -->
+    <Style Selector="CurveEditor">
+        <Setter Property="Focusable" Value="True"/>
+        <Setter Property="MinHeight" Value="40"/>
+        <Setter Property="CornerRadius" Value="0"/>
+        <Setter Property="Background" Value="{ObservableResource ControlFillColorTertiary}"/>
+        <Setter Property="Stroke" Value="{ThemeResource AccentFillColorDefault}"/>
+        <Setter Property="Fill" Value="{ThemeResource AccentFillColorSelection}"/>
+        <Setter Property="PointBrush" Value="{ObservableResource TextFillColorPrimary}"/>
+        <Setter Property="LineBrush" Value="{ObservableResource ControlStrokeColorDefault}"/>
+    </Style>
+
+    <Style Selector="CurveEditor">
+        <PropertyTrigger Property="IsEnabled" Value="false">
+            <Setter Property="Opacity" Value="0.5"/>
+        </PropertyTrigger>
+    </Style>
+
+</StyleSet>
