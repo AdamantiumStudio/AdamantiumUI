@@ -75,6 +75,8 @@ public class BindingPathTests
     [TestCase("<Button Command=\"{Binding Go}\"/>")]
     [TestCase("<TextBlock Text=\"{Binding Settings.Volume}\"/>")]
     [TestCase("<TextBlock Text=\"{Binding}\"/>")]
+    [TestCase("<TextBlock Text=\"{Binding (Validation.Error)}\"/>")]
+    [TestCase("<TextBlock x:Name=\"Other\"/><TextBlock Text=\"{Binding (Validation.Error), ElementName=Other}\"/>")]
     [TestCase("<TextBlock x:Name=\"Other\"/><TextBlock Text=\"{Binding Nope, ElementName=Other}\"/>")]
     [TestCase("<Grid DataContext=\"{Binding Settings}\"><TextBlock Text=\"{Binding Volume}\"/></Grid>")]
     [TestCase("<Grid><Grid.DataContext><MultiBinding><Binding Path=\"Settings\"/></MultiBinding></Grid.DataContext><TextBlock Text=\"{Binding Anything}\"/></Grid>")]

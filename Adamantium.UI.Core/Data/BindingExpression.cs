@@ -885,7 +885,7 @@ public class BindingExpression : BindingExpressionBase
    // property we bind.
    private void OnSourceComponentChanged(object sender, AdamantiumPropertyChangedEventArgs e)
    {
-      var ours = e.Property?.Name == SourcePropertyName;
+      var ours = PathSegments.IsChangedBy(SourcePropertyName, e.Property?.Name);
 
       if (_writingSource)   // our own TwoWay write-back - don't echo it back to the target
       {
