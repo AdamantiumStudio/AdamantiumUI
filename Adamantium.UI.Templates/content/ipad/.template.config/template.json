@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Adamantium Studio",
+  "classifications": [ "iOS", "Adamantium" ],
+  "identity": "Adamantium.UI.IPad.CSharp",
+  "groupIdentity": "Adamantium.UI.IPad",
+  "name": "Adamantium UI iPad Application",
+  "description": "Puts an Adamantium UI application on an iPad: a project beside it that starts the same application there. Built on a Mac with Xcode and the ios workload.",
+  "shortName": "adamantium-ipad",
+  "sourceName": "AdamantiumApp.IPad",
+  "defaultName": "AdamantiumApp.IPad",
+  "preferNameDirectory": true,
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  },
+  "symbols": {
+    "app": {
+      "type": "parameter",
+      "datatype": "text",
+      "displayName": "Application",
+      "description": "The application project to put on an iPad, a folder beside this one with a project of the same name.",
+      "defaultValue": "AdamantiumApp",
+      "replaces": "APP_NAME"
+    },
+    "appNamespace": {
+      "type": "derived",
+      "valueSource": "app",
+      "valueTransform": "safe_namespace",
+      "replaces": "ROOT_NAMESPACE"
+    },
+    "bundleId": {
+      "type": "parameter",
+      "datatype": "text",
+      "displayName": "Bundle ID",
+      "description": "The application's identifier at Apple, the one its signing profile is made for; com.companyname and the application's name when left out.",
+      "replaces": "com.companyname.APP_NAME"
+    }
+  },
+  "primaryOutputs": [
+    { "path": "AdamantiumApp.IPad.csproj" }
+  ]
+}

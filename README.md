@@ -278,7 +278,8 @@ scene comes from the engine the interface is drawn with, and its panel is an ele
 
 ## Tooling
 
-- **Templates:** `dotnet new adamantium-app`, `adamantium-viewlib` and `adamantium-controllib`.
+- **Templates:** `dotnet new adamantium-app`, `adamantium-viewlib`, `adamantium-controllib` and
+  `adamantium-ipad`.
 - **Rider:** the *Adamantium AUML* plugin adds a live preview beside the markup, drawn by the framework itself from the
   project's own build and in its own theme, plus completion, diagnostics and go to definition.
   <!-- TODO: link the plugin's JetBrains Marketplace page once it is published. -->
@@ -320,6 +321,24 @@ dotnet run
 | `adamantium-app` | An application: a window bound to its view-model. `--theme` picks `Fluent`, `Graphite` or `macOS`. |
 | `adamantium-viewlib` | A library of views, each with its view-model, for an application to place or navigate to. |
 | `adamantium-controllib` | A library of templated controls that bring their look into every theme. |
+| `adamantium-ipad` | A project that puts an application on an iPad. `--app` names the application, `--bundleId` its identifier at Apple. |
+
+### On an iPad
+
+An application gets a second project, beside its own, that starts it on an iPad with iPadOS 26 or later. It needs a Mac
+with Xcode, the `ios` workload, a signing certificate and a profile for the bundle identifier. From the folder that
+holds `MyApp`:
+
+```
+dotnet workload install ios
+dotnet new adamantium-ipad -n MyApp.IPad --app MyApp --bundleId com.mycompany.myapp
+cd MyApp.IPad
+dotnet publish
+xcrun devicectl device install app --device <iPad> bin/Release/net11.0-ios/ios-arm64/MyApp.IPad.app
+```
+
+Files the application reads from beside itself go along at the same paths. Only a folder named `Resources` is not allowed
+there by iOS.
 
 ### In Rider
 
@@ -331,7 +350,7 @@ dotnet run
 2. Restart Rider. If the project templates are not installed, Rider offers to install them; **Tools | Install
    Adamantium UI Templates** installs or updates them at any time.
 3. **File | New Solution** lists *Adamantium UI Application*, *Adamantium UI View Library* and *Adamantium UI Control
-   Library*.
+   Library*. *Adamantium UI iPad Application* is added to the solution of an existing application.
 4. Build the project once: the live preview of an `.auml` file runs on the project's own build.
 
 ## A window in AUML

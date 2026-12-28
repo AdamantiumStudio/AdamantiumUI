@@ -9,6 +9,19 @@
       Condition="'$(_AdamantiumTargetPlatform)' == 'ios' And '$(OutputType)' != 'Library'">true</_AdamantiumIOSApplication>
   </PropertyGroup>
 
+  <!-- The application is the desktop's own, which its iPad project refers to: a program there, a library here. -->
+  <PropertyGroup Condition="'$(_AdamantiumIOSApplication)' == 'true'">
+    <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
+  </PropertyGroup>
+
+  <!-- The assemblies below are not trimmed, so JSON by reflection works on, which trimming would switch off. What the
+       compiler says of whole assemblies out of packages is not the application's to correct; of the application's own
+       projects dotnet publish shows each warning, see AdamantiumIOSKeepsAssemblies. -->
+  <PropertyGroup Condition="'$(_AdamantiumIOSApplication)' == 'true'">
+    <JsonSerializerIsReflectionEnabledByDefault Condition="'$(JsonSerializerIsReflectionEnabledByDefault)' == ''">true</JsonSerializerIsReflectionEnabledByDefault>
+    <NoWarn>$(NoWarn);IL2104;IL3053</NoWarn>
+  </PropertyGroup>
+
   <!-- The collector lays its whole heap out once and at the start. Left to grow, it asks for 4 GB of addresses in one
        piece when a new part of the heap lies far from the others, which an iPad does not have: the application ends with
        an OutOfMemoryException while gigabytes are free. The sizes are in bytes: small objects, large ones, pinned. -->
@@ -24,13 +37,35 @@
     <RuntimeHostConfigurationOption Include="System.GC.HeapHardLimitPOH" Value="$(AdamantiumPinnedObjectHeapLimit)" />
   </ItemGroup>
 
+  <!-- What the application reads from beside itself goes along at the same path. The SDK takes only the files whose kind
+       it can tell by their extension, warns about the rest and leaves them out. Not taken: what starts the application
+       on the desktop, and the documentation of an assembly. A file whose PublishFolderType the project sets goes where
+       it says. iOS allows no folder named Resources beside an application: the SDK ends the build with an error. -->
+  <Target Name="AdamantiumIOSPlacesFiles" AfterTargets="ComputeResolvedFilesToPublishList"
+          Condition="'$(_AdamantiumIOSApplication)' == 'true'">
+    <ItemGroup>
+      <_AdamantiumLeftOutFile Include="@(ResolvedFileToPublish)"
+        Condition="'%(Filename)%(Extension)' == 'apphost'
+                   or $([System.String]::Copy('%(Filename)%(Extension)').EndsWith('.deps.json'))
+                   or $([System.String]::Copy('%(Filename)%(Extension)').EndsWith('.runtimeconfig.json'))
+                   or ('%(Extension)' == '.xml' and Exists('%(RootDir)%(Directory)%(Filename).dll'))" />
+      <ResolvedFileToPublish Remove="@(_AdamantiumLeftOutFile)" />
+      <_AdamantiumDataFile Include="@(ResolvedFileToPublish)"
+        Condition="'%(ResolvedFileToPublish.PublishFolderType)' == '' and '%(ResolvedFileToPublish.AssetType)' == ''
+                   and !$([System.Text.RegularExpressions.Regex]::IsMatch('%(Extension)', '(?i)^\.(dll|exe|pdb|dylib|so|a|config)$'))" />
+      <ResolvedFileToPublish Remove="@(_AdamantiumDataFile)" />
+      <ResolvedFileToPublish Include="@(_AdamantiumDataFile)" PublishFolderType="Resource" />
+    </ItemGroup>
+  </Target>
+
   <!-- Vulkan does not run here, and its bindings compiled ahead take 700 MB: a method for each pair of its
        structures. -->
   <ItemGroup Condition="'$(_AdamantiumIOSApplication)' == 'true'">
     <PublishReadyToRunExclude Include="Adamantium.Vulkan.dll" />
   </ItemGroup>
 
-  <!-- The markup, the themes and the containers find types by name: ours are not trimmed, nor the application's. -->
+  <!-- The markup, the themes and the containers find types by name: ours are not trimmed, nor the application's, which
+       is this project and those it refers to. -->
   <Target Name="AdamantiumIOSKeepsAssemblies" AfterTargets="ComputeResolvedFilesToPublishList"
           Condition="'$(_AdamantiumIOSApplication)' == 'true'">
     <ItemGroup>
@@ -38,6 +73,12 @@
         Condition="$([System.String]::Copy('%(Filename)%(Extension)').StartsWith('Adamantium.'))
                    and '%(Extension)' == '.dll'" />
       <TrimmerRootAssembly Include="$(AssemblyName)" Condition="!$(AssemblyName.StartsWith('Adamantium.'))" />
+      <_AdamantiumApplicationAssembly Include="@(ResolvedFileToPublish)"
+        Condition="'%(ResolvedFileToPublish.ReferenceSourceTarget)' == 'ProjectReference' and '%(Extension)' == '.dll'
+                   and !$([System.String]::Copy('%(Filename)').EndsWith('.resources'))
+                   and !$([System.String]::Copy('%(Filename)').StartsWith('Adamantium.'))" />
+      <TrimmerRootAssembly Include="@(_AdamantiumApplicationAssembly->'%(Filename)')" />
+      <IlcArg Include="@(_AdamantiumApplicationAssembly->'--nosinglewarnassembly:%(Filename)')" />
     </ItemGroup>
     <!-- Compiled ahead of time, an assembly named here is compiled whole. Of these only what is called: nothing in them
          is found by name, the bindings of Vulkan are vast, and the physics' filters nest in each other without end. -->

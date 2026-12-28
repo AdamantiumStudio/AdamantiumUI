@@ -17,12 +17,8 @@
          one the other needs a dotnet clean, or the .app keeps the assemblies it no longer runs. -->
     <PublishAot>true</PublishAot>
     <AdamantiumAumlAutoInclude>false</AdamantiumAumlAutoInclude>
-    <!-- The sandbox is a program of its own on the desktop, and a library here. -->
-    <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
-    <!-- What is ours is not trimmed, see below; the rest is not ours to correct. The sandbox saves its columns and
-         graphs as JSON by reflection, which trimming would switch off. -->
+    <!-- What is ours is not trimmed; the rest is not ours to correct. -->
     <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
-    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
     <ApplicationId>com.adamantiumstudio.metaltests</ApplicationId>
     <ApplicationTitle>Adamantium</ApplicationTitle>
     <ApplicationVersion>1</ApplicationVersion>
@@ -39,20 +35,15 @@
       Include="$(AdamantiumVulkanDir)Adamantium.Vulkan.Spirv\runtimes\ios-arm64\native\libspirv-cross-c-shared.dylib" />
   </ItemGroup>
 
-  <!-- What the sandbox reads from beside itself goes into the application as it lies there. Left out are the
-       native libraries of the desktops and what the desktop's sandbox brings along to be run. -->
-  <Target Name="PlaceSandboxFiles" AfterTargets="ComputeResolvedFilesToPublishList">
+  <!-- Project references hand over the native libraries of the desktops too, which a package does not, and the pointers
+       of Windows in a folder named Resources, which iOS refuses. -->
+  <Target Name="LeaveOutDesktopFiles" AfterTargets="ComputeResolvedFilesToPublishList">
     <ItemGroup>
-      <_SandboxFile Include="@(ResolvedFileToPublish)"
-        Condition="$([System.String]::Copy('%(RelativePath)').Replace('\', '/').StartsWith('Content/'))
-                   or $([System.String]::Copy('%(RelativePath)').Replace('\', '/').StartsWith('Sounds/'))
-                   or '%(RelativePath)' == 'window-icon.png'" />
       <_LeftOutFile Include="@(ResolvedFileToPublish)"
         Condition="$([System.String]::Copy('%(FullPath)').Contains('osx-arm64'))
                    or $([System.String]::Copy('%(Filename)').StartsWith('gameinput-c-shared'))
-                   or '%(Filename)' == 'apphost' or '%(Extension)' == '.json' or '%(Extension)' == '.cur'" />
-      <ResolvedFileToPublish Remove="@(_SandboxFile);@(_LeftOutFile)" />
-      <ResolvedFileToPublish Include="@(_SandboxFile)" PublishFolderType="Resource" />
+                   or '%(Extension)' == '.cur'" />
+      <ResolvedFileToPublish Remove="@(_LeftOutFile)" />
     </ItemGroup>
   </Target>
 

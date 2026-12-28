@@ -23,6 +23,12 @@
       "defaultValue": "AdamantiumApp",
       "replaces": "APP_NAME"
     },
+    "appNamespace": {
+      "type": "derived",
+      "valueSource": "app",
+      "valueTransform": "safe_namespace",
+      "replaces": "ROOT_NAMESPACE"
+    },
     "theme": {
       "type": "parameter",
       "datatype": "choice",

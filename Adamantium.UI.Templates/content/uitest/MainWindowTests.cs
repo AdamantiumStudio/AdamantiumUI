@@ -1,7 +1,7 @@
 using Adamantium.UI;
 using Adamantium.UI.Automation;
 using Adamantium.UI.Themes.THEME_NAMETheme;
-using APP_NAME;
+using ROOT_NAMESPACE;
 using NUnit.Framework;
 
 namespace AdamantiumApp.UITests;
@@ -33,7 +33,7 @@ public class MainWindowTests
 
         var window = await session.Find(By.Id("MainWindow")).GetAsync();
 
-        Assert.That(window.Name, Is.EqualTo("APP_NAME"));
+        Assert.That(window.Name, Is.EqualTo("ROOT_NAMESPACE"));
     }
 
     [Test]
@@ -43,6 +43,6 @@ public class MainWindowTests
 
         var window = await session.Find(By.Id("MainWindow")).WaitUntilAsync(info => !info.IsOffscreen);
 
-        Assert.That(window.Name, Is.EqualTo("APP_NAME"));
+        Assert.That(window.Name, Is.EqualTo("ROOT_NAMESPACE"));
     }
 }
