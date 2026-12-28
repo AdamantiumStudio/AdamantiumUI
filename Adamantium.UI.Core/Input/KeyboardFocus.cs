@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using Adamantium.UI.Core.Automation;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Core.Input;
@@ -294,6 +295,26 @@ public sealed class KeyboardFocus
       }
 
       return GetFocusedElement(scope);
+   }
+
+   // The entry being edited: around the focus, or while its context menu has the focus, the one the menu is of.
+   internal ITextEntry FindEditedEntry()
+   {
+      var focused = Focused as IUIComponent;
+      if (CommandManager.EntryAround(focused) is { } entry)
+      {
+         return entry;
+      }
+
+      for (var node = focused; node != null; node = FocusManager.ParentOf(node))
+      {
+         if (node is IContextMenu && FocusManager.ParentOf(node) is { } owner)
+         {
+            return CommandManager.EntryAround(GetFocusedElement(FocusManager.GetFocusScope(owner)) as IUIComponent);
+         }
+      }
+
+      return null;
    }
 
    private static IEnumerable<IInputComponent> GetFocusScopeAncestors(IInputComponent scope)

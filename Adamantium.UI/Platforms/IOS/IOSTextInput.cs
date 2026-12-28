@@ -127,13 +127,16 @@ internal sealed class IOSTextInput : ITextInputTarget
     private void Follow(bool showsKeyboard)
     {
         CaretMoved?.Invoke();
-        var entry = FindEntry();
-        TakesText = entry != null;
-        var view = TakesText ? _textView : _keysView;
+        TakesText = FindEntry() != null;
+
+        // Over a menu of the entry the keyboard stays, but does not come: the user may have hidden it.
+        var entry = FindEdited();
+        var isEdited = TakesText || entry != null && _textView != IntPtr.Zero && UIResponder.IsFirst(_textView);
+        var view = isEdited ? _textView : _keysView;
         var showedKeyboard = ShowsKeyboard;
         var wasProse = IsProse;
-        FollowBox(entry is TextBox box && SpellCheck.GetIsEnabled(box) ? box : null);
-        ShowsKeyboard = TakesText && showsKeyboard;
+        FollowBox(isEdited && entry is TextBox box && SpellCheck.GetIsEnabled(box) ? box : null);
+        ShowsKeyboard = TakesText ? showsKeyboard : isEdited && showedKeyboard;
         if (view == IntPtr.Zero)
         {
             return;
@@ -143,7 +146,7 @@ internal sealed class IOSTextInput : ITextInputTarget
         {
             UIResponder.BecomeFirst(view);
         }
-        else if (TakesText && (ShowsKeyboard != showedKeyboard || IsProse != wasProse))
+        else if (isEdited && (ShowsKeyboard != showedKeyboard || IsProse != wasProse))
         {
             UIResponder.ReloadInputViews(view);
         }
@@ -216,7 +219,7 @@ internal sealed class IOSTextInput : ITextInputTarget
     }
 
     /// <summary>What the user is to see as they type: the entry, or a tall one's caret; empty for none.</summary>
-    internal Rect FindShown() => FindEntry() is IUIComponent entry
+    internal Rect FindShown() => FindEdited() is IUIComponent entry
         ? EntryAboveKeyboard.FindShown(entry.TransformBoundsToVisual(_window), _window.InputMethodCaret)
         : Rect.Empty;
 
@@ -340,9 +343,27 @@ internal sealed class IOSTextInput : ITextInputTarget
     private void OnFocusMoved(object sender, FocusMovedEventArgs e)
     {
         // Without the keys the focus is followed as they are taken.
-        if (_hasKeys)
+        if (!_hasKeys)
         {
-            DropTyped();
+            return;
+        }
+
+        DropTyped();
+        if (e.NewFocus != null)
+        {
+            FollowFocus();
+        }
+        else
+        {
+            // A menu that closes lets go of it just to give it back.
+            _context.Dispatcher.Post(FollowLostFocus);
+        }
+    }
+
+    private void FollowLostFocus()
+    {
+        if (_hasKeys && _textView != IntPtr.Zero && _context.Focus.Focused == null)
+        {
             FollowFocus();
         }
     }
@@ -365,6 +386,11 @@ internal sealed class IOSTextInput : ITextInputTarget
         var focused = _context.Focus.Focused as IUIComponent;
         return ReferenceEquals(focused?.RootVisual?.Window, _window) ? CommandManager.EntryAround(focused) : null;
     }
+
+    // The entry with the focus, or the one whose menu has it.
+    private ITextEntry FindEdited() =>
+        _context.Focus.FindEditedEntry() is { } entry &&
+        ReferenceEquals((entry as IUIComponent)?.RootVisual?.Window, _window) ? entry : null;
 
     private NSRange TakeSelected()
     {
