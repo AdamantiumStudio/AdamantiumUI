@@ -11,6 +11,7 @@ using Adamantium.Multiverse.Input;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Input;
+using Adamantium.UI.Core.Printing;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Platforms.Apple;
 using Adamantium.UI.Threading;
@@ -31,6 +32,7 @@ internal sealed class IOSPlatform : IApplicationPlatform
     private readonly WindowSystemQueue _work;
     private readonly CFRunLoopSource _wake;
     private readonly IOSFileDialog _files;
+    private readonly IOSPrintPlatform _printing;
     private readonly List<IOSWindowWorker> _windows = [];
 
     // The application's first is always there, though UIKit may have none for it.
@@ -54,6 +56,8 @@ internal sealed class IOSPlatform : IApplicationPlatform
         Displays.Platform = new NoDesktop();
         _files = new IOSFileDialog(this);
         FileDialog.Platform = _files;
+        _printing = new IOSPrintPlatform(this);
+        SystemPrinting.Platform = _printing;
     }
 
     public event Action ModalLoopTick
@@ -339,7 +343,7 @@ internal sealed class IOSPlatform : IApplicationPlatform
     /// <summary>Closes the scene of one window. Any other left in it goes to where the user works.</summary>
     internal void CloseScene(IOSScene scene)
     {
-        _files.LeaveScene(scene);
+        CloseSheets(scene);
         _scenes.Remove(scene);
         GoOnWithout(scene);
 
@@ -376,7 +380,7 @@ internal sealed class IOSPlatform : IApplicationPlatform
             return;
         }
 
-        _files.LeaveScene(first);
+        CloseSheets(first);
         GoOnWithout(first);
         foreach (var window in windows)
         {
@@ -409,6 +413,13 @@ internal sealed class IOSPlatform : IApplicationPlatform
 
             waiting.ForEach(window => window.ShareScene());
         }
+    }
+
+    // The system's own, which go with the scene.
+    private void CloseSheets(IOSScene scene)
+    {
+        _files.LeaveScene(scene);
+        _printing.LeaveScene(scene);
     }
 
     private void GoOnWithout(IOSScene scene)
@@ -474,7 +485,7 @@ internal sealed class IOSPlatform : IApplicationPlatform
             return;
         }
 
-        _files.LeaveScene(scene);
+        CloseSheets(scene);
         foreach (var window in FindWindows(scene))
         {
             window.LeaveScene();
