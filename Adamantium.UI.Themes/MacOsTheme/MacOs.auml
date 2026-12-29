@@ -105,6 +105,7 @@
         <StyleInclude Source="{x:Type mac:MacOsColorPickerButtonStyleSet}"/>
         <StyleInclude Source="{x:Type mac:MacOsColorWheelStyleSet}"/>
         <StyleInclude Source="{x:Type mac:MacOsPointPickerStyleSet}"/>
+        <StyleInclude Source="{x:Type mac:MacOsCurveEditorStyleSet}"/>
         <StyleInclude Source="{x:Type shared:PrintDialogStyleSet}"/>
         <StyleInclude Source="{x:Type mac:MacOsRibbonStyleSet}"/>
         <StyleInclude Source="{x:Type mac:MacOsDataPagerStyleSet}"/>

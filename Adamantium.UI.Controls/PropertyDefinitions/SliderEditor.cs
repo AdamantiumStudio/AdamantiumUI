@@ -3,7 +3,6 @@ using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Media;
-using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Controls;
@@ -15,12 +14,9 @@ internal sealed class SliderEditor : Grid
     public static readonly AdamantiumProperty ValueProperty = AdamantiumProperty.Register(nameof(Value), typeof(object),
         typeof(SliderEditor), new PropertyMetadata(null, OnValueChanged));
 
-    private const double MarksSize = 10;
-
     private readonly TextBlock name = new();
     private readonly TextBlock text = new() { Margin = new Thickness(8, 0, 0, 0) };
-    private readonly Grid marks = new();
-    private string marksShown;
+    private readonly LineMarks marks = new();
 
     public SliderEditor()
     {
@@ -68,7 +64,7 @@ internal sealed class SliderEditor : Grid
     {
         name.Text = definition.Header?.ToString();
         text.Text = definition.TextOf(value);
-        ShowMarks(definition.Marks);
+        marks.Show(definition.Marks);
         Slider.Minimum = definition.Minimum;
         Slider.Maximum = definition.Maximum;
         Slider.TickFrequency = definition.Step;
@@ -88,36 +84,5 @@ internal sealed class SliderEditor : Grid
     {
         if (component is SliderEditor { Definition: { } definition } editor)
             editor.Show(definition, e.NewValue);
-    }
-
-    // Two columns for every space between words: each word but the first and the last stands over a pair's border.
-    private void ShowMarks(string words)
-    {
-        if (words == marksShown)
-            return;
-
-        marksShown = words;
-        marks.Children.Clear();
-        marks.ColumnDefinitions.Clear();
-        var shown = words?.Split(' ', StringSplitOptions.RemoveEmptyEntries) ?? [];
-        var last = shown.Length - 1;
-        for (var i = 0; i < last * 2; i++)
-            marks.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-
-        for (var i = 0; i <= last; i++)
-        {
-            var isInside = i > 0 && i < last;
-            var mark = new TextBlock
-            {
-                Text = shown[i],
-                FontSize = MarksSize,
-                HorizontalAlignment = isInside ? HorizontalAlignment.Center
-                    : i == 0 ? HorizontalAlignment.Left : HorizontalAlignment.Right
-            };
-            new ObservableResource("TextFillColorSecondary").Apply(mark, nameof(TextBlock.Foreground));
-            SetColumn(mark, i == 0 ? 0 : i * 2 - 1);
-            SetColumnSpan(mark, isInside ? 2 : 1);
-            marks.Children.Add(mark);
-        }
     }
 }
