@@ -553,6 +553,7 @@ public class IOSAccessibilityTests
             Assert.That(box.TakesText, Is.True);
             Assert.That(box.CanPress, Is.False);
             Assert.That(box.OpensApart, Is.True);
+            Assert.That(box.Traits, Is.EqualTo(UIAccessibilityTraits.None), "a field, not a button");
             Assert.That(AccessiblePeers.TextOf(box.Peer), Is.Not.Null, "its text is read by letters");
         });
     }

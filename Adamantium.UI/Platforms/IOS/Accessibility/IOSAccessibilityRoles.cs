@@ -102,6 +102,8 @@ internal static class IOSAccessibilityRoles
         AutomationControlType.Button or AutomationControlType.SplitButton or AutomationControlType.MenuItem
             when peer.GetPattern(PatternId.Toggle) != null =>
             UIAccessibilityTraits.Button | UIAccessibilityTraits.ToggleButton,
+        // One that is typed into is a field of text, not a button.
+        AutomationControlType.ComboBox when peer.GetPattern(PatternId.Text) != null => UIAccessibilityTraits.None,
         AutomationControlType.Button or AutomationControlType.SplitButton or AutomationControlType.MenuItem
             or AutomationControlType.ComboBox or AutomationControlType.RadioButton or AutomationControlType.TabItem =>
             UIAccessibilityTraits.Button,
