@@ -31,7 +31,7 @@ public sealed class SolidColorBrush: Brush
    public Color Color
    {
       get => GetValue<Color>(ColorProperty);
-      set { if (IsFrozen) return; SetValue(ColorProperty, value); }
+      set { SetValue(ColorProperty, value); }
    }
 
    public override PrintForm PrintForm => PrintForm.Vector;

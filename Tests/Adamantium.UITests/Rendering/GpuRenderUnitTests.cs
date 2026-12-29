@@ -17,7 +17,6 @@ using Adamantium.UI.FX;
 using Adamantium.UI.Rendering;
 using Adamantium.UI.Rendering.Payloads;
 using Adamantium.UI.Rendering.RenderUnits;
-using Adamantium.Vulkan.Core;
 using NUnit.Framework;
 
 namespace Adamantium.UITests.Rendering;
@@ -380,18 +379,13 @@ public class GpuRenderUnitTests
     }
 
     [Test]
-    public void HeadlessPresenter_BuildsSwapchain_WhenExtensionAvailable()
+    public void HeadlessPresenter_IsMadeOnAnyDevice()
     {
-        // VK_EXT_headless_surface is loader-provided and absent on some loaders (e.g. this dev box, loader
-        // 1.4.321). Skip cleanly where it's unavailable; validate the window-less swapchain where it exists.
-        if (!_device.MainDevice.VulkanInstance.IsExtensionEnabled("VK_EXT_headless_surface"))
-            Assert.Ignore("The instance has no VK_EXT_headless_surface - headless-swapchain path unavailable here.");
-
         var parameters = new PresentationParameters(PresenterType.Headless, 256, 256, IntPtr.Zero);
-        var presenter = GraphicsPresenter.Create(_device, parameters, "test_headless");
+        var presenter = _device.CreatePresenter(parameters, "test_headless");
 
-        Assert.That(presenter, Is.InstanceOf<HeadlessPresenter>());
-        Assert.That(presenter.RenderTarget, Is.Not.Null, "headless swapchain must expose a render target");
+        TestContext.WriteLine($"Headless presenter = {presenter.GetType().Name}");
+        Assert.That(presenter.RenderTarget, Is.Not.Null, "a headless presenter must expose a render target");
         Assert.That(presenter.GetCurrentImage(), Is.Not.Null);
 
         presenter.Dispose();
@@ -403,8 +397,7 @@ public class GpuRenderUnitTests
         var factory = new RenderUnitFactory(_device, _resourceFactory);
         using var renderer = new OffscreenTestRenderer(_device, factory, 64, 64);
 
-        // Headless extension is absent on this box -> RenderTarget fallback (would be Headless on Linux/Mesa).
-        TestContext.WriteLine($"Offscreen presenter kind = {renderer.PresenterKind}");
+        TestContext.WriteLine($"Offscreen presenter = {renderer.Presenter.GetType().Name}");
 
         var root = new TestRoot(64, 64);
         // Two differently-colored rects, separated horizontally and centered vertically (so the sample points
@@ -499,7 +492,7 @@ public class GpuRenderUnitTests
     }
 
     // The framework adorner stage: a SelectionAdorner drawn as a SECOND pass on top of the content. Proves the
-    // overlay renders over the content (white corner handle sits outside the red box, on a cleared background) -
+    // overlay renders over the content (the frame covers the red box's edge, the background stays cleared) -
     // i.e. RenderBounds-driven tooling frames from the framework, not the host. Raw BGRA copied out avoids Image.Load.
     [Test]
     public void Adorner_DrawsSelectionFrame_OnTopOfContent()
@@ -514,7 +507,7 @@ public class GpuRenderUnitTests
         var root = new TestRoot(64, 64);
         root.Add(box);
 
-        // Selection frame on the box: drawn on top, a couple px outside its bounds, with white corner handles.
+        // Selection frame on the box: drawn on top, just inside its bounds, with no corner handles.
         renderer.Adorners = [new Adamantium.UI.Controls.Adorners.SelectionAdorner(box)];
 
         Assert.That(renderer.RenderFrame(root), Is.True, "off-screen frame must render");
@@ -532,7 +525,8 @@ public class GpuRenderUnitTests
             {
                 Assert.That(Red(30, 30), Is.True, "content (red box) must render");
                 Assert.That(Black(2, 2), Is.True, "background outside the adorned area stays cleared");
-                Assert.That(White(15, 15), Is.True, "selection handle must render ON TOP, tucked inside the box corner");
+                Assert.That(Red(12, 30), Is.False, "the selection frame renders ON TOP of the box's edge");
+                Assert.That(White(15, 15), Is.False, "no corner handle: nothing is dragged by its corners");
             });
         }
         finally { System.IO.File.Delete(path); }
@@ -758,7 +752,7 @@ public class GpuRenderUnitTests
             Assert.Multiple(() =>
             {
                 Assert.That(AnyFrameInLeftStrip(), Is.True, "frame is drawn INSIDE the left edge, not clipped off-window");
-                Assert.That(AnyWhiteInTopLeft(), Is.True, "a corner handle sits inside the top-left corner");
+                Assert.That(AnyWhiteInTopLeft(), Is.False, "no corner handle in the top-left corner");
                 Assert.That(Red(32, 32), Is.True, "the element still shows through the center");
             });
         }
@@ -772,7 +766,7 @@ public class GpuRenderUnitTests
     public void StateCache_PerDrawBlendChange_IsHonored()
     {
         var prms = new PresentationParameters(PresenterType.RenderTarget, 64, 64, IntPtr.Zero);
-        using var presenter = GraphicsPresenter.Create(_device, prms, "blend_test");
+        using var presenter = _device.CreatePresenter(prms, "blend_test");
 
         // Unbatched: the blend equation lives on the unit's OWN GeometryRenderer, which a batched rect does not have.
         // ONE effect for both, as a render unit factory shares it: the pass stays bound and only the blend changes.
@@ -788,8 +782,8 @@ public class GpuRenderUnitTests
         left.Update(Matrix4x4F.Identity, proj, 1.0);
         right.Update(Matrix4x4F.Identity, proj, 1.0);
 
-        var vp = new Viewport { Width = 64, Height = 64, MinDepth = 0, MaxDepth = 1 };
-        var sc = new Rect2D { Offset = new Offset2D(), Extent = new Extent2D { Width = 64, Height = 64 } };
+        var vp = new Viewport<float>(0, 0, 64, 64, 0, 1);
+        var sc = new Rectangle<int>(0, 0, 64, 64);
 
         _device.ClearColor = Colors.Black;
         _device.SetRenderTargets(presenter.RenderTarget);
@@ -834,19 +828,18 @@ public class GpuRenderUnitTests
     [Test]
     public void GraphicsResources_Unregister_OnDispose()
     {
-        var device = (GraphicsDevice)_device;
-        int before = device.RegisteredResourceCount;
+        int before = _device.RegisteredResourceCount;
 
         var verts = new Adamantium.Graphics.Core.Vertices.UIVertex[3];
-        var buffers = new System.Collections.Generic.List<Adamantium.Graphics.Buffer>();
+        var buffers = new System.Collections.Generic.List<IBuffer>();
         for (int i = 0; i < 50; i++)
             buffers.Add(Adamantium.Graphics.Buffer.Vertex.New(_device, verts));
 
-        Assert.That(device.RegisteredResourceCount, Is.EqualTo(before + 50), "resources must register on creation");
+        Assert.That(_device.RegisteredResourceCount, Is.EqualTo(before + 50), "resources must register on creation");
 
         foreach (var b in buffers) b.Dispose();
 
-        Assert.That(device.RegisteredResourceCount, Is.EqualTo(before), "disposed resources must unregister (no leak)");
+        Assert.That(_device.RegisteredResourceCount, Is.EqualTo(before), "disposed resources must unregister (no leak)");
     }
 
     // Leak regression: disposing a unit must dispose its renderers (geometry + stroke). Previously the unit
@@ -854,12 +847,10 @@ public class GpuRenderUnitTests
     [Test]
     public void RenderUnit_Dispose_FreesItsRenderers()
     {
-        var device = (GraphicsDevice)_device;
-
         var prms = new PresentationParameters(PresenterType.RenderTarget, 64, 64, IntPtr.Zero);
-        using var presenter = GraphicsPresenter.Create(_device, prms, "dispose_test");
+        using var presenter = _device.CreatePresenter(prms, "dispose_test");
         var effect = (UIBasicEffect)_effect.Clone();
-        var before = device.RegisteredResourceCount;   // taken AFTER the presenter and the effect, so only the unit's resources count
+        var before = _device.RegisteredResourceCount;   // taken AFTER the presenter and the effect, so only the unit's resources count
 
         // Unbatched: only a unit that owns renderers has buffers to leak (a batched rect allocates none by design).
         var unit = new RectangleRenderUnit(
@@ -870,10 +861,10 @@ public class GpuRenderUnitTests
         // its ring slot there), so constructing the unit allocates nothing - it must actually be drawn once before there
         // is anything to leak.
         DrawOnce(presenter, unit);
-        Assert.That(device.RegisteredResourceCount, Is.GreaterThan(before), "drawing the unit allocates its geometry + stroke buffers");
+        Assert.That(_device.RegisteredResourceCount, Is.GreaterThan(before), "drawing the unit allocates its geometry + stroke buffers");
 
         unit.Dispose();
-        Assert.That(device.RegisteredResourceCount, Is.EqualTo(before),
+        Assert.That(_device.RegisteredResourceCount, Is.EqualTo(before),
             "disposing a unit must dispose its renderers' buffers (they leaked on every rebuild/resize)");
     }
 
@@ -890,8 +881,8 @@ public class GpuRenderUnitTests
         _device.MSAALevel = presenter.MSAALevel;
         _device.Presenter = presenter;
         Assert.That(_device.BeginDraw(), Is.True);
-        _device.SetViewports(new Viewport { Width = 64, Height = 64, MinDepth = 0, MaxDepth = 1 });
-        _device.SetScissors(new Rect2D { Offset = new Offset2D(), Extent = new Extent2D { Width = 64, Height = 64 } });
+        _device.SetViewports(new Viewport<float>(0, 0, 64, 64, 0, 1));
+        _device.SetScissors(new Rectangle<int>(0, 0, 64, 64));
         unit.PreRender();
         unit.Render();
         _device.EndDraw();
@@ -906,14 +897,13 @@ public class GpuRenderUnitTests
     [Test]
     public void RenderTarget_Dispose_FreesResolveTexture()
     {
-        var device = (GraphicsDevice)_device;
-        var before = device.RegisteredResourceCount;
+        var before = _device.RegisteredResourceCount;
 
-        var rt = device.CreateRenderTarget(64, 64, MSAALevel.X4, SurfaceFormat.R8G8B8A8.UNorm);
-        Assert.That(device.RegisteredResourceCount, Is.GreaterThan(before), "RT + its resolve texture register");
+        var rt = _device.CreateRenderTarget(64, 64, MSAALevel.X4, SurfaceFormat.R8G8B8A8.UNorm);
+        Assert.That(_device.RegisteredResourceCount, Is.GreaterThan(before), "RT + its resolve texture register");
 
         rt.Dispose();
-        Assert.That(device.RegisteredResourceCount, Is.EqualTo(before),
+        Assert.That(_device.RegisteredResourceCount, Is.EqualTo(before),
             "disposing a RenderTarget must also free its resolve texture (it leaked on every resize)");
     }
 
@@ -991,6 +981,43 @@ public class GpuRenderUnitTests
         Assert.That(worst, Is.LessThanOrEqualTo(2), "the paletted frame differs from the full-color one");
     }
 
+    // The card was opened again and what lived on it died: the frames are decoded and uploaded once more.
+    [Test]
+    public void AnAnimationWhoseTexturesDiedWithTheirDevice_IsBuiltAgain()
+    {
+        const int side = 64;
+        var resources = new DeviceResourceFactory(_device);
+        using var picture = Animation();
+        BuildFrameArray(picture, resources);
+        var (array, palette) = (picture.FrameArrayTexture, picture.FramePalette);
+        Assume.That(palette, Is.Not.Null, "precondition: the animation fits one palette");
+        var before = DrawnFrame();
+        GpuTestDevice.Reclaim();
+        array.Dispose();
+        palette.Dispose();
+
+        BuildFrameArray(picture, resources);
+
+        Assert.That(picture.FrameArrayTexture, Is.Not.Null.And.Not.SameAs(array));
+        Assert.That(picture.FramePalette, Is.Not.Null.And.Not.SameAs(palette));
+        Assert.That(before.Distinct().Count(), Is.GreaterThan(100), "precondition: the picture was actually drawn");
+        Assert.That(DrawnFrame(), Is.EqualTo(before));
+
+        uint[] DrawnFrame()
+        {
+            using var renderer = new OffscreenTestRenderer(_device, new RenderUnitFactory(_device, resources), side, side)
+            {
+                ClearColor = Colors.Black
+            };
+            var root = new TestRoot(side, side);
+            root.Add(new TestControl
+            {
+                RenderAction = s => s.DrawImageFrame(picture, null, new Rect(0, 0, side, side), new CornerRadius(0), 0)
+            });
+            return Drawn(renderer, root, side, side);
+        }
+    }
+
     // Freed on the finalizer thread, the textures left the registry under another test and could die under a frame.
     [Test]
     public void AnAnimationNobodyDisposed_RetiresItsTextures_FromTheFinalizerToo()
@@ -1061,7 +1088,7 @@ public class GpuRenderUnitTests
         public ITexture CreateTexture(TextureDescription description, byte[] pixelData) => throw new NotSupportedException();
         public ITexture CreateTextureArray(TextureDescription description, System.Collections.Generic.IReadOnlyList<byte[]> layers) => throw new NotSupportedException();
         public ITexture ImportSharedSurface(SharedSurfaceDescriptor descriptor) => throw new NotSupportedException();
-        public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, ImageLayout desiredLayout) => throw new NotSupportedException();
+        public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, TextureLayout desiredLayout) => throw new NotSupportedException();
         public FontRenderer GetFontRenderer(IGraphicsDevice graphicsDevice) => throw new NotSupportedException();
     }
 }

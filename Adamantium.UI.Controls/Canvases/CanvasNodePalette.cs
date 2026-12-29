@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using Adamantium.MVVM;
 using Adamantium.UI.Controls.Automation;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
@@ -10,8 +9,8 @@ using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Controls.Canvases;
 
-/// <summary>The searchable list of <see cref="NodeGraph.NodeKinds"/>, opened where a wire was dropped or a node is
-/// placed; picking one places the node and closes the list.</summary>
+/// <summary>The searchable list of <see cref="NodeGraph.NodeKinds"/>, the Nodes face of a graph's panel; a kind dragged
+/// out of it onto the plane places its node where it is let go. A click only selects it.</summary>
 public class CanvasNodePalette : Control, ICanvasPart
 {
     public static readonly AdamantiumProperty CanvasProperty = AdamantiumProperty.Register(nameof(Canvas),
@@ -25,18 +24,6 @@ public class CanvasNodePalette : Control, ICanvasPart
     /// <summary>The families to show, already narrowed - see <see cref="CanvasNodeGroup"/>.</summary>
     public static readonly AdamantiumProperty GroupsProperty = AdamantiumProperty.Register(nameof(Groups),
         typeof(IEnumerable), typeof(CanvasNodePalette), new PropertyMetadata(null));
-
-    /// <summary>The catalog entry picked, handed straight to the canvas; held here because a two-way binding through
-    /// <c>Canvas.PickedKind</c> never wrote back.</summary>
-    public static readonly AdamantiumProperty PickedKindProperty = AdamantiumProperty.Register(nameof(PickedKind),
-        typeof(ICanvasNodeKind), typeof(CanvasNodePalette),
-        new PropertyMetadata(null, PropertyMetadataOptions.BindsTwoWayByDefault, OnPickedKindChanged));
-
-    public ICanvasNodeKind PickedKind
-    {
-        get => GetValue<ICanvasNodeKind>(PickedKindProperty);
-        set => SetValue(PickedKindProperty, value);
-    }
 
     /// <summary>The plane this palette puts nodes on.</summary>
     public InfiniteCanvas Canvas
@@ -57,57 +44,32 @@ public class CanvasNodePalette : Control, ICanvasPart
         private set => SetCurrentValue(GroupsProperty, value);
     }
 
-    private AdamantiumCommand _close;
+    // The field typed into, which takes the typing when a node is asked for.
+    private InputUIComponent _search;
 
-    /// <summary>Puts the list away without choosing anything.</summary>
-    public AdamantiumCommand CloseCommand => _close ??= new AdamantiumCommand(Close);
-
-    // A CURRENT value and not a Local one: what a person types lives in the field's own two-way binding, and a command
-    // answering in the Local slot would mask that binding - and any trigger a theme puts here - from then on.
-    private void Cleared() => SetCurrentValue(SearchProperty, String.Empty);
-
-    private void Close()
+    public override void OnApplyTemplate()
     {
-        if (Canvas is NodeGraph graph) graph.SetCurrentValue(NodeGraph.IsPaletteOpenProperty, false);
-
-        Cleared();
+        base.OnApplyTemplate();
+        _search = GetTemplateChild("PART_Search") as InputUIComponent;
     }
 
-    // One answer at a time: handing the kind on writes here again to let the row go, and that must not read as a
-    // second pick.
-    private bool _answering;
-
-    private static void OnPickedKindChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
-    {
-        if (component is not CanvasNodePalette palette || palette._answering) return;
-        if (e.NewValue is not ICanvasNodeKind picked) return;
-
-        palette._answering = true;
-        try
-        {
-            if (palette.Canvas is NodeGraph graph)
-            {
-                graph.SetCurrentValue(NodeGraph.PickedKindProperty, picked);
-
-                // ...and the graph lets go of it too, or the SAME kind picked a second time is not a change and the
-                // list answers nothing at all.
-                graph.SetCurrentValue(NodeGraph.PickedKindProperty, null);
-            }
-
-            palette.SetCurrentValue(PickedKindProperty, null);
-        }
-        finally
-        {
-            palette._answering = false;
-        }
-    }
+    private void OnNodeListAsked(object sender, EventArgs e) => PostToLoop(() => _search?.Focus());
 
     private static void OnCanvasChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
     {
         if (component is not CanvasNodePalette palette) return;
 
-        if (e.OldValue is NodeGraph was) was.NodeKindsChanged -= palette.OnKindsChanged;
-        if (e.NewValue is NodeGraph now) now.NodeKindsChanged += palette.OnKindsChanged;
+        if (e.OldValue is NodeGraph was)
+        {
+            was.NodeKindsChanged -= palette.OnKindsChanged;
+            was.NodeListAsked -= palette.OnNodeListAsked;
+        }
+
+        if (e.NewValue is NodeGraph now)
+        {
+            now.NodeKindsChanged += palette.OnKindsChanged;
+            now.NodeListAsked += palette.OnNodeListAsked;
+        }
 
         palette.Gather();
     }

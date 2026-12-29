@@ -27,7 +27,7 @@ public class ConnectionItem : AdamantiumViewModel, ICanvasItem
     }
 
     /// <summary>The socket it leaves - an output, in a graph that runs one way. Read off the node's current control, so
-    /// a wire kept by the history still ends on the right socket after the node is shown by a new control.</summary>
+    /// a wire held by the history still ends on the right socket after the node is shown by a new control.</summary>
     public CanvasNodePin FromPin => _leaves.On(_from);
 
     /// <summary>The socket it arrives at.</summary>
@@ -345,7 +345,7 @@ public class ConnectionItem : AdamantiumViewModel, ICanvasItem
         return new Vector2<double>(item.World.X + local.X, item.World.Y + local.Y);
     }
 
-    // Where a pin sits on its node: which side and how far along. A pin not on the node is kept as it is.
+    // Where a pin sits on its node: which side and how far along. A pin not on the node is left as it is.
     private readonly struct PinPlace
     {
         private readonly bool _input;

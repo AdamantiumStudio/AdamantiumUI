@@ -20,6 +20,7 @@ public class Image : InputUIComponent, IDesignTimeAnimatedMedia
    private BitmapImage _bitmap;
    private BitmapFrame _frame;
    private ImageBrush _tiling;
+   private DrawingGroupOptions _drawingCut;
    private BitmapFrame _oldFrame;
    private UInt64 _currentReplayIteration;
    private BitmapSource _shrunk;
@@ -720,28 +721,27 @@ public class Image : InputUIComponent, IDesignTimeAnimatedMedia
       // Before the size is read: a drawing source's extent can itself come from bindings inside the drawing.
       EnsureDrawingAttached();
 
-      if (Source != null)
-      {
-         var source = Source;
-
-         var size = CalculateScaling(Stretch, availableSize, new Size<double>(source.Width, source.Height));
-         return size;
-      }
-
-      return Size<double>.Zero;
+      return TakenWithin(availableSize);
    }
 
    protected override Size<double> ArrangeOverride(Size<double> finalSize)
    {
       // Stretch alignment takes the whole slot and OnRender centers the picture in it; other alignments shrink to the
       // fitted picture. No source still takes its slot, so an unfilled image remains selectable.
-      var fitted = Source != null
-         ? CalculateScaling(Stretch, finalSize, new Size<double>(Source.Width, Source.Height))
-         : Size<double>.Zero;
+      var taken = TakenWithin(finalSize);
 
       return new Size<double>(
-         HorizontalAlignment == HorizontalAlignment.Stretch ? finalSize.Width : fitted.Width,
-         VerticalAlignment == VerticalAlignment.Stretch ? finalSize.Height : fitted.Height);
+         HorizontalAlignment == HorizontalAlignment.Stretch ? finalSize.Width : taken.Width,
+         VerticalAlignment == VerticalAlignment.Stretch ? finalSize.Height : taken.Height);
+   }
+
+   private Size<double> TakenWithin(Size<double> room)
+   {
+      if (Source == null) return Size<double>.Zero;
+
+      // What reaches past the room - UniformToFill, None - is cut off by it, not grown into.
+      var fitted = CalculateScaling(Stretch, room, new Size<double>(Source.Width, Source.Height));
+      return new Size<double>(Math.Min(fitted.Width, room.Width), Math.Min(fitted.Height, room.Height));
    }
 
    protected override AutomationPeer OnCreateAutomationPeer() =>
@@ -800,7 +800,7 @@ public class Image : InputUIComponent, IDesignTimeAnimatedMedia
             .DrawRectangle(ground, new Rect(0, 0, Bounds.Width, Bounds.Height), CornerRadius);
       }
 
-      // THE GROUND ALONE, where the picture is switched off. Everything about the picture is kept - the file, the fit,
+      // THE GROUND ALONE, where the picture is switched off. Everything about the picture stays - the file, the fit,
       // the tiling - and none of it is painted.
       if (Source == null || !ShowsForeground) return;
 
@@ -837,12 +837,17 @@ public class Image : InputUIComponent, IDesignTimeAnimatedMedia
       var session = context.ForControl(this);
 
       // A DRAWING source draws itself: its shapes are replayed into this session through the viewbox-to-destination
-      // mapping, so it stays sharp at any size and nothing is rasterized. The cropping the raster paths do below has
-      // nothing to crop here - the fitted rect already carries the Stretch decision.
+      // mapping, so it stays sharp at any size and nothing is rasterized. Fitted larger than the image, it is drawn
+      // whole in a group cut at the image's edge.
       if (image is DrawingImage drawing)
       {
          EnsureDrawingAttached();
-         drawing.Render(session, destination, Foreground);
+         var isCut = fitted.Width > Bounds.Width || fitted.Height > Bounds.Height;
+         if (isCut) session.PushGroup(CutAt(new Rect(0, 0, Bounds.Width, Bounds.Height)));
+
+         drawing.Render(session, new Rect((Bounds.Width - fitted.Width) / 2, (Bounds.Height - fitted.Height) / 2,
+            fitted.Width, fitted.Height), Foreground);
+         if (isCut) session.PopGroup();
          return;
       }
 
@@ -871,6 +876,16 @@ public class Image : InputUIComponent, IDesignTimeAnimatedMedia
 
       session.DrawImage(image, FilterBrush, destination, CornerRadius,
          new Rect((1 - visibleU) / 2, (1 - visibleV) / 2, visibleU, visibleV));
+   }
+
+   private DrawingGroupOptions CutAt(Rect edge)
+   {
+      if (_drawingCut?.Clip is not RectangleGeometry { Rect: var cut } || cut != edge)
+      {
+         _drawingCut = new DrawingGroupOptions { Clip = new RectangleGeometry(edge) };
+      }
+
+      return _drawingCut;
    }
 
    private (Rect Shown, Rect SourceUv)? ShownPart(Size<double> picture)
@@ -903,17 +918,18 @@ public class Image : InputUIComponent, IDesignTimeAnimatedMedia
       return !(BitmapImage.UseFrameArrayTextures && _bitmap is { FrameCount: > 1, IsLoaded: true });
    }
 
-   // The brush that paints the picture, kept and re-pointed rather than made per frame: a new brush every render is a
+   // The brush that paints the picture, reused and re-pointed rather than made per frame: a new brush every render is a
    // new object on a property every render, which is a change, which is another render.
    private ImageBrush Tiling(ImageSource image)
    {
       _tiling ??= new ImageBrush();
 
+      var placed = WholePicture();
       _tiling.Source = image;
-      _tiling.Stretch = Stretch;
+      _tiling.Stretch = placed == null ? Stretch : Stretch.Fill;
       _tiling.TileMode = TileMode;
-      _tiling.Viewport = Viewport;
-      _tiling.ViewportUnits = ViewportUnits;
+      _tiling.Viewport = placed ?? Viewport;
+      _tiling.ViewportUnits = placed == null ? ViewportUnits : BrushMappingMode.Absolute;
 
       // The FILTER is what this control has always called its tint - a color multiplied into every sampled pixel -
       // and the brush says the same thing in its own words. White is "leave it alone", which is both defaults.
@@ -922,6 +938,31 @@ public class Image : InputUIComponent, IDesignTimeAnimatedMedia
          (float)Finite(Saturation, 1) - 1f, 0f);
 
       return _tiling;
+   }
+
+   private Rect? WholePicture()
+   {
+      if (TileMode != TileMode.None || ViewportUnits == BrushMappingMode.Absolute || Viewport != new Rect(0, 0, 1, 1))
+      {
+         return null;
+      }
+
+      var room = Bounds.Size;
+      var fitted = CalculateScaling(Stretch, room, new Size<double>(Source.Width, Source.Height));
+      var (across, down) = (room.Width - fitted.Width, room.Height - fitted.Height);
+
+      // Larger than the room, it is the brush's to cut, but for one that is only ever enlarged: the brush would shrink it.
+      var isCut = Math.Min(across, down) < -1e-6;
+      if (Math.Max(Math.Abs(across), Math.Abs(down)) < 1e-6 || isCut && StretchDirection == StretchDirection.Both)
+      {
+         return null;
+      }
+
+      // On whole pixels: an edge through the middles of pixels took them on one side of the image's diagonal and left
+      // them on the other, a step in a straight edge.
+      var placed = new Rect(across / 2, down / 2, fitted.Width, fitted.Height);
+      this.Snap(ref placed);
+      return placed;
    }
 
    private static double Finite(double value, double otherwise) => double.IsFinite(value) ? value : otherwise;

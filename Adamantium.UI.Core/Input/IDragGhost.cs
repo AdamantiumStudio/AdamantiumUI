@@ -16,7 +16,7 @@ public interface IDragGhost : IDisposable
     /// <summary>Move the ghost to a new screen position (top-left). Cheap - no bitmap re-upload.</summary>
     void Move(int screenX, int screenY);
 
-    /// <summary>Hide the ghost (kept alive for reuse; Dispose destroys the window).</summary>
+    /// <summary>Hide the ghost (still alive for reuse; Dispose destroys the window).</summary>
     void Hide();
 
     /// <summary>The DPI of the monitor the ghost window is CURRENTLY on (its own native window reports it) - the drag can

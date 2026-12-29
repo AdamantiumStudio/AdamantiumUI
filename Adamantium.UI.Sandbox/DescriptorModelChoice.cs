@@ -4,7 +4,7 @@ using Adamantium.Graphics.Core;
 
 namespace Adamantium.UI.Sandbox;
 
-/// <summary>The descriptor model the sandbox starts with, kept in its data folder. The device takes it when it is made,
+/// <summary>The descriptor model the sandbox starts with, from its data folder. The device takes it when it is made,
 /// so a choice applies from the next start.</summary>
 public static class DescriptorModelChoice
 {

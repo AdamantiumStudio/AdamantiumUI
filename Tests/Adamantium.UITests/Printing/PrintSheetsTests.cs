@@ -71,14 +71,14 @@ public class PrintSheetsTests
         Assert.That(PageRange.TryParse(text, out _), Is.False);
 
     [Test]
-    public void TheCurrentPage_IsTheOneShown_KeptInTheDocument()
+    public void TheCurrentPage_IsTheOneShown_LimitedToTheDocument()
     {
         Assert.That(PageRange.Current.Pages(5, 3), Is.EqualTo(new[] { 3 }));
         Assert.That(PageRange.Current.Pages(5, 9), Is.EqualTo(new[] { 4 }));
         Assert.That(PageRange.All.Pages(3, 0), Is.EqualTo(new[] { 0, 1, 2 }));
     }
 
-    // A choice the printer does not offer goes back to its default; what it offers is kept.
+    // A choice the printer does not offer goes back to its default; what it offers stays.
     [Test]
     public void SettingsFittedToAPrinter_KeepOnlyWhatItOffers()
     {
@@ -115,7 +115,7 @@ public class PrintSheetsTests
             Assert.That(fitted.Duplex, Is.EqualTo(DuplexMode.OneSided));
             Assert.That(fitted.Color, Is.EqualTo(PrintColorMode.Grayscale));
             Assert.That(fitted.Quality, Is.EqualTo(new PrintQuality(600, 600)));
-            Assert.That(fitted.Tray, Is.EqualTo("Manual"), "offered, so kept");
+            Assert.That(fitted.Tray, Is.EqualTo("Manual"), "offered, so it stays");
             Assert.That(fitted.PagesPerSheet, Is.EqualTo(1));
             Assert.That(fitted.ScalePercent, Is.EqualTo(400));
             Assert.That(fitted.Collate, Is.False, "it does not collate");
@@ -124,7 +124,7 @@ public class PrintSheetsTests
 
     // Laid out on the sheet with margins of its own, which the printer may not reach: fitted inside what it reaches.
     [Test]
-    public void APageWithItsOwnMargins_FitsTheSheetInsideThePrintersMargins_Centred()
+    public void APageWithItsOwnMargins_FitsTheSheetInsideThePrintersMargins_Centered()
     {
         var capabilities = new PrinterCapabilities
         {
@@ -141,7 +141,7 @@ public class PrintSheetsTests
         var scale = Math.Min((PaperSize.A4.Width - 40) / PaperSize.A4.Width, (PaperSize.A4.Height - 40) / PaperSize.A4.Height);
         Assert.That(landed.Width, Is.EqualTo(PaperSize.A4.Width * scale).Within(1e-2));
         Assert.That(landed.X, Is.EqualTo(20).Within(1e-2), "A4's width is what fits between the margins first");
-        Assert.That(landed.Y + landed.Height / 2, Is.EqualTo(PaperSize.A4.Height / 2).Within(1e-2), "centred down");
+        Assert.That(landed.Y + landed.Height / 2, Is.EqualTo(PaperSize.A4.Height / 2).Within(1e-2), "centered down");
         Assert.That(session.Groups.Single().Clip, Is.InstanceOf<RectangleGeometry>(), "cut to what the printer reaches");
     }
 
@@ -255,7 +255,7 @@ public class PrintSheetsTests
             corners[0]);
     }
 
-    // The centre of what the printer reaches of the sheet.
+    // The center of what the printer reaches of the sheet.
     private static Vector2<double> MiddleOf(PrintSheets sheets)
     {
         var size = sheets.Sheet.Size;
@@ -273,7 +273,7 @@ public class PrintSheetsTests
     }
 
     [Test]
-    public void APageOfItsOwnSize_IsPrintedAtThatSize_Centred()
+    public void APageOfItsOwnSize_IsPrintedAtThatSize_Centered()
     {
         var sheets = new PrintSheets(new OwnSizePrintDocument(new Size<double>(300, 400)),
             new PrintSettings { Scaling = PrintScaling.ActualSize }, PrinterCapabilities.Pdf);
@@ -284,8 +284,8 @@ public class PrintSheetsTests
         {
             Assert.That(box.Width, Is.EqualTo(300).Within(1e-2));
             Assert.That(box.Height, Is.EqualTo(400).Within(1e-2));
-            Assert.That(box.X + box.Width / 2, Is.EqualTo(middle.X).Within(1e-2), "not centred across");
-            Assert.That(box.Y + box.Height / 2, Is.EqualTo(middle.Y).Within(1e-2), "not centred down");
+            Assert.That(box.X + box.Width / 2, Is.EqualTo(middle.X).Within(1e-2), "not centered across");
+            Assert.That(box.Y + box.Height / 2, Is.EqualTo(middle.Y).Within(1e-2), "not centered down");
         });
     }
 
@@ -325,7 +325,7 @@ public class PrintSheetsTests
         });
     }
 
-    // Margins chosen go with the paper turned, kept within what it allows: never where the printer cannot reach, and
+    // Margins chosen go with the paper turned, limited to what it allows: never where the printer cannot reach, and
     // leaving room on the sheet lying across, lower than it is wide.
     [Test]
     public void MarginsChosen_OnThePaperTurned_StayWithinWhatItAllows()
@@ -405,9 +405,9 @@ public class PrintSheetsTests
         });
     }
 
-    // Copies sent are kept within the most sent, whoever asks.
+    // Copies sent are limited to the most sent, whoever asks.
     [Test]
-    public void CopiesSent_AreKeptWithinTheMostSent()
+    public void CopiesSent_AreLimitedToTheMostSent()
     {
         var sheets = new PrintSheets(new Pages(1),
             new PrintSettings { Printer = new Printer("p", "P"), Copies = 100_000 }, new PrinterCapabilities());
@@ -493,7 +493,7 @@ public class PrintSheetsTests
         {
             Assert.That(box.Width, Is.EqualTo(page.Width * scale).Within(1e-2), "turned: not as wide as it is");
             Assert.That(box.Height, Is.EqualTo(page.Height * scale).Within(1e-2), "turned: not as high as it is");
-            Assert.That(box.X + box.Width / 2, Is.EqualTo(PaperSize.A4.Height / 2).Within(1e-2), "not centred across");
+            Assert.That(box.X + box.Width / 2, Is.EqualTo(PaperSize.A4.Height / 2).Within(1e-2), "not centered across");
             Assert.That(topLeft.X, Is.EqualTo(box.X).Within(1e-2), "its top left corner is elsewhere");
             Assert.That(topLeft.Y, Is.EqualTo(box.Y).Within(1e-2), "its top left corner is elsewhere");
         });

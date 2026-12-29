@@ -18,13 +18,19 @@ namespace Adamantium.UI.Remote;
 internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
 {
     private readonly object _sync = new();
+    private readonly IGraphicsDeviceService _deviceService;
     private readonly Guid _deviceUuid;
     private readonly HashSet<Keys> _keysDown = [];
     private readonly HashSet<MouseButton> _buttonsDown = [];
     private readonly TaskCompletionSource _ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly Action _frameTaken;
+    // Input for the host not sent yet, in order: stored while it is held back.
+    private readonly Queue<Action> _unsent = new();
     private RenderTargetPanel _panel;
     private UniverseInputListener _input;
+    private UniverseInputMethod _inputMethod;
+    private Rectangle<float> _inputMethodCaret;
+    private bool _inputMethodEnabled = true;
     private IWindow _window;
     private UniverseHostConnection _connection;
     private IUniverseHostService _host;
@@ -38,13 +44,20 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
     private WindowBase _heldBy;
     private PixelPoint _heldFrom;
     private bool _disposed;
+    private bool _holdsBackInput;
     private volatile bool _hostWentDown;
+    // The panel's own, stored for whichever thread asks.
+    private volatile float _resolutionScale = 1;
+    // The most pixels a unit of the panel takes, for its frame to fit the device's largest texture; stored as well.
+    private volatile float _mostPixelsPerPoint = float.PositiveInfinity;
 
-    public RemoteUniverse(Guid deviceUuid)
+    public RemoteUniverse(IGraphicsDeviceService deviceService, Guid deviceUuid)
     {
+        _deviceService = deviceService;
         _deviceUuid = deviceUuid;
         Viewer = new RemoteUniverseViewer(this);
         _frameTaken = OnFrameTaken;
+        deviceService.DeviceChangeEnd += OnDeviceChanged;
     }
 
     /// <summary>What the host tells, given to <see cref="UniverseHostConnection.ConnectAsync"/>.</summary>
@@ -55,6 +68,16 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
     public bool HostWentDown => _hostWentDown;
 
     public event EventHandler PointerSent;
+
+    public bool HoldsBackInput
+    {
+        get => _holdsBackInput;
+        set
+        {
+            _holdsBackInput = value;
+            SendUnsent();
+        }
+    }
 
     public RenderTargetPanel Panel => _panel;
 
@@ -70,7 +93,8 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
         }
     }
 
-    public float PixelsPerPoint => _window is { } window ? (float)window.DpiScale.X : 1;
+    public float PixelsPerPoint =>
+        Math.Min((float)_window.MonitorPixelsPerUnit() * _resolutionScale, _mostPixelsPerPoint);
 
     public bool TakesKeyboard => HasKeyboard;
 
@@ -122,6 +146,15 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
         }
 
         _input = new UniverseInputListener(panel, this);
+        lock (_sync)
+        {
+            _inputMethod = new UniverseInputMethod(panel, () => PixelsPerPoint);
+            _inputMethod.Enable(_inputMethodEnabled);
+            _inputMethod.ShowCaret(_inputMethodCaret);
+        }
+
+        _resolutionScale = (float)panel.ResolutionScale;
+        panel.ResolutionScaleChanged += OnResolutionScaleChanged;
         panel.SizeChanged += OnSizeChanged;
         panel.PointerMoved += OnPointerMoved;
         panel.PointerExited += OnPointerExited;
@@ -176,7 +209,9 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
             return;
         }
 
+        _deviceService.DeviceChangeEnd -= OnDeviceChanged;
         LeavePanel(tellHost: false);
+        _unsent.Clear();
         UniverseHostConnection connection;
         lock (_sync)
         {
@@ -227,6 +262,13 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
         PutBackPanelsCursor();
         _input.Dispose();
         _input = null;
+        lock (_sync)
+        {
+            _inputMethod.Dispose();
+            _inputMethod = null;
+        }
+
+        panel.ResolutionScaleChanged -= OnResolutionScaleChanged;
         panel.SizeChanged -= OnSizeChanged;
         panel.PointerMoved -= OnPointerMoved;
         panel.PointerExited -= OnPointerExited;
@@ -248,21 +290,43 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
         _width = 0;
         _height = 0;
         _keysDown.Clear();
-        if (tellHost && LiveHost is { } host)
+        if (tellHost)
         {
-            host.Focus(false);
-            host.MovePointer(0, 0, false);
-            // A button held as the panel went is let go: its release never comes to a listener gone.
-            foreach (var button in _buttonsDown)
+            var held = _buttonsDown.ToArray();
+            Give(() =>
             {
-                host.TakeMouseInput(new MouseInput { InputType = InputType.Up, Button = button });
-            }
+                if (LiveHost is not { } host)
+                {
+                    return;
+                }
 
-            host.TakeMouseInput(new MouseInput { InputType = InputType.Leave, Button = MouseButton.None });
-            PointerSent?.Invoke(this, EventArgs.Empty);
+                host.Focus(false);
+                host.MovePointer(0, 0, false);
+                // A button held as the panel went is let go: its release never comes to a listener gone.
+                foreach (var button in held)
+                {
+                    host.TakeMouseInput(new MouseInput { InputType = InputType.Up, Button = button });
+                }
+
+                host.TakeMouseInput(new MouseInput { InputType = InputType.Leave, Button = MouseButton.None });
+                PointerSent?.Invoke(this, EventArgs.Empty);
+            });
         }
 
         _buttonsDown.Clear();
+    }
+
+    // The panel's import went with the former device, and the host, in its own process, does not hear of that: it is asked
+    // for a new surface. One no panel shows is asked for as it is shown.
+    private void OnDeviceChanged(object sender, EventArgs e)
+    {
+        lock (_sync)
+        {
+            if (_panel != null && _descriptorBound)
+            {
+                _host?.AskNewSurface();
+            }
+        }
     }
 
     // Under the lock: the surface handed to the panel, once.
@@ -286,6 +350,7 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
             _hostWentDown = !_disposed && !_ended.Task.IsCompleted;
             _host = null;
             LetGoOfSurface();
+            ForgetInputMethod();
         }
 
         GiveBackPointer();
@@ -341,13 +406,14 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
         lock (_sync)
         {
             LetGoOfSurface();
+            ForgetInputMethod();
         }
 
         GiveBackPointer();
         _ended.TrySetResult();
     }
 
-    // On the link's thread, as a universe of this process sets its panel's cursor and holds the pointer on its own. Kept
+    // On the link's thread, as a universe of this process sets its panel's cursor and holds the pointer on its own. Saved
     // for a panel shown later too: the host tells a cursor once.
     internal void ShowCursor(OutputCursor cursor)
     {
@@ -355,6 +421,33 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
         {
             _cursor = cursor;
             PutCursor();
+        }
+    }
+
+    // On the link's thread; saved for a panel shown later too, as the cursor is.
+    internal void ShowInputMethodCaret(Rectangle<float> caret)
+    {
+        lock (_sync)
+        {
+            _inputMethodCaret = caret;
+            _inputMethod?.ShowCaret(caret);
+        }
+    }
+
+    // Under the lock: a universe that ends asks the input method nothing more - a password field it had is gone.
+    private void ForgetInputMethod()
+    {
+        _inputMethodCaret = default;
+        _inputMethodEnabled = true;
+        _inputMethod?.Enable(true);
+    }
+
+    internal void EnableInputMethod(bool enabled)
+    {
+        lock (_sync)
+        {
+            _inputMethodEnabled = enabled;
+            _inputMethod?.Enable(enabled);
         }
     }
 
@@ -370,7 +463,7 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
         }
     }
 
-    // Under the lock: the cursor asked for over the panel, the panel's own kept to be put back.
+    // Under the lock: the cursor asked for over the panel, the panel's own saved to be put back.
     private void PutCursor()
     {
         if (_panel == null || _cursor is not { } cursor)
@@ -516,6 +609,12 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
     private void MeasurePanel(out uint width, out uint height)
     {
         var panel = _panel;
+        if (panel != null
+            && _deviceService.ResourceLoaderDevice?.Adapter is { MaxTextureDimension2D: > 0 and var largest })
+        {
+            _mostPixelsPerPoint = (float)panel.MostPixelsPerUnit(largest);
+        }
+
         var scale = PixelsPerPoint;
         width = panel == null ? 0 : (uint)Math.Round(panel.ActualWidth * scale);
         height = panel == null ? 0 : (uint)Math.Round(panel.ActualHeight * scale);
@@ -547,13 +646,32 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
     {
         var at = e.GetPosition(_panel);
         var scale = PixelsPerPoint;
-        if (LiveHost is not { } host)
+        Give(() =>
         {
-            return;
-        }
+            if (LiveHost is not { } host)
+            {
+                return;
+            }
 
-        host.MovePointer((float)(at.X * scale), (float)(at.Y * scale), isOver);
-        PointerSent?.Invoke(this, EventArgs.Empty);
+            host.MovePointer((float)(at.X * scale), (float)(at.Y * scale), isOver);
+            PointerSent?.Invoke(this, EventArgs.Empty);
+        });
+    }
+
+    // Input given to the host behind any not sent yet: at once, or once it is no longer held back.
+    private void Give(Action send)
+    {
+        _unsent.Enqueue(send);
+        SendUnsent();
+    }
+
+    // One at a time: one that throws leaves the rest in order, and a sent one's PointerSent may hold input back again.
+    private void SendUnsent()
+    {
+        while (!_holdsBackInput && _unsent.TryDequeue(out var send))
+        {
+            send();
+        }
     }
 
     private void OnKeyboardFocusChanged(object sender, RoutedEventArgs e) => TellFocus();
@@ -568,7 +686,7 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
             _keysDown.Clear();
         }
 
-        LiveHost?.Focus(hasKeyboard);
+        Give(() => LiveHost?.Focus(hasKeyboard));
     }
 
     private void OnAttachedToVisualTree(object sender, VisualTreeAttachmentEventArgs e)
@@ -590,6 +708,7 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
         if (window != null)
         {
             window.DpiChanged += OnDpiChanged;
+            window.DisplayPixelRatioChanged += OnDpiChanged;
             window.PropertyChanged += OnWindowPropertyChanged;
         }
     }
@@ -602,8 +721,15 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
         }
 
         _window.DpiChanged -= OnDpiChanged;
+        _window.DisplayPixelRatioChanged -= OnDpiChanged;
         _window.PropertyChanged -= OnWindowPropertyChanged;
         _window = null;
+    }
+
+    private void OnResolutionScaleChanged(object sender, EventArgs e)
+    {
+        _resolutionScale = (float)_panel.ResolutionScale;
+        OnDpiChanged(sender, e);
     }
 
     private void OnDpiChanged(object sender, EventArgs e)
@@ -637,7 +763,7 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
             _keysDown.Remove(input.Key);
         }
 
-        LiveHost?.TakeKeyboardInput(input);
+        Give(() => LiveHost?.TakeKeyboardInput(input));
     }
 
     void IUniverseInputTarget.TakeMouseInput(MouseInput input)
@@ -651,20 +777,23 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
             _buttonsDown.Remove(input.Button);
         }
 
-        if (LiveHost is not { } host)
+        Give(() =>
         {
-            return;
-        }
+            if (LiveHost is not { } host)
+            {
+                return;
+            }
 
-        host.TakeMouseInput(input);
-        // A move and a leaving were told as the pointer was moved on the host.
-        if (input.InputType is not (InputType.Move or InputType.Leave))
-        {
-            PointerSent?.Invoke(this, EventArgs.Empty);
-        }
+            host.TakeMouseInput(input);
+            // A move and a leaving were told as the pointer was moved on the host.
+            if (input.InputType is not (InputType.Move or InputType.Leave))
+            {
+                PointerSent?.Invoke(this, EventArgs.Empty);
+            }
+        });
     }
 
-    void IUniverseInputTarget.TakeGestureInput(GestureInput input) => LiveHost?.TakeGestureInput(input);
+    void IUniverseInputTarget.TakeGestureInput(GestureInput input) => Give(() => LiveHost?.TakeGestureInput(input));
 
-    void IUniverseInputTarget.TakeText(string text) => LiveHost?.TakeText(text);
+    void IUniverseInputTarget.TakeText(string text) => Give(() => LiveHost?.TakeText(text));
 }

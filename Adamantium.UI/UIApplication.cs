@@ -30,6 +30,7 @@ using Adamantium.Localization;
 using Adamantium.UI.Core.Media.Animation;
 using Adamantium.UI.Core.Media.Imaging;
 using Adamantium.UI.Core.Rendering;
+using Adamantium.UI.Input;
 using Adamantium.UI.Platforms.Windows;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Core.RoutedEvents;
@@ -39,6 +40,8 @@ using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Docking;
 using Adamantium.UI.Controls.Navigation;
 using Adamantium.UI.Navigation;
+using Adamantium.UI.Platforms.Browser;
+using Adamantium.UI.Platforms.IOS;
 using Adamantium.UI.Platforms.MacOS;
 using Adamantium.UI.Rendering;
 using Adamantium.UI.Themes.FluentTheme;
@@ -79,6 +82,9 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     private Thread applicationLoopThread;
     // Ends with the loop's last work, its exiting handlers' too.
     private readonly TaskCompletionSource _loopEnded = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private bool _drivenByHost;
+    private bool _runsOnPage;
+    private long _hostTickEnded;
     private CancellationTokenSource cancellationTokenSource;
 
     // The loop never waits for the render: past MaxFramesInFlight unrendered frames it stops recording, not updating.
@@ -165,7 +171,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
         Container = new AdamantiumDependencyContainer();
         EventAggregator = Container.Resolve<IEventAggregator>();
-        ApplicationBuilder.Build(Container);
+        ApplicationBuilder.Build(Container, ConfigureGraphicsBackends);
         ResourceManager = CreateResourceManager();
         ThemeManager = CreateThemeManager(ResourceManager);
 
@@ -189,8 +195,13 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         return new ThemeManager(resources, () => Windows);
     }
 
-    /// <summary>What the application asks of Vulkan. Called from the constructor, before a subclass's fields are set.</summary>
+    /// <summary>How the application draws. Called from the constructor, before a subclass's fields are set.</summary>
     protected virtual GraphicsSettings CreateGraphicsSettings() => GraphicsSettings.CreateDefault();
+
+    /// <summary>The back ends to draw with, the preferred first. Called from the constructor, before a subclass's fields
+    /// are set.</summary>
+    protected virtual void ConfigureGraphicsBackends(GraphicsDeviceFactoryBuilder graphics) =>
+        graphics.WithPlatformBackends();
 
     protected virtual IResourceManager CreateResourceManager()
     {
@@ -201,7 +212,18 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
     private void ConfigureLogging()
     {
-        var directory = Path.Combine(AppContext.BaseDirectory, "logs");
+        if (OperatingSystem.IsBrowser())
+        {
+            // The page's console: a file there is the page's memory.
+            Log.Logger = new LoggerConfiguration().MinimumLevel.Information()
+                .WriteTo.Console(theme: ConsoleTheme.None, standardErrorFromLevel: Serilog.Events.LogEventLevel.Error)
+                .CreateLogger();
+            return;
+        }
+
+        // On an iPad the application's own folder takes no files, and the console no colors.
+        var place = OperatingSystem.IsIOS() ? ApplicationData.Folder : AppContext.BaseDirectory;
+        var directory = Path.Combine(place, "logs");
         Directory.CreateDirectory(directory);
         SweepOldLogs(directory);
 
@@ -210,7 +232,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
         Log.Logger = new LoggerConfiguration()
             .MinimumLevel.Debug()
-            .WriteTo.Console(theme: AnsiConsoleTheme.Code)
+            .WriteTo.Console(theme: OperatingSystem.IsIOS() ? ConsoleTheme.None : AnsiConsoleTheme.Code)
             // Stops at the limit instead of rolling: the first occurrences, the ones worth reading, are at the top.
             .WriteTo.File(path, fileSizeLimitBytes: LogSizeLimitBytes, rollOnFileSizeLimit: false)
             .CreateLogger();
@@ -584,6 +606,12 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
             betweenFrames?.Invoke();
         }
+
+        if (!hidden)
+        {
+            // What moves in it waited for it to be seen.
+            Dispatcher.Request();
+        }
     }
 
     public void SetActiveWindow(IWindow window)
@@ -615,6 +643,10 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
                     : new MacOSWindowWorker(uiContext, windowSystem);
             case Platform.Linux:
                 return new Platforms.Wayland.WaylandWindowWorker(uiContext, windowSystem);
+            case Platform.Browser when OperatingSystem.IsBrowser():
+                return new BrowserWindowWorker(uiContext, (BrowserPlatform)windowSystem);
+            case Platform.IOS when OperatingSystem.IsIOS():
+                return new IOSWindowWorker(uiContext, (IOSPlatform)windowSystem);
             default:
                 throw new NotSupportedException($"{Configuration.Platform} does not yet supported for windowing system");
         }
@@ -855,6 +887,8 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             {
                 window.InvalidateRender(true);
             }
+            // Pictures recorded already draw their text from the atlases, so they come first.
+            _visualRenderer?.DrawPendingSnapshots();
             Graphics.Fonts.FontAtlasStore.Reset();
             GraphicsDeviceService.ChangeOrCreateMainDevice("Adamantium Main", true);
             foreach (var window in Windows)
@@ -958,12 +992,14 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         if (IsInitialized) return;
 
         cancellationTokenSource = new CancellationTokenSource();
-        _ = Task.Run(() => Theme.SystemDefaultFontFamily);
-        _ = Task.Run(() => Theme.SystemMonospaceFontFamily);
-        _ = Task.Run(Core.TypeParsers.SelectorParser.IndexLoadedAssemblies);
-        _ = Task.Run(() => System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(FX.UIBasicEffect).TypeHandle));
-        // Before any view is made: a table may ask for its rows to be dragged as it is built.
-        Input.DragDrop.Start();
+        if (!_runsOnPage)
+        {
+            _ = Task.Run(() => Theme.SystemDefaultFontFamily);
+            _ = Task.Run(() => Theme.SystemMonospaceFontFamily);
+            _ = Task.Run(Core.TypeParsers.SelectorParser.IndexLoadedAssemblies);
+            _ = Task.Run(() => System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(FX.UIBasicEffect).TypeHandle));
+        }
+
         // This thread pumps the window system and runs the frames: work handed to its dispatcher wakes the pump, and
         // what follows an await on it comes back to it.
         TakeDispatcher(new UIDispatcher(ApplicationPlatform.Wake));
@@ -974,12 +1010,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             ? early.PresentPolicy
             : null);
         GraphicsDeviceService.IsInDebugMode = EnableGraphicsDebug;
-        var devices = Task.Run(() =>
-        {
-            GraphicsDeviceService.CreateMainDevice("Adamantium Main");
-            // Before any window, so a crash while creating shaders costs a child process, not the application.
-            ShaderPrecompiler.EnsureCompiled(GraphicsDeviceService.ResourceLoaderDevice);
-        });
+        var devices = CreateDevicesAsync();
 
         if (StartWithSplash())
         {
@@ -1016,6 +1047,25 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         }
     }
 
+    private Task CreateDevicesAsync()
+    {
+        // A page has one thread, which cannot wait for work of its own.
+        if (_runsOnPage)
+        {
+            CreateDevices();
+            return Task.CompletedTask;
+        }
+
+        return Task.Run(CreateDevices);
+    }
+
+    private void CreateDevices()
+    {
+        GraphicsDeviceService.CreateMainDevice("Adamantium Main");
+        // Before any window, so a crash while creating shaders costs a child process, not the application.
+        GraphicsDeviceService.ResourceLoaderDevice?.EnsureShadersCompiled();
+    }
+
     protected virtual void OnInitialize()
     {
     }
@@ -1024,7 +1074,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     // service that needs its themes or resources, the dispatcher for one that needs only the UI thread.
     private void TakeDispatcher(IDispatcher dispatcher)
     {
-        UIContext = IUIContext.Create(dispatcher, ThemeManager, ResourceManager, Container, this);
+        UIContext = IUIContext.Create(dispatcher, ThemeManager, ResourceManager, new DragSession(), Container, this);
         Container.RegisterInstance<IUIContext>(UIContext);
         Container.RegisterInstance<IDispatcher>(dispatcher);
         Core.Markup.MarkupHotReload.Dispatch = dispatcher.Post;
@@ -1150,7 +1200,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         // ADAM_THEME wins over StartupTheme: a theme is fully exercised only when current from the first frame.
         var requested = Environment.GetEnvironmentVariable("ADAM_THEME");
         var named = string.IsNullOrEmpty(StartupThemeName) ? null : ThemeManager[StartupThemeName];
-        ITheme platformTheme = OperatingSystem.IsMacOS() ? macOs : fluent;
+        ITheme platformTheme = Configuration.IsApple ? macOs : fluent;
         var startOn = string.IsNullOrEmpty(requested)
             ? named ?? StartupThemeInstance() ?? platformTheme
             : ThemeManager[requested];
@@ -1194,7 +1244,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         if (!containerRegistry.IsRegistered<IVisualRenderer>())
             containerRegistry.RegisterSingleton<IVisualRenderer, VisualRenderer>();
 
-        // Where windows' places are kept between runs; an application registers its own store to keep them elsewhere.
+        // Where windows' places are saved between runs; an application registers its own store to keep them elsewhere.
         if (!containerRegistry.IsRegistered<IWindowPlacementStore>())
             containerRegistry.RegisterInstance<IWindowPlacementStore>(new FileWindowPlacementStore());
 
@@ -1289,13 +1339,109 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
     public virtual void Run()
     {
-        if (IsRunning) return;
+        if (OperatingSystem.IsBrowser())
+        {
+            throw new PlatformNotSupportedException("A page in a browser never waits: run the application with RunAsync.");
+        }
 
-        if (!TakeInstanceSlot())
+        if (IsRunning || _drivenByHost || !TakeInstanceSlot())
         {
             return;
         }
 
+        ApplicationPlatform.Launch(RunToEnd);
+    }
+
+    private void RunToEnd()
+    {
+        if (!Start())
+        {
+            return;
+        }
+
+        StartLoop();
+        RunLoop();
+        // The loop's last work may need this thread, as Chromium does on Apple's platforms.
+        WaitForLoop(UIThreadExitingWaitMs);
+
+        // ...and so may the teardown ShutDown does on another thread, which the process must not end under: returned
+        // from here, it exits, and the GPU's libraries go while that thread still frees the device through them.
+        if (_isShuttingDown)
+        {
+            ApplicationPlatform.WaitAnswering(_tornDown.Task, TimeSpan.FromMilliseconds(UIThreadExitingWaitMs));
+        }
+    }
+
+    /// <summary>Runs the application where it may be run in a browser too: there on the frames of the page, ending with the application; elsewhere as <see cref="Run()"/>.</summary>
+    public async Task RunAsync()
+    {
+        if (!OperatingSystem.IsBrowser())
+        {
+            Run();
+            return;
+        }
+
+        if (_runsOnPage || _drivenByHost)
+        {
+            return;
+        }
+
+        _runsOnPage = true;
+        try
+        {
+            await Container.Resolve<IGraphicsDeviceFactory>().OpenAsync();
+            RenderSignal.DrawOnPage(ApplicationPlatform.Wake);
+            await ApplicationPlatform.RunFramesAsync(RunPageFrame);
+        }
+        finally
+        {
+            RenderSignal.DrawOnPage(null);
+            _runsOnPage = false;
+        }
+    }
+
+    private TimeSpan? RunPageFrame()
+    {
+        // The first frame makes the context. Between calls of the page the runtime takes it off the thread.
+        if (UIContext is not { } context)
+        {
+            return DrawPageFrame();
+        }
+
+        TimeSpan? wait = null;
+        context.RunAsTheLoop(() => wait = DrawPageFrame());
+        return wait;
+    }
+
+    private TimeSpan? DrawPageFrame()
+    {
+        RunOnce(appTime);
+        if (!IsRunning)
+        {
+            return null;
+        }
+
+        // Drawn here, as the render thread would. A frame due before the page's next one is halfway there is this one's.
+        var now = Stopwatch.GetTimestamp() + (long)(Stopwatch.Frequency / (2 * ResolveLoopRate()));
+        bool drew;
+        long due;
+        lock (_renderGate)
+        {
+            drew = TryDrawDueFrames(now, out due);
+        }
+
+        _hostTickEnded = Stopwatch.GetTimestamp();
+        return drew || Marks.AnyHasWork || Animations.HasActiveAnimations
+            ? TimeSpan.Zero
+            : TimeSpan.FromMilliseconds(IdleTime(now, due));
+    }
+
+    private static double IdleTime(long now, long due) => due == FramePacer.Never
+        ? IdleWakeMs
+        : Math.Clamp(Stopwatch.GetElapsedTime(now, due).TotalMilliseconds, 1, IdleWakeMs);
+
+    private bool Start()
+    {
         try
         {
             Initialize();
@@ -1324,20 +1470,10 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         if (StartupCancellation.IsCancellationRequested || _isShuttingDown)
         {
             ShutDown();
-            return;
+            return false;
         }
 
-        StartLoop();
-        RunLoop();
-        // The loop's last work may need this thread, as Chromium does on Apple's platforms.
-        WaitForLoop(UIThreadExitingWaitMs);
-
-        // ...and so may the teardown ShutDown does on another thread, which the process must not end under: returned
-        // from here, it exits, and the GPU's libraries go while that thread still frees the device through them.
-        if (_isShuttingDown)
-        {
-            ApplicationPlatform.WaitAnswering(_tornDown.Task, TimeSpan.FromMilliseconds(UIThreadExitingWaitMs));
-        }
+        return true;
     }
 
     public void AcceptActivationToken(string token) => Interlocked.Exchange(ref _activationToken, token);
@@ -1364,7 +1500,8 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             TakeFromBlueprint(MaxInstancesProperty, blueprint.MaxInstances);
         }
 
-        if (MaxInstances <= 0 || _instanceSlot != null)
+        // Each tab has a page of its own, which knows of no other.
+        if (MaxInstances <= 0 || _instanceSlot != null || _runsOnPage)
         {
             return true;
         }
@@ -1417,7 +1554,11 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         applicationLoopThread = Thread.CurrentThread;
         Dispatcher.Claim();
 
-        if (RenderThreadOptions.RenderThreadEnabled)
+        if (_runsOnPage)
+        {
+            RenderThreadOptions.RenderThread = applicationLoopThread;
+        }
+        else if (RenderThreadOptions.RenderThreadEnabled)
         {
             renderThread = new Thread(RenderThread) { IsBackground = true, Name = "AdamantiumRenderThread" };
             // Published before it starts: BeginDraw uses it to refuse recording on the render thread.
@@ -1428,7 +1569,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
     private bool StartWithSplash()
     {
-        if (SplashWindowType() is not { } type)
+        if (_drivenByHost || !SplashScreen.IsShownAtStart || SplashWindowType() is not { } type)
         {
             return false;
         }
@@ -1508,7 +1649,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             }
         }
 
-        return startup == null ? OperatingSystem.IsMacOS() : typeof(Themes.MacOsTheme.MacOs).IsAssignableFrom(startup);
+        return startup == null ? Configuration.IsApple : typeof(Themes.MacOsTheme.MacOs).IsAssignableFrom(startup);
     }
 
     private WindowPlacement StartupPlacement()
@@ -1638,9 +1779,87 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         }
     }
 
+    /// <summary>Runs one frame of the loop <see cref="Run()"/> runs, by the application's own clock, on the tick of a host whose loop drives it from one thread: the first call starts it, without a splash window; the call that sees it stopped ends the loop.</summary>
     public void RunOnce(AppTime time)
     {
-        
+        if (!_drivenByHost)
+        {
+            if (cancellationTokenSource != null)
+            {
+                return;
+            }
+
+            _drivenByHost = true;
+            bool started;
+            try
+            {
+                started = TakeInstanceSlot() && Start();
+            }
+            catch
+            {
+                cancellationTokenSource?.Cancel();
+                _loopEnded.TrySetResult();
+                throw;
+            }
+
+            if (!started)
+            {
+                _loopEnded.TrySetResult();
+                return;
+            }
+
+            StartLoop();
+            BeginLoop(ApplicationPlatform);
+            _hostTickEnded = Stopwatch.GetTimestamp();
+        }
+
+        if (_loopEnded.Task.IsCompleted)
+        {
+            return;
+        }
+
+        if (Thread.CurrentThread != applicationLoopThread)
+        {
+            throw new InvalidOperationException("RunOnce is called on the thread that started the application.");
+        }
+
+        var platform = ApplicationPlatform;
+        try
+        {
+            _lastWaitSeconds = Stopwatch.GetElapsedTime(_hostTickEnded).TotalSeconds;
+            if (IsRunning)
+            {
+                platform.PumpPending();
+            }
+
+            if (IsRunning)
+            {
+                Dispatcher.RunBetweenFrames();
+            }
+
+            if (IsRunning)
+            {
+                ApplyLoopRate();
+                RunFrame();
+            }
+
+            _hostTickEnded = Stopwatch.GetTimestamp();
+        }
+        catch
+        {
+            cancellationTokenSource.Cancel();
+            EndLoop(platform);
+            throw;
+        }
+
+        if (!IsRunning)
+        {
+            EndLoop(platform);
+            if (_isShuttingDown)
+            {
+                platform.WaitAnswering(_tornDown.Task, TimeSpan.FromMilliseconds(UIThreadExitingWaitMs));
+            }
+        }
     }
 
     private void OnStartupInternal()
@@ -1674,8 +1893,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     private void RunLoop()
     {
         var platform = ApplicationPlatform;
-        platform.BeginRunning();
-        platform.ModalLoopTick += OnModalLoopTick;
+        BeginLoop(platform);
         using var wake = cancellationTokenSource.Token.Register(platform.Wake);
         try
         {
@@ -1687,16 +1905,32 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         }
         finally
         {
-            platform.ModalLoopTick -= OnModalLoopTick;
-            platform.EndRunning();
-            try
-            {
-                RaiseUIThreadExiting();
-            }
-            finally
-            {
-                _loopEnded.TrySetResult();
-            }
+            EndLoop(platform);
+        }
+    }
+
+    private void BeginLoop(Platforms.IApplicationPlatform platform)
+    {
+        platform.BeginRunning();
+        platform.ModalLoopTick += OnModalLoopTick;
+    }
+
+    private void EndLoop(Platforms.IApplicationPlatform platform)
+    {
+        if (_loopEnded.Task.IsCompleted)
+        {
+            return;
+        }
+
+        platform.ModalLoopTick -= OnModalLoopTick;
+        platform.EndRunning();
+        try
+        {
+            RaiseUIThreadExiting();
+        }
+        finally
+        {
+            _loopEnded.TrySetResult();
         }
     }
 
@@ -1796,6 +2030,8 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         }
     }
 
+    private bool DrawsApart => _runsOnPage || RenderThreadOptions.RenderThreadEnabled && renderThread != null;
+
     private bool IsAnyWindowDrawn()
     {
         foreach (var service in Volatile.Read(ref _windowServices))
@@ -1811,7 +2047,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
     private bool FrameOwed(long requests)
     {
-        if (!(RenderThreadOptions.RenderThreadEnabled && renderThread != null))
+        if (!DrawsApart)
         {
             return true;
         }
@@ -1852,17 +2088,14 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     // follows the screens, on while nothing changes; the messages are pumped all the same.
     private void WaitForWork()
     {
-        var rate = ResolveLoopRate();
-        // Unlimited, no pace: diagnostics are told none, and a modal loop ticks as often as the system's timer goes.
-        _loopRate = UnlimitedUpdateRate ? 0 : rate;
-        ApplicationPlatform.ModalLoopTickPeriod = UnlimitedUpdateRate ? TimeSpan.FromMilliseconds(1) : TimeSpan.FromSeconds(1 / rate);
+        var rate = ApplyLoopRate();
         var waitStart = Stopwatch.GetTimestamp();
 
         var period = (long)Math.Round(Stopwatch.Frequency / rate);
         var due = _loopFrameDue + period;
         PumpUntil(UnlimitedUpdateRate || SwapchainTrailing ? Stopwatch.GetTimestamp() : due, untilAsked: false);
 
-        if (!UnlimitedUpdateRate && UpdateRate == 0 && !Marks.AnyHasWork && !Animations.HasActiveAnimations)
+        if (!UnlimitedUpdateRate && UpdateRate == 0 && !Marks.AnyHasWork && !IsAnimated())
         {
             PumpUntil(Stopwatch.GetTimestamp() + IdleWakeMs * Stopwatch.Frequency / 1000, untilAsked: true);
         }
@@ -1870,6 +2103,18 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         var start = Stopwatch.GetTimestamp();
         _loopFrameDue = Math.Abs(start - due) < period ? due : start;
         _lastWaitSeconds = Stopwatch.GetElapsedTime(waitStart, start).TotalSeconds;
+    }
+
+    // With no window in sight, only by what ends by itself: a player shows nobody where in the track it is.
+    private bool IsAnimated() => Animations.IsSettling || Animations.HasActiveAnimations && IsAnyWindowDrawn();
+
+    private double ApplyLoopRate()
+    {
+        var rate = ResolveLoopRate();
+        // Unlimited, no pace: diagnostics are told none, and a modal loop ticks as often as the system's timer goes.
+        _loopRate = UnlimitedUpdateRate ? 0 : rate;
+        ApplicationPlatform.ModalLoopTickPeriod = UnlimitedUpdateRate ? TimeSpan.FromMilliseconds(1) : TimeSpan.FromSeconds(1 / rate);
+        return rate;
     }
 
     // Pumps the window system until the timestamp due, running the work posted between frames as it comes;
@@ -2088,7 +2333,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             return;
         }
 
-        var threaded = RenderThreadOptions.RenderThreadEnabled && renderThread != null;
+        var threaded = DrawsApart;
 
         _unrecordedBecause = null;
 
@@ -2171,7 +2416,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
     // Draws inline, or, with a render thread, only publishes the recorded frame and returns without waiting.
     private void DispatchRenderFrame(AppTime appTime)
     {
-        var threaded = RenderThreadOptions.RenderThreadEnabled && renderThread != null;
+        var threaded = DrawsApart;
 
         // Inline: cleared once, after every window has drawn, not per window.
         if (!threaded)
@@ -2251,43 +2496,48 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
                 }
 
                 now = Stopwatch.GetTimestamp();
-                if (WaitsToRetryDrawing(now))
+                if (TryDrawDueFrames(now, out due))
                 {
-                    // What frames gave back is freed meanwhile: the GPU short of memory gets ours back first.
-                    GraphicsDeviceService?.MainGraphicsDevice?.ReleaseRetired();
-                    due = _drawRetryAt;
-                }
-                else
-                {
-                    try
-                    {
-                        var published = Volatile.Read(ref _publishedFrame);
-                        due = ClaimFrames(now, out var claims);
-                        var unshown = published != Volatile.Read(ref _presentedFrame) && !claims.LeftWaiting
-                                      && (!_withheldSinceShown || !claims.AnyDrawable);
-                        if (due <= now || unshown || _visualRenderer?.HasPendingDraws == true)
-                        {
-                            DrawClaimedFrames(published, claims);
-                            continue;
-                        }
-
-                        // Nothing to draw: what was retired before the scene went still is freed now, not when it moves
-                        // again.
-                        GraphicsDeviceService?.MainGraphicsDevice?.ReleaseRetired();
-                    }
-                    catch (Exception ex)
-                    {
-                        ReportFailedFrame(ex);
-                        due = _drawRetryAt;
-                    }
+                    continue;
                 }
             }
 
-            var wait = due == FramePacer.Never
-                ? IdleWakeMs
-                : Math.Clamp(Stopwatch.GetElapsedTime(now, due).TotalMilliseconds, 1, IdleWakeMs);
-            RenderSignal.Wait(TimeSpan.FromMilliseconds(wait), cancellationTokenSource.Token);
+            RenderSignal.Wait(TimeSpan.FromMilliseconds(IdleTime(now, due)), cancellationTokenSource.Token);
         }
+    }
+
+    private bool TryDrawDueFrames(long now, out long due)
+    {
+        if (WaitsToRetryDrawing(now))
+        {
+            // What frames gave back is freed meanwhile: the GPU short of memory gets ours back first.
+            GraphicsDeviceService?.MainGraphicsDevice?.ReleaseRetired();
+            due = _drawRetryAt;
+            return false;
+        }
+
+        try
+        {
+            var published = Volatile.Read(ref _publishedFrame);
+            due = ClaimFrames(now, out var claims);
+            var unshown = published != Volatile.Read(ref _presentedFrame) && !claims.LeftWaiting
+                          && (!_withheldSinceShown || !claims.AnyDrawable);
+            if (due <= now || unshown || _visualRenderer?.HasPendingDraws == true)
+            {
+                DrawClaimedFrames(published, claims);
+                return true;
+            }
+
+            // Nothing to draw: what was retired before the scene went still is freed now, not when it moves again.
+            GraphicsDeviceService?.MainGraphicsDevice?.ReleaseRetired();
+        }
+        catch (Exception ex)
+        {
+            ReportFailedFrame(ex);
+            due = _drawRetryAt;
+        }
+
+        return false;
     }
 
     private long ClaimFrames(long now, out Claims claims)
@@ -2324,7 +2574,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             CountWindowFrame();
         }
 
-        var heldBack = Rendering.RenderCache.WithheldFrames != withheld;
+        var heldBack = Rendering.RenderCache.WithheldFrames != withheld || DrewIncomplete();
         if (heldBack)
         {
             _withheldSinceShown = true;
@@ -2341,6 +2591,19 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
         DrawingRecovered();
         ReleaseIdleWaiters();
+    }
+
+    private bool DrewIncomplete()
+    {
+        foreach (var service in windowToSystem.Values)
+        {
+            if (service.DrawsThisFrame && service.GraphicsDevice.IsFrameIncomplete)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // A frame drew: frames that were failing are said to draw again, and the next failure waits the shortest time.
@@ -2553,6 +2816,7 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
 
         lock (_renderGate)
         {
+            OnShuttingDown();
             // Under the gate: its handlers unload the services, which a frame or a closing window's teardown may be using.
             ShuttingDown?.Invoke(this, EventArgs.Empty);
             ContentUnloading?.Invoke(this, EventArgs.Empty);
@@ -2571,6 +2835,12 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         Stopped?.Invoke(this, EventArgs.Empty);
         _instanceSlot?.Dispose();
         _instanceSlot = null;
+    }
+
+    /// <summary>Called as the application goes, before its services let their resources go: what draws on a thread of its
+    /// own stops here.</summary>
+    protected virtual void OnShuttingDown()
+    {
     }
 
     private void DetachDebugTools()

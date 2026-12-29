@@ -156,7 +156,7 @@ public class DrawingBoard : InfiniteCanvas
     /// <summary>Writes the drawing out as SVG - what is SELECTED when something is, and everything when nothing is,
     /// which is the same rule the fit button follows.
     /// <para>SVG because a drawing is the kind of work other people's tools have a claim on. A graph means something
-    /// only here and is kept as JSON; see <see cref="CanvasSvg"/>.</para></summary>
+    /// only here and is saved as JSON; see <see cref="CanvasSvg"/>.</para></summary>
     public AdamantiumAsyncCommand ExportSvgCommand => _toSvg ??= new AdamantiumAsyncCommand(_ => ExportSvgAsync(), Drawn);
 
     /// <summary>...and reads one in, adding what it holds to the plane rather than replacing it: a drawing opened on

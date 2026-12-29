@@ -12,7 +12,7 @@ using NUnit.Framework;
 namespace Adamantium.UITests;
 
 /// <summary>
-/// Arrangements as a view model handles them: back to the markup's, kept under names, carried across a renamed pane, and
+/// Arrangements as a view model handles them: back to the markup's, saved under names, carried across a renamed pane, and
 /// each pane's own state saved with them.
 /// </summary>
 [TestFixture]
@@ -109,7 +109,7 @@ public class DockingLayoutsTests
     }
 
     [Test]
-    public void ANamedLayout_IsKept_AndPutBack_WithTheDocumentsStillOpen()
+    public void ANamedLayout_IsSaved_AndPutBack_WithTheDocumentsStillOpen()
     {
         var area = Area();
         var workspace = new DockingWorkspace();

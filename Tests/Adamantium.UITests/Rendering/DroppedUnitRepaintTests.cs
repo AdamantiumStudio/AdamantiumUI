@@ -95,7 +95,7 @@ public class DroppedUnitRepaintTests
         {
             Assert.That(Dark(repainted, 50, 20), Is.True, "the dropped shape must not come back");
             Assert.That(At(repainted, 80, 20), Is.EqualTo(At(dropped, 80, 20)), "the neighbor must keep its own record");
-            Assert.That(Dark(repainted, 20, 20), Is.False, "the kept shape is drawn");
+            Assert.That(Dark(repainted, 20, 20), Is.False, "the remaining shape is drawn");
         });
     }
 }

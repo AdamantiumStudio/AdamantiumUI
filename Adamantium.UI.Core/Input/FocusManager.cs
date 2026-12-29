@@ -38,17 +38,10 @@ public static class FocusManager
    {
       if (e.OriginalSource == e.Source)
       {
-         var element = e.OriginalSource as IInputComponent;
-         if (element is IFocusableInParts parts && !parts.TakesFocusAt(e))
-         {
-            element = element.GetSelfAndVisualAncestors().OfType<IInputComponent>().Skip(1).FirstOrDefault(CanFocus);
-         }
-         else if (element != null && !CanFocus(element))
-         {
-            // Walk up to the first FOCUSABLE self-or-ancestor, skipping non-focusable input parts like a TextBox's inner
-            // TextPresenter.
-            element = element.GetSelfAndVisualAncestors().OfType<IInputComponent>().FirstOrDefault(CanFocus);
-         }
+         // The first FOCUSABLE self-or-ancestor, skipping non-focusable input parts like a TextBox's inner
+         // TextPresenter, and what the press does not reach the focusable part of.
+         var element = (e.OriginalSource as IInputComponent)?.GetSelfAndVisualAncestors().OfType<IInputComponent>()
+            .FirstOrDefault(at => CanFocus(at) && (at is not IFocusableInParts parts || parts.TakesFocusAt(e)));
 
          // A CLICK, so the move is announced by Focus itself - including that this one must not light a focus ring.
          if (element != null) Focus(element, NavigationMethod.Mouse);

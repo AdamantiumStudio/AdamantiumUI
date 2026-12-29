@@ -18,11 +18,12 @@ namespace Adamantium.UI.Core;
 /// Set on a root and inherited by its tree (<see cref="FundamentalUIComponent.UIContext"/>).</summary>
 public interface IUIContext
 {
-    /// <summary>A context on <paramref name="dispatcher"/>'s UI thread, wearing <paramref name="themes"/>, its services
-    /// from <paramref name="services"/>, made by <paramref name="application"/> if any.</summary>
-    static IUIContext Create(IDispatcher dispatcher, IThemeManager themes, IResourceManager resources,
+    /// <summary>A context on <paramref name="dispatcher"/>'s UI thread, wearing <paramref name="themes"/>, dragging with
+    /// <paramref name="drag"/>, its services from <paramref name="services"/>, made by <paramref name="application"/> if any.
+    /// </summary>
+    static IUIContext Create(IDispatcher dispatcher, IThemeManager themes, IResourceManager resources, IDragSession drag,
         IDependencyResolver services = null, IUIApplication application = null) =>
-        new UIContext(dispatcher, themes, resources, services, application);
+        new UIContext(dispatcher, themes, resources, drag, services, application);
 
     /// <summary>The context whose UI thread the calling thread is; none on any other thread.</summary>
     static IUIContext OfThisThread => UISynchronizationContext.ContextOfThisThread;
@@ -77,6 +78,9 @@ public interface IUIContext
     /// leaves it as it is.</summary>
     KeyboardFocus Focus { get; }
 
+    /// <summary>The drag of the context's trees.</summary>
+    IDragSession Drag { get; }
+
     /// <summary>Raised after a layout pass of one of the context's trees found nothing to do: that tree has settled.
     /// </summary>
     event Action<LayoutManager> LayoutSettled;
@@ -90,13 +94,13 @@ public interface IUIContext
     /// <summary>The context's ask for its command sources to ask their commands again.</summary>
     internal CommandRequery Requery { get; }
 
-    /// <summary>The values the context's bindings converted, kept per source.</summary>
+    /// <summary>The values the context's bindings converted, cached per source.</summary>
     internal ConvertedValues Converted { get; }
 
     /// <summary>The context's background builds of views, one at a time.</summary>
     internal SemaphoreSlim BackgroundBuilds { get; }
 
-    /// <summary>The layout managers of the context's roots, kept weakly by root so they go with their trees.</summary>
+    /// <summary>The layout managers of the context's roots, held weakly by root so they go with their trees.</summary>
     internal ConditionalWeakTable<IUIComponent, LayoutManager> LayoutManagers { get; }
 
     /// <summary>The bindings of the context that write again when the language changes.</summary>

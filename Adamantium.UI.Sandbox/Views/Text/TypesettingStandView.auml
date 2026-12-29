@@ -1,6 +1,5 @@
 <View xmlns="http://adamantium/ui"
-      xmlns:x="http://adamantium/ui/xaml/extensions"
-      xmlns:conv="clr-namespace:Adamantium.UI.Sandbox.Converters">
+      xmlns:x="http://adamantium/ui/xaml/extensions">
     <!-- Navigated into the text tab's region under the key "Typesetting"; the DataContext is the tab's own view-model.
          What typesetting gained last, one section each. -->
     <StackPanel Orientation="Vertical">
@@ -17,17 +16,17 @@
                        MarginBottom="6"/>
             <RadioButton AutomationProperties.AutomationId="TrimNormalRadio" Classes="Toggle" GroupName="SpacingTrim"
                          Content="Normal" MarginRight="6" MarginBottom="6"
-                         IsChecked="{Binding SpacingTrim, Converter={conv:EnumToBoolConverter}, ConverterParameter=Normal, Mode=TwoWay}"/>
+                         IsChecked="{Binding SpacingTrim, Converter={EnumToBooleanConverter}, ConverterParameter=Normal, Mode=TwoWay}"/>
             <RadioButton Classes="Toggle" GroupName="SpacingTrim" Content="SpaceAll" MarginRight="6" MarginBottom="6"
-                         IsChecked="{Binding SpacingTrim, Converter={conv:EnumToBoolConverter}, ConverterParameter=SpaceAll, Mode=TwoWay}"/>
+                         IsChecked="{Binding SpacingTrim, Converter={EnumToBooleanConverter}, ConverterParameter=SpaceAll, Mode=TwoWay}"/>
             <RadioButton Classes="Toggle" GroupName="SpacingTrim" Content="SpaceFirst" MarginRight="6" MarginBottom="6"
-                         IsChecked="{Binding SpacingTrim, Converter={conv:EnumToBoolConverter}, ConverterParameter=SpaceFirst, Mode=TwoWay}"/>
+                         IsChecked="{Binding SpacingTrim, Converter={EnumToBooleanConverter}, ConverterParameter=SpaceFirst, Mode=TwoWay}"/>
             <RadioButton Classes="Toggle" GroupName="SpacingTrim" Content="TrimStart" MarginRight="6" MarginBottom="6"
-                         IsChecked="{Binding SpacingTrim, Converter={conv:EnumToBoolConverter}, ConverterParameter=TrimStart, Mode=TwoWay}"/>
+                         IsChecked="{Binding SpacingTrim, Converter={EnumToBooleanConverter}, ConverterParameter=TrimStart, Mode=TwoWay}"/>
             <RadioButton Classes="Toggle" GroupName="SpacingTrim" Content="TrimBoth" MarginRight="6" MarginBottom="6"
-                         IsChecked="{Binding SpacingTrim, Converter={conv:EnumToBoolConverter}, ConverterParameter=TrimBoth, Mode=TwoWay}"/>
+                         IsChecked="{Binding SpacingTrim, Converter={EnumToBooleanConverter}, ConverterParameter=TrimBoth, Mode=TwoWay}"/>
             <RadioButton Classes="Toggle" GroupName="SpacingTrim" Content="TrimAll" MarginRight="6" MarginBottom="6"
-                         IsChecked="{Binding SpacingTrim, Converter={conv:EnumToBoolConverter}, ConverterParameter=TrimAll, Mode=TwoWay}"/>
+                         IsChecked="{Binding SpacingTrim, Converter={EnumToBooleanConverter}, ConverterParameter=TrimAll, Mode=TwoWay}"/>
         </WrapPanel>
         <WrapPanel Orientation="Horizontal">
             <TextBlock Text="{Localize TextStrings.HangingLabel}"
@@ -36,11 +35,11 @@
                        MarginBottom="6"/>
             <RadioButton AutomationProperties.AutomationId="HangNoneRadio" Classes="Toggle" GroupName="Hanging"
                          Content="None" MarginRight="6" MarginBottom="6"
-                         IsChecked="{Binding Hanging, Converter={conv:EnumToBoolConverter}, ConverterParameter=None, Mode=TwoWay}"/>
+                         IsChecked="{Binding Hanging, Converter={EnumToBooleanConverter}, ConverterParameter=None, Mode=TwoWay}"/>
             <RadioButton Classes="Toggle" GroupName="Hanging" Content="AllowEnd" MarginRight="6" MarginBottom="6"
-                         IsChecked="{Binding Hanging, Converter={conv:EnumToBoolConverter}, ConverterParameter=AllowEnd, Mode=TwoWay}"/>
+                         IsChecked="{Binding Hanging, Converter={EnumToBooleanConverter}, ConverterParameter=AllowEnd, Mode=TwoWay}"/>
             <RadioButton Classes="Toggle" GroupName="Hanging" Content="ForceEnd" MarginRight="6" MarginBottom="6"
-                         IsChecked="{Binding Hanging, Converter={conv:EnumToBoolConverter}, ConverterParameter=ForceEnd, Mode=TwoWay}"/>
+                         IsChecked="{Binding Hanging, Converter={EnumToBooleanConverter}, ConverterParameter=ForceEnd, Mode=TwoWay}"/>
         </WrapPanel>
         <WrapPanel Orientation="Horizontal">
             <Border Width="272"

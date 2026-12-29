@@ -359,7 +359,7 @@ public class DateTimeFieldTests
     }
 
     [Test]
-    public void ADayTheMonthLacks_IsKept_UntilAMonthHasIt()
+    public void ADayTheMonthLacks_IsRemembered_UntilAMonthHasIt()
     {
         var field = Shown(new DateTimeField { Language = "ru-RU", Value = new DateTime(2026, 2, 15) });
 
@@ -591,7 +591,7 @@ public class DateTimeFieldTests
         Press(field, Key.UpArrow);
 
         Assert.That(new System.Globalization.JapaneseCalendar().GetYear(field.Value.Value), Is.EqualTo(15),
-            "Taisho 15 was kept when the month was changed in it");
+            "Taisho 15 stayed when the month was changed in it");
     }
 
     [Test]

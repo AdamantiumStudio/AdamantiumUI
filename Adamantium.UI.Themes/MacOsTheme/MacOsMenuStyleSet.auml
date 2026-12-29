@@ -129,24 +129,31 @@
         </Setter>
     </Style>
 
+    <!-- How far the rule stops short of the room it has: Padding, so one place can take it to the edges. -->
+    <Style Selector="Separator">
+        <Setter Property="Padding" Value="8 4 8 4"/>
+        <PropertyTrigger Property="Orientation" Value="Vertical">
+            <Setter Property="Padding" Value="4 2 4 2"/>
+        </PropertyTrigger>
+    </Style>
+
     <Style Selector="Separator">
         <Setter Property="Template">
             <Setter.Value>
                 <!-- The rule takes its LENGTH from the way it runs - see Fluent's set. -->
                 <ControlTemplate TargetType="Separator">
-                    <Border x:Name="PART_Rule" Background="{ResourceReference ControlStrokeColorDefault}"/>
+                    <Border x:Name="PART_Rule" Background="{ResourceReference ControlStrokeColorDefault}"
+                            Margin="{TemplateBinding Padding}"/>
 
                     <ControlTemplate.Triggers>
                         <PropertyTrigger Property="Orientation" Value="Horizontal">
                             <Setter TargetName="PART_Rule" Property="Height" Value="1"/>
                             <Setter TargetName="PART_Rule" Property="HorizontalAlignment" Value="Stretch"/>
-                            <Setter TargetName="PART_Rule" Property="Margin" Value="8 4 8 4"/>
                         </PropertyTrigger>
 
                         <PropertyTrigger Property="Orientation" Value="Vertical">
                             <Setter TargetName="PART_Rule" Property="Width" Value="1"/>
                             <Setter TargetName="PART_Rule" Property="VerticalAlignment" Value="Stretch"/>
-                            <Setter TargetName="PART_Rule" Property="Margin" Value="4 2 4 2"/>
                         </PropertyTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

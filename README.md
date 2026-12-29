@@ -71,7 +71,7 @@ A docking workspace in the manner of Visual Studio:
 - panes torn off into floating windows and docked back;
 - groups collapsed to the window edge and revealed on demand;
 - layouts saved and restored;
-- events for closing, restoring and tearing off panes; closing and tearing off can be cancelled.
+- events for closing, restoring and tearing off panes; closing and tearing off can be canceled.
 
 ### Ribbon
 
@@ -114,7 +114,7 @@ An Office-style ribbon:
 - an unbounded plane with pan and zoom, a minimap and a view bar;
 - `DrawingBoard`: pen, shapes, curves, paths, text, images and an eraser, with selection handles, transforms and
   alignment;
-- `NodeGraph`: nodes with typed sockets, wires, groups and a node palette. The graph is kept evaluated while it is
+- `NodeGraph`: nodes with typed sockets, wires, groups and a node palette. The graph stays evaluated while it is
   edited: only changed nodes are recomputed, in dependency order;
 - an inspector and an undo history;
 - SVG import and export; scenes and graphs saved and loaded.
@@ -129,7 +129,7 @@ An Office-style ribbon:
 
 ### Layout
 
-- Panels: `Grid` with `GridSplitter`, `StackPanel`, `WrapPanel`, `DockPanel`, `UniformGrid`, `Canvas`, and virtualizing
+- Panels: `Grid` with `GridSplitter`, `StackPanel`, `FlexPanel`, `WrapPanel`, `DockPanel`, `UniformGrid`, `Canvas`, and virtualizing
   panels for long lists.
 - `TiledPanel`: tiles in a tree of regions, a new one dragged out of a tile's corner, with the usual layouts
   ready-made.
@@ -222,8 +222,9 @@ The `Adamantium.Navigation` package:
 - **Live switching:** `Languages.Current` changes the language while the application runs; every `{Localize}`, and
   every binding that writes numbers or dates, follows it. A language file also says how its language writes dates,
   times and numbers.
-- **Libraries and themes:** an application translates or overrides a library's table with a file of the same name.
-  The themes' own strings come in English and Russian.
+- **Libraries and themes:** an application translates a library's table with a file of the same name, and changes its
+  phrases in any language with a file that says so: `<Language Overrides="TextBoxStrings">`. The themes' own strings
+  come in English and Russian.
 - **Tooling:** the language server completes and checks `.alang` files and `{Localize}`, and adds the strings a
   translation lacks.
 
@@ -277,7 +278,8 @@ scene comes from the engine the interface is drawn with, and its panel is an ele
 
 ## Tooling
 
-- **Templates:** `dotnet new adamantium-app`, `adamantium-viewlib` and `adamantium-controllib`.
+- **Templates:** `dotnet new adamantium-app`, `adamantium-viewlib`, `adamantium-controllib` and
+  `adamantium-ipad`.
 - **Rider:** the *Adamantium AUML* plugin adds a live preview beside the markup, drawn by the framework itself from the
   project's own build and in its own theme, plus completion, diagnostics and go to definition.
   <!-- TODO: link the plugin's JetBrains Marketplace page once it is published. -->
@@ -319,6 +321,24 @@ dotnet run
 | `adamantium-app` | An application: a window bound to its view-model. `--theme` picks `Fluent`, `Graphite` or `macOS`. |
 | `adamantium-viewlib` | A library of views, each with its view-model, for an application to place or navigate to. |
 | `adamantium-controllib` | A library of templated controls that bring their look into every theme. |
+| `adamantium-ipad` | A project that puts an application on an iPad. `--app` names the application, `--bundleId` its identifier at Apple. |
+
+### On an iPad
+
+An application gets a second project, beside its own, that starts it on an iPad with iPadOS 26 or later. It needs a Mac
+with Xcode, the `ios` workload, a signing certificate and a profile for the bundle identifier. From the folder that
+holds `MyApp`:
+
+```
+dotnet workload install ios
+dotnet new adamantium-ipad -n MyApp.IPad --app MyApp --bundleId com.mycompany.myapp
+cd MyApp.IPad
+dotnet publish
+xcrun devicectl device install app --device <iPad> bin/Release/net11.0-ios/ios-arm64/MyApp.IPad.app
+```
+
+Files the application reads from beside itself go along at the same paths. Only a folder named `Resources` is not allowed
+there by iOS.
 
 ### In Rider
 
@@ -330,7 +350,7 @@ dotnet run
 2. Restart Rider. If the project templates are not installed, Rider offers to install them; **Tools | Install
    Adamantium UI Templates** installs or updates them at any time.
 3. **File | New Solution** lists *Adamantium UI Application*, *Adamantium UI View Library* and *Adamantium UI Control
-   Library*.
+   Library*. *Adamantium UI iPad Application* is added to the solution of an existing application.
 4. Build the project once: the live preview of an `.auml` file runs on the project's own build.
 
 ## A window in AUML

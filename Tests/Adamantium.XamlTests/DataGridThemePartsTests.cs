@@ -389,9 +389,7 @@ public class DataGridThemePartsTests
         {
             Assert.That(seen, Is.LessThan(scroll.RenderSize.Width), "the bar shows, beside the rows");
             Assert.That(headers.RenderSize.Width, Is.EqualTo(seen).Within(0.5), "the header ends where the rows do");
-            // Laid out against the grid's width - its frame's two pixels included, as before - less the bar's strip.
-            Assert.That(grid.ColumnsWidth, Is.EqualTo(grid.RenderSize.Width - (scroll.RenderSize.Width - seen)).Within(0.5),
-                "the columns give the bar its strip");
+            Assert.That(grid.ColumnsWidth, Is.EqualTo(seen).Within(0.5), "the columns give the bar its strip");
         });
     }
 
@@ -630,6 +628,31 @@ public class DataGridThemePartsTests
 
         TestContext.WriteLine($"auto column {grid.Columns[0].ActualWidth}");
         Assert.That(grid.Columns[0].ActualWidth, Is.LessThan(100), "as wide as its values and its header, not the hint");
+    }
+
+    // The grid's border and the chooser's rail are beside the rows: star columns share what is left, and nothing scrolls.
+    [Test]
+    public void StarColumnsFillWhatTheRowsAreSeenIn([Values] bool hasRail)
+    {
+        Use(Fluent());
+        var grid = new TreeDataGrid { Width = 400, CanUserChooseColumns = hasRail };
+        for (var i = 0; i < 3; i++)
+            grid.Columns.Add(new DataGridTextColumn { Binding = new Binding("Name"), Width = new GridLength(1, GridUnitType.Star) });
+        grid.ItemsSource = new[] { new Item { Name = "one" } };
+        var window = new Window { Width = 400, Height = 300, Content = grid };
+        TreeLoop.Of(grid);
+        grid.ApplyCurrentTheme();
+        Settle(window);
+        for (var pass = 0; pass < 4; pass++)
+            Adamantium.UI.Core.LayoutManager.For(window).ExecuteLayoutPass();
+
+        var scroll = (ScrollViewer)grid.GetTemplateChild("PART_ScrollHost");
+        Assert.Multiple(() =>
+        {
+            Assert.That(scroll.ViewportSize.Width, Is.EqualTo(hasRail ? 376 : 398));
+            Assert.That(grid.Columns.Sum(column => column.ActualWidth), Is.EqualTo(scroll.ViewportSize.Width).Within(0.01));
+            Assert.That(scroll.ExtentSize.Width, Is.LessThanOrEqualTo(scroll.ViewportSize.Width + 0.01));
+        });
     }
 
     // Held under its widest by MaxWidth, an Auto column cuts its text: the text is measured at the column's width, where

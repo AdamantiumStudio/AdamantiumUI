@@ -8,6 +8,7 @@ using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Dispatcher;
+using Adamantium.UI.Input;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
@@ -82,12 +83,12 @@ public class BindingBatchingTests
 
         vm.Name = "B";
         target.SetCurrentValue(TextBlock.TextProperty, "stale");
-        var kept = vm.Name;
+        var sourceName = vm.Name;
         TreeLoop.Flush(target);
 
         Assert.Multiple(() =>
         {
-            Assert.That(kept, Is.EqualTo("B"));
+            Assert.That(sourceName, Is.EqualTo("B"));
             Assert.That(target.Text, Is.EqualTo("B"));
         });
     }
@@ -138,7 +139,7 @@ public class BindingBatchingTests
     {
         const int n = 50;
         var converter = new CountingConverter();
-        var context = IUIContext.Create(new UIDispatcher(), null, null);   // one instance's loop: the budget is its flush's
+        var context = IUIContext.Create(new UIDispatcher(), null, null, new DragSession());   // one instance's loop: the budget is its flush's
         var targets = new List<TextBlock>();
         var vms = new List<Vm>();
         for (var i = 0; i < n; i++)
@@ -196,7 +197,7 @@ public class BindingBatchingTests
         var vm = new SpanVm();
 
         // The first slider follows the ceiling, clamps its end against it, and publishes the clamped end.
-        var context = IUIContext.Create(new UIDispatcher(), null, null);   // both of one instance: one flush is theirs
+        var context = IUIContext.Create(new UIDispatcher(), null, null, new DragSession());   // both of one instance: one flush is theirs
         var first = new RangeSlider { DataContext = vm, Minimum = 0, UIContext = context };
         first.SetBinding("Maximum", new Binding("Max"));
         first.SetBinding("UpperValue", new Binding("End") { Mode = BindingMode.TwoWay });
@@ -224,7 +225,7 @@ public class BindingBatchingTests
     public void APassWhileRecording_LeavesTheWaitingBindings_ToTheNextPass()
     {
         var vm = new Vm { Name = "A" };
-        var context = IUIContext.Create(new UIDispatcher(), null, null);   // the target and the adorner of one instance
+        var context = IUIContext.Create(new UIDispatcher(), null, null, new DragSession());   // the target and the adorner of one instance
         var target = new TextBlock { DataContext = vm, UIContext = context };
         target.SetBinding("Text", new Binding("Name"));
         var adorner = new TextBlock { UIContext = context };
@@ -239,5 +240,23 @@ public class BindingBatchingTests
             Assert.That(whileRecording, Is.EqualTo("A"), "left waiting while the frame is recorded");
             Assert.That(target.Text, Is.EqualTo("B"), "applied by the next frame's pass");
         });
+    }
+
+    // Nor does it say the layout settled: a theme change that ended on it hid its busy overlay while the frame was
+    // recorded, and the overlay stayed on screen.
+    [Test]
+    public void APassWhileRecording_DoesNotSayTheLayoutSettled()
+    {
+        var context = IUIContext.Create(new UIDispatcher(), null, null, new DragSession());
+        var layout = LayoutManager.GetOrCreate(new TextBlock { UIContext = context });
+        layout.ExecuteLayoutPass();
+        var told = 0;
+        context.LayoutSettled += _ => told++;
+
+        layout.ExecuteLayoutPassWhileRecording();
+        var whileRecording = told;
+        layout.ExecuteLayoutPass();
+
+        Assert.That((whileRecording, told), Is.EqualTo((0, 1)));
     }
 }

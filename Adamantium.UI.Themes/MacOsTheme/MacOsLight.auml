@@ -84,8 +84,6 @@
     <PaletteColor Key="SliderKnobFillPressed" Color="#E6E6E8"/>
     <PaletteColor Key="SliderKnobRimColor" Color="#C7C7CC"/>
 
-    <!-- Light on both variants, like the slider knob: a handle is read against the CONTENT, not against the window. -->
-    <PaletteColor Key="SelectionHandleFill" Color="#FFFFFF"/>
     <PaletteColor Key="PinLightColor" Color="#B4B4B8"/>
 
     <PaletteColor Key="OnAccentOverlayPointerOver" Color="#1AFFFFFF"/>
@@ -100,19 +98,21 @@
     <PaletteColor Key="DockCompassStrokeColor" Color="#4D000000"/>
     <PaletteColor Key="DockCompassPreviewColor" Color="#59007AFF"/>
 
-    <!-- The same fixed alphas macOS uses for secondary and tertiary text, over black this time. -->
+    <!-- The same alphas as in the dark variant, of black this time. -->
     <PaletteColor Key="TextFillColorPrimary" Color="#000000"/>
     <PaletteColor Key="TextFillColorSecondary" Color="#8C000000"/>
-    <PaletteColor Key="TextFillColorTertiary" Color="#40000000"/>
-    <PaletteColor Key="TextFillColorDisabled" Color="#40000000"/>
+    <PaletteColor Key="TextFillColorTertiary" Color="#66000000"/>
+    <PaletteColor Key="TextFillColorDisabled" Color="#66000000"/>
 
     <PaletteColor Key="SystemFillColorSuccess" Color="#28CD41"/>
     <PaletteColor Key="SystemFillColorCaution" Color="#FFCC00"/>
     <PaletteColor Key="SystemFillColorCritical" Color="#FF3B30"/>
-    <!-- A message's own colour and the ground it is written on - an InfoBar of each severity. -->
+    <!-- A message's own color and the ground it is written on - an InfoBar of each severity. -->
     <PaletteColor Key="SystemFillColorAttention" Color="#007AFF"/>
     <PaletteColor Key="SystemFillColorAttentionBackground" Color="#E5F1FF"/>
     <PaletteColor Key="SystemFillColorSuccessBackground" Color="#E3F6E7"/>
+    <!-- What is written on that ground: as the color itself, or darker where it is too pale to read. -->
+    <PaletteColor Key="TextFillColorSuccess" Color="#1D7A32"/>
     <PaletteColor Key="SystemFillColorCautionBackground" Color="#FFF6D9"/>
     <PaletteColor Key="SystemFillColorCriticalBackground" Color="#FFE9E7"/>
     <!-- The mark cut in a severity icon: dark, since white is lost on the system's yellow and green. -->

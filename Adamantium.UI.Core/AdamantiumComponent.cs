@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.Collections.Concurrent;
+using Adamantium.Core.Reflection;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Core.RoutedEvents;
 
@@ -9,6 +10,12 @@ namespace Adamantium.UI.Core;
 public abstract class AdamantiumComponent : IAdamantiumComponent
 {
     public UInt128 Uid { get; set; }
+
+    /// <summary>Whether every property of this component refuses a value, however it is written.</summary>
+    protected bool IsSealed { get; private set; }
+
+    /// <summary>Makes this component read-only for good.</summary>
+    protected void Seal() => IsSealed = true;
 
     // Only the properties actually GIVEN a value, created on first write: a control registers ~65 and is given ~5, and
     // seeding all of them cost 533 MB on a 60 000-component grid. Concurrent because it grows while worker threads read
@@ -31,8 +38,8 @@ public abstract class AdamantiumComponent : IAdamantiumComponent
     /// double the owner's hold count and leaving would only ever undo half of it.</summary>
     public bool RenderAttachmentsReleased => _renderAttachmentsReleased;
 
-    // What this element is an owner OF, kept by the element itself: leaving gives up exactly these, however each was
-    // taken. Giving up what the properties hold NOW missed a link taken by any other way, and the theme's brush kept the
+    // What this element is an owner OF, listed by the element itself: leaving gives up exactly these, however each was
+    // taken. Giving up what the properties hold NOW missed a link taken by any other way, and the theme's brush held the
     // element and its page. A short array: an element paints with a few brushes at most.
     private IRenderAttachable[] _attachedTo;
     private int _attachedToCount;
@@ -198,7 +205,7 @@ public abstract class AdamantiumComponent : IAdamantiumComponent
     // Types whose declared defaults have already been checked. The check is about the TYPE - a registration's default
     // against that registration's validator - and its answer cannot differ between two instances, so it belongs once per
     // type rather than ~65 delegate invocations per component built.
-    private static readonly ConcurrentDictionary<Type, bool> ValidatedDefaults = new();
+    private static readonly TypeCache<bool> ValidatedDefaults = new();
 
     protected AdamantiumComponent()
     {
@@ -334,7 +341,7 @@ public abstract class AdamantiumComponent : IAdamantiumComponent
 
     // Does this type override OnPropertyChanged? Resolved once per type by reflection and remembered - the alternative is
     // to assume it does and keep building reports for the three types in the engine that actually care.
-    private static readonly ConcurrentDictionary<Type, bool> OverrideCache = new();
+    private static readonly TypeCache<bool> OverrideCache = new();
 
     private static bool OverridesOnPropertyChanged(Type type) => OverrideCache.GetOrAdd(type, static t =>
         t.GetMethod(nameof(OnPropertyChanged), System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
@@ -1328,6 +1335,11 @@ public abstract class AdamantiumComponent : IAdamantiumComponent
     private void RunSetValueSequence(AdamantiumProperty property, object value, ValuePriority priority,
         bool raiseValueChangedEvent, InheritedChange? inherited = null)
     {
+        if (IsSealed)
+        {
+            throw new InvalidOperationException($"{GetType().Name} is read-only, '{property.Name}' cannot be set: change a copy of it.");
+        }
+
         var metadata = property.GetDefaultMetadata(GetType());
         if (value != AdamantiumProperty.UnsetValue && property.ValidateValueCallBack?.Invoke(value) == false)
         {

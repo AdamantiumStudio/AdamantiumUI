@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Adamantium.DBus;
 using Adamantium.UI.Core;
@@ -106,6 +107,26 @@ public class PortalFileDialogTests
         {
             FileDialog.Platform = previous;
         }
+    }
+
+    // A portal may leave the name with the extension it was offered with, whatever kind was chosen.
+    [TestCase("CSV", "table.xlsx", "table.csv")]
+    [TestCase("Excel", "table.xlsx", "table.xlsx")]
+    [TestCase("CSV", "table.txt", "table.txt")]
+    public void ASavedFile_HasTheExtensionOfTheKindChosen(string kind, string name, string expected)
+    {
+        FileType[] types = [new("Excel", "xlsx"), new("CSV", "csv")];
+        var filter = new DBusVariant("(sa(us))", new object[] { kind, new List<object>() });
+        var response = DBusMessage.MethodCall("x.y", "/x", "x.y", "Response", "ua{sv}", writer =>
+        {
+            writer.WriteUInt32(0);
+            writer.WriteDictionary(new Dictionary<string, DBusVariant>
+            {
+                ["uris"] = new("as", new List<object> { "file:///home/me/" + name }), ["current_filter"] = filter,
+            });
+        });
+
+        Assert.That(PortalFileDialog.Saved(response, types).Single(), Is.EqualTo("/home/me/" + expected));
     }
 
     private static DBusMessage Response(uint code, params string[] uris) =>

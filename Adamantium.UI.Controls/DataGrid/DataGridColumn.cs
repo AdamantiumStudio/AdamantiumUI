@@ -74,7 +74,7 @@ public abstract class DataGridColumn : FundamentalUIComponent
         new PropertyMetadata(DataGridAggregate.None, OnTotalsChanged));
 
     /// <summary>How the total is written out - <c>"{0:N0}"</c>, <c>"Total: {0:C}"</c>. Unset prints the value itself.
-    /// Kept apart from the cells' own format: a sum of money and one of its parts are rarely written the same way.</summary>
+    /// Separate from the cells' own format: a sum of money and one of its parts are rarely written the same way.</summary>
     public static readonly AdamantiumProperty AggregateFormatProperty = AdamantiumProperty.Register(
         nameof(AggregateFormat), typeof(String), typeof(DataGridColumn), new PropertyMetadata(null, OnTotalsChanged));
 
@@ -522,7 +522,7 @@ public abstract class DataGridColumn : FundamentalUIComponent
     protected internal virtual string KeyOf(object value) => TextOf(value, System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>What a pasted <paramref name="text"/> stands for in this column - the way back from
-    /// <see cref="TextOf(object)"/>, so what is copied pastes as itself; what the text does not say is kept from
+    /// <see cref="TextOf(object)"/>, so what is copied pastes as itself; what the text does not say is taken from
     /// <paramref name="current"/>, the value it replaces, when there is one. The text itself by default, for the write
     /// to convert; <see cref="AdamantiumProperty.UnsetValue"/> for text the column refuses to read.</summary>
     protected internal object ValueOfText(string text, object current) =>
@@ -760,7 +760,7 @@ public class DataGridDropDownColumn : DataGridColumn
     {
         if (editor is not DropDown drop) return;
 
-        drop.ItemTemplate = DisplayMemberPath is { Length: > 0 } ? DataGridEditors.Label(DisplayMemberPath) : null;
+        drop.DisplayMemberPath = DisplayMemberPath;
         drop.ItemsSource = ChoicesFor(item);
         drop.SelectedItem = Match(drop.ItemsSource, value);
     }
@@ -934,12 +934,12 @@ public class DataGridDateTimeColumn : DataGridColumn
 
             var format = Format ?? (current is null or string ? Held : DateTimeValues.FormatFor(current.GetType()));
             if (!DateTimeValues.TryParseMoment(text, format, Custom, culture, current, out var read)) return AdamantiumProperty.UnsetValue;
-            if (read is not DateTime kept) return read;
+            if (read is not DateTime moment) return read;
 
             var type = current is null or string ? HeldType : current.GetType();
-            return type == typeof(DateOnly) ? DateOnly.FromDateTime(kept)
-                : type == typeof(TimeOnly) ? TimeOnly.FromDateTime(kept)
-                : kept;
+            return type == typeof(DateOnly) ? DateOnly.FromDateTime(moment)
+                : type == typeof(TimeOnly) ? TimeOnly.FromDateTime(moment)
+                : moment;
         }
     }
 
@@ -1090,14 +1090,6 @@ internal static class DataGridEditors
 
         var result = new TemplateResult { RootComponent = check };
         result.AddBinding(check, "IsChecked", new Binding { Mode = BindingMode.OneWay });
-        return result;
-    });
-
-    public static DataTemplate Label(string path) => new(() =>
-    {
-        var text = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
-        var result = new TemplateResult { RootComponent = text };
-        result.AddBinding(text, "Text", new Binding(path));
         return result;
     });
 }

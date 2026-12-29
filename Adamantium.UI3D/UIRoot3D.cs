@@ -1,8 +1,11 @@
 using Adamantium.ECS;
 using Adamantium.ECS.Components;
 using Adamantium.Mathematics;
+using Adamantium.Multiverse;
 using Adamantium.UI.Core;
 using Adamantium.UI.Controls;
+using Adamantium.UI.Controls.Adorners;
+using Adamantium.UI.Core.Markup.HotReload;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.RoutedEvents;
 
@@ -14,7 +17,7 @@ namespace Adamantium.UI3D;
 /// universe's UI service puts one on each such entity the world has. Only the root stands in the scene: against its entity's point
 /// moved by its <see cref="Offset"/>. Styled by the theme of the universe's instance of the UI, and sized to what it
 /// shows.</summary>
-public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost
+public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost, IAdornerHost, IMarkupEdited
 {
     public static readonly AdamantiumProperty OffsetProperty = AdamantiumProperty.Register(nameof(Offset),
         typeof(Vector3F), typeof(UIRoot3D), new PropertyMetadata(Vector3F.Zero));
@@ -37,7 +40,20 @@ public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost
     public static readonly AdamantiumProperty ComponentProperty = AdamantiumProperty.Register(nameof(Component), typeof(Type),
         typeof(UIRoot3D), new PropertyMetadata(null, OnComponentChanged));
 
+    public static readonly AdamantiumProperty KindProperty = AdamantiumProperty.Register(nameof(Kind), typeof(string),
+        typeof(UIRoot3D), new PropertyMetadata(null));
+
+    public static readonly AdamantiumProperty CameraDistanceProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(CameraDistance), typeof(double), typeof(UIRoot3D), new PropertyMetadata(0d));
+
+    public static readonly AdamantiumProperty PointsPerMeterProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(PointsPerMeter), typeof(double), typeof(UIRoot3D), new PropertyMetadata(0d));
+
     private Entity _owner;
+    private Entity _anchor;
+    // What its markup set and its place carries: an edit of the markup is applied over them.
+    private Vector3F _givenOffset;
+    private Vector3F _givenRotation;
 
     /// <summary>The type of its entity's component its controls are bound to (<see cref="UniverseBinding"/>), as a
     /// DataContext is: a binding naming another component of its own takes that one instead; none, and they are bound to
@@ -58,7 +74,7 @@ public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost
 
     /// <summary>Whether it faces the camera whichever way the camera looks: its canvas in the screen's plane. Not, it is
     /// turned as its entity is and by <see cref="Rotation"/>. How big it is is <see cref="WorldSize"/>'s: the same on the
-    /// screen near and far, or metres of the world.</summary>
+    /// screen near and far, or meters of the world.</summary>
     public bool FacesCamera
     {
         get => GetValue<bool>(FacesCameraProperty);
@@ -103,6 +119,34 @@ public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost
         set => SetValue(FarthestDistanceProperty, value);
     }
 
+    /// <summary>The kind of root it is - a label of planets, say: the roots of a kind are shown or hidden together
+    /// (<see cref="UIRoot3DKinds"/>). Given by the map entry that put it on its entity, when the entry names one
+    /// (<see cref="UIRoot3DMapEntry.Kind"/>). None, it is always shown.</summary>
+    public string Kind
+    {
+        get => GetValue<string>(KindProperty);
+        set => SetValue(KindProperty, value);
+    }
+
+    /// <summary>How far its entity's point is from the camera of the view showing it, in meters: followed each frame it is
+    /// shown, for what it says to say it.</summary>
+    public double CameraDistance
+    {
+        get => GetValue<double>(CameraDistanceProperty);
+        internal set => SetReadOnlyValue(CameraDistanceProperty, value);
+    }
+
+    /// <summary>How many points of the view showing it a meter across the screen covers at its entity's point: how big
+    /// the thing it marks looks there. Followed each frame it is shown.</summary>
+    public double PointsPerMeter
+    {
+        get => GetValue<double>(PointsPerMeterProperty);
+        internal set => SetReadOnlyValue(PointsPerMeterProperty, value);
+    }
+
+    /// <summary>The output showing it - one at a time, as an element stands in one tree; null while none does.</summary>
+    public UniverseOutput Output { get; internal set; }
+
     /// <summary>The entity whose component it is.</summary>
     public Entity Owner
     {
@@ -122,6 +166,57 @@ public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost
 
     public event EventHandler<OwnerChangedEventArgs> OwnerChanged;
 
+    /// <summary>The entity it stands at, moved by <see cref="Offset"/> and turned by <see cref="Rotation"/>: its place
+    /// under its entity (<see cref="ControlsPlace"/>), moved in an editor, or else its entity itself.</summary>
+    public Entity Anchor => _anchor ?? _owner;
+
+    /// <summary>Stands it at <paramref name="place"/> under its entity, which carries its <see cref="Offset"/> and
+    /// <see cref="Rotation"/> from here on: put where they say when <paramref name="movesPlace"/>, else left as it stands.
+    /// </summary>
+    internal void StandOn(Entity place, bool movesPlace)
+    {
+        _anchor = place;
+        _givenOffset = Offset;
+        _givenRotation = Rotation;
+        if (movesPlace)
+        {
+            MovePlace();
+        }
+
+        Offset = Vector3F.Zero;
+        Rotation = Vector3F.Zero;
+    }
+
+    void IMarkupEdited.BeginMarkupEdit()
+    {
+        if (StandsOnPlace)
+        {
+            Offset = _givenOffset;
+            Rotation = _givenRotation;
+        }
+    }
+
+    void IMarkupEdited.EndMarkupEdit()
+    {
+        if (StandsOnPlace)
+        {
+            var isMoved = Offset != _givenOffset || Rotation != _givenRotation;
+            StandOn(_anchor, isMoved && _anchor.GetComponent<ControlsPlace>() is { IsSaved: false });
+        }
+    }
+
+    private bool StandsOnPlace => _anchor != null && _owner != null;
+
+    // The offset is along the world's axes, whichever way its entity is turned and scaled.
+    private void MovePlace()
+    {
+        var toOwn = Matrix4x4<double>.Invert(_owner.Transform.GetWorldMatrix());
+        _anchor.Transform.Position = new WorldPosition(Vector3<double>.TransformNormal(Offset.As<double>(), toOwn));
+        var degrees = Rotation;
+        _anchor.Transform.Rotation = Quaternion.CreateFromYawPitchRoll(double.DegreesToRadians(degrees.Y),
+            double.DegreesToRadians(degrees.X), double.DegreesToRadians(degrees.Z));
+    }
+
     /// <summary>The type of the component its controls are bound to changed (<see cref="Component"/>).</summary>
     public event EventHandler ComponentChanged;
 
@@ -134,9 +229,13 @@ public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost
     internal Transform3D Place { get; }
 
     /// <summary>The popups its controls open - drop-downs, menus: drawn in its plane, turned and in perspective with it,
-    /// kept inside the camera's view as a window keeps them inside itself. The layer is told it is this plate's: what it
+    /// staying inside the camera's view as a window keeps them inside itself. The layer is told it is this plate's: what it
     /// hosts finds the way back out, and stands in its plane - see PopupLayer.Owner.</summary>
     public PopupLayer PopupLayer { get; }
+
+    /// <summary>What decorates its controls - a drop's insertion line: drawn over it, in its plane, under its popups, as a
+    /// window draws its own over its content.</summary>
+    public AdornerLayer AdornerLayer { get; } = new();
 
     public UIRoot3D()
     {
@@ -155,8 +254,9 @@ public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost
             Place.Turn = place;
         }
 
-        Place.TranslateX = 0;
-        Place.TranslateY = 0;
+        // Back from where the layout put its corner: off the overlay's by its margin.
+        Place.TranslateX = -Bounds.X;
+        Place.TranslateY = -Bounds.Y;
         Place.TranslateZ = 0;
     }
 
@@ -170,8 +270,9 @@ public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost
             Place.Turn = turn;
         }
 
-        Place.TranslateX = x;
-        Place.TranslateY = y;
+        // Moved from where the layout put its corner: off the overlay's by its margin.
+        Place.TranslateX = x - Bounds.X;
+        Place.TranslateY = y - Bounds.Y;
         Place.TranslateZ = depth;
     }
 }

@@ -116,20 +116,19 @@ internal sealed class PrintService(IDialogService dialogs) : IPrintService
         return name.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) ? name : name + ".pdf";
     }
 
-    /// <summary>Writes <paramref name="sheets"/> as a PDF file at <paramref name="path"/> - beside it first, moved over
-    /// it once whole, so a print called off or failed leaves no half of a PDF behind; false when the place would not
-    /// take it.</summary>
+    /// <summary>Writes <paramref name="sheets"/> as a PDF file at <paramref name="path"/> - among the temporary files
+    /// first, copied to it once whole, so a print called off leaves no half of a PDF behind; false when the place would
+    /// not take it. Not beside it: on an iPad the application has access to the file alone.</summary>
     internal static async Task<bool> WritePdfAsync(PrintSheets sheets, string path, CancellationToken cancellation)
     {
-        var writing = path + ".writing";
+        var writing = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         try
         {
-            await using (var output = File.Create(writing))
-            {
-                await PdfPrintFile.SaveAsync(sheets, sheets.Sheet, output, cancellation);
-            }
-
-            File.Move(writing, path, true);
+            await using var written = File.Create(writing);
+            await PdfPrintFile.SaveAsync(sheets, sheets.Sheet, written, cancellation);
+            written.Position = 0;
+            await using var output = File.Create(path);
+            await written.CopyToAsync(output, CancellationToken.None);
             return true;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -147,7 +146,7 @@ internal sealed class PrintService(IDialogService dialogs) : IPrintService
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
-                // Left where it could not be taken away; the file asked for is untouched.
+                // Left where it could not be taken away; the system clears its temporary files itself.
             }
         }
     }

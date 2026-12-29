@@ -77,9 +77,14 @@ public class ExpanderThemeTests
     }
 
     [Test]
-    public void TheChevronFollowsTheWayTheContentOpens_UnderFluent()
+    public void TheChevronFollowsTheWayTheContentOpens_UnderFluent() => ChevronFollowsTheWay(Fluent());
+
+    [Test]
+    public void TheChevronFollowsTheWayTheContentOpens_UnderMacOs() => ChevronFollowsTheWay(MacOs());
+
+    private void ChevronFollowsTheWay(Theme theme)
     {
-        Use(Fluent());
+        Use(theme);
         var expander = Built(new Expander { Header = "Transform", Content = "body", IsExpanded = true });
         var turn = (Adamantium.UI.Core.Media.Transform)expander.GetTemplateChild("PART_GlyphTurn");
         var down = turn.RotationAngle;
@@ -91,18 +96,6 @@ public class ExpanderThemeTests
             Assert.That(down, Is.EqualTo(90), "open downward, it points down");
             Assert.That(turn.RotationAngle, Is.EqualTo(180), "open to the right, it points back at the header");
         });
-    }
-
-    [Test]
-    public void UnderMacOs_WhichOpensOnlyDownward_TheChevronPointsDown()
-    {
-        Use(MacOs());
-        var expander = Built(new Expander
-            { Header = "Transform", Content = "body", IsExpanded = true, ExpandDirection = ExpandDirection.Up });
-
-        var turn = (Adamantium.UI.Core.Media.Transform)expander.GetTemplateChild("PART_GlyphTurn");
-
-        Assert.That(turn.RotationAngle, Is.EqualTo(90));
     }
 
     [Test]

@@ -19,11 +19,11 @@ namespace Adamantium.UI.Controls;
 /// <summary>A picture to point at - a map, a chart, a texture: a press on it chooses <see cref="Point"/> there, a drag
 /// moves it, and a double click activates it (<see cref="ActivateCommand"/>). Every point is a share of the picture's
 /// width across from its left and of its height down from its top - nought to one. Over the picture stand
-/// <see cref="Marks"/> (<see cref="IPointMark"/>), each as <see cref="MarkTemplate"/> shows it, centred on its place, and
+/// <see cref="Marks"/> (<see cref="IPointMark"/>), each as <see cref="MarkTemplate"/> shows it, centered on its place, and
 /// the point chosen; <see cref="PointerPoint"/> is where the pointer is over it. The arrows move the point too, farther
 /// with Shift. As wide as it is given, it is as high as its picture is for that width.</summary>
 /// <remarks>The theme's template holds the picture's area, <c>PART_Area</c>, over which the pointer chooses; the canvas
-/// the marks stand on, <c>PART_Marks</c>; and the mark of the point chosen, <c>PART_Point</c>, centred on it.</remarks>
+/// the marks stand on, <c>PART_Marks</c>; and the mark of the point chosen, <c>PART_Point</c>, centered on it.</remarks>
 public class PointPicker : Control
 {
     public static readonly AdamantiumProperty SourceProperty = AdamantiumProperty.Register(nameof(Source),
@@ -48,17 +48,11 @@ public class PointPicker : Control
     public static readonly AdamantiumProperty PictureZoomProperty = AdamantiumProperty.Register(nameof(PictureZoom),
         typeof(double), typeof(PointPicker), new PropertyMetadata(1.0, OnPictureZoomChanged));
 
-    // How far an arrow moves the point, a share of the picture, and with Shift.
-    private const double Step = 0.01;
-    private const double FarStep = 0.1;
-    private const InputModifiers Shift = InputModifiers.LeftShift | InputModifiers.RightShift;
-
     // The parts of the template, and the marks shown on its canvas, each by its item.
     private InputUIComponent _area;
     private Panel _marksCanvas;
     private MeasurableUIComponent _pointMark;
     private readonly List<ContentPresenter> _shownMarks = [];
-    private INotifyCollectionChanged _followedMarks;
     private bool _dragging;
 
     /// <summary>The picture pointed at; none, an empty area.</summary>
@@ -92,7 +86,7 @@ public class PointPicker : Control
         set => SetValue(MarksProperty, value);
     }
 
-    /// <summary>How each mark is shown, centred on its place.</summary>
+    /// <summary>How each mark is shown, centered on its place.</summary>
     public DataTemplate MarkTemplate
     {
         get => GetValue<DataTemplate>(MarkTemplateProperty);
@@ -231,22 +225,13 @@ public class PointPicker : Control
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        if (e.Handled || !IsEnabled || DirectionOf(e.Key) is not { } direction)
+        if (e.Handled || !IsEnabled || MarkerKeys.StepOf(e) is not { } step)
             return;
 
-        var moved = (Point ?? new Vector2<double>(0.5, 0.5)) + direction * ((e.Modifiers & Shift) != 0 ? FarStep : Step);
+        var moved = (Point ?? new Vector2<double>(0.5, 0.5)) + step;
         SetCurrentValue(PointProperty, new Vector2<double>(Math.Clamp(moved.X, 0, 1), Math.Clamp(moved.Y, 0, 1)));
         e.Handled = true;
     }
-
-    private static Vector2<double>? DirectionOf(Key key) => key switch
-    {
-        Key.LeftArrow => new Vector2<double>(-1, 0),
-        Key.RightArrow => new Vector2<double>(1, 0),
-        Key.UpArrow => new Vector2<double>(0, -1),
-        Key.DownArrow => new Vector2<double>(0, 1),
-        _ => null
-    };
 
     private bool IsOver(PointerEventArgs e)
     {
@@ -266,7 +251,7 @@ public class PointPicker : Control
     private static void OnMarksChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
     {
         var picker = (PointPicker)component;
-        picker.Follow(e.NewValue as IEnumerable);
+        picker.Follow(MarksProperty, e.NewValue as INotifyCollectionChanged, picker.OnMarksCollectionChanged);
         picker.ShowMarks();
     }
 
@@ -282,7 +267,7 @@ public class PointPicker : Control
             picker.Unzoom(picker._pointMark);
     }
 
-    // Shown as much smaller as the picture is zoomed, about its centre - where it is placed.
+    // Shown as much smaller as the picture is zoomed, about its center - where it is placed.
     private void Unzoom(MeasurableUIComponent shown)
     {
         var scale = PictureZoom > 0 && double.IsFinite(PictureZoom) ? 1 / PictureZoom : 1;
@@ -298,19 +283,9 @@ public class PointPicker : Control
         }
     }
 
-    private void Follow(IEnumerable marks)
-    {
-        if (_followedMarks != null)
-            _followedMarks.CollectionChanged -= OnMarksCollectionChanged;
-
-        _followedMarks = marks as INotifyCollectionChanged;
-        if (_followedMarks != null)
-            _followedMarks.CollectionChanged += OnMarksCollectionChanged;
-    }
-
     private void OnMarksCollectionChanged(object sender, NotifyCollectionChangedEventArgs e) => ShowMarks();
 
-    // A presenter a mark on the canvas, in the marks' order: those there before kept for marks now, the rest let go.
+    // A presenter a mark on the canvas, in the marks' order: those there before reused for marks now, the rest let go.
     private void ShowMarks()
     {
         var marks = new List<IPointMark>();
@@ -327,7 +302,7 @@ public class PointPicker : Control
         {
             var gone = _shownMarks[^1];
             _shownMarks.RemoveAt(_shownMarks.Count - 1);
-            Forget(gone);
+            Follow(gone, null);
             _marksCanvas?.Children.Remove(gone);
         }
 
@@ -345,22 +320,14 @@ public class PointPicker : Control
             var shown = _shownMarks[i];
             if (!ReferenceEquals(shown.Content, marks[i]))
             {
-                Forget(shown);
+                Follow(shown, marks[i] as INotifyPropertyChanged, OnMarkChanged);
                 shown.Content = marks[i];
-                if (marks[i] is INotifyPropertyChanged told)
-                    told.PropertyChanged += OnMarkChanged;
             }
 
             shown.ContentTemplate = MarkTemplate;
         }
 
         PlaceMarks();
-    }
-
-    private void Forget(ContentPresenter presenter)
-    {
-        if (presenter.Content is INotifyPropertyChanged told)
-            told.PropertyChanged -= OnMarkChanged;
     }
 
     private void OnMarkChanged(object sender, PropertyChangedEventArgs e)
@@ -375,7 +342,7 @@ public class PointPicker : Control
         PlacePoint();
     }
 
-    // Each mark centred on its place on the picture's area.
+    // Each mark centered on its place on the picture's area.
     private void PlaceMarks()
     {
         if (_area == null)
@@ -384,7 +351,7 @@ public class PointPicker : Control
         foreach (var shown in _shownMarks)
         {
             if (shown.Content is IPointMark mark)
-                Centre(shown, mark.Position);
+                Center(shown, mark.Position);
         }
     }
 
@@ -395,10 +362,10 @@ public class PointPicker : Control
 
         _pointMark.Visibility = Point.HasValue ? Visibility.Visible : Visibility.Collapsed;
         if (Point is { } point && _area != null)
-            Centre(_pointMark, point);
+            Center(_pointMark, point);
     }
 
-    private void Centre(MeasurableUIComponent shown, Vector2<double> at)
+    private void Center(MeasurableUIComponent shown, Vector2<double> at)
     {
         Canvas.SetLeft(shown, at.X * _area.ActualWidth - shown.DesiredSize.Width / 2);
         Canvas.SetTop(shown, at.Y * _area.ActualHeight - shown.DesiredSize.Height / 2);
@@ -413,7 +380,7 @@ public class PointPicker : Control
 
         foreach (var shown in _shownMarks)
         {
-            Forget(shown);
+            Follow(shown, null);
             shown.SizeChanged -= OnLaidOut;
             _marksCanvas?.Children.Remove(shown);
         }

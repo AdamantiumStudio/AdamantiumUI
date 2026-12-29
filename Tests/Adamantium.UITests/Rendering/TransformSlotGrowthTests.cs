@@ -7,7 +7,6 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Rendering;
-using Adamantium.Vulkan.Core;
 using NUnit.Framework;
 
 namespace Adamantium.UITests.Rendering;
@@ -98,7 +97,7 @@ public class TransformSlotGrowthTests
         public ITexture CreateTexture(TextureDescription description, byte[] pixelData) => throw new System.NotSupportedException();
         public ITexture CreateTextureArray(TextureDescription description, System.Collections.Generic.IReadOnlyList<byte[]> layers) => throw new System.NotSupportedException();
         public ITexture ImportSharedSurface(SharedSurfaceDescriptor descriptor) => throw new System.NotSupportedException();
-        public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, ImageLayout desiredLayout) => throw new System.NotSupportedException();
+        public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, TextureLayout desiredLayout) => throw new System.NotSupportedException();
         public FontRenderer GetFontRenderer(IGraphicsDevice graphicsDevice) => throw new System.NotSupportedException();
     }
 }

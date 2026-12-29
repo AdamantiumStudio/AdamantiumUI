@@ -1,4 +1,5 @@
 using System.Collections.Specialized;
+using Adamantium.Core.Reflection;
 using Adamantium.Mathematics;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.RoutedEvents;
@@ -175,7 +176,7 @@ public class Theme : AdamantiumComponent, ITheme
 
     private static FontFamily PickSystemDefaultFontFamily() => Named(UIFontVariable) ??
         (OperatingSystem.IsWindows() ? new FontFamily("Segoe UI")
-        : OperatingSystem.IsMacOS() ? FirstInstalled(MacFamilies) ?? new FontFamily(MacFamilies[^1])
+        : Configuration.IsApple ? FirstInstalled(MacFamilies) ?? new FontFamily(MacFamilies[^1])
         : FirstInstalled([SystemAppearance.FontFamily, .. LinuxFamilies]) ?? new FontFamily(LinuxFamilies[0]));
 
     /// <summary>The variable naming the code font every theme starts from instead of the system's monospace one - a
@@ -190,7 +191,7 @@ public class Theme : AdamantiumComponent, ITheme
     private static FontFamily PickSystemMonospaceFontFamily()
     {
         var families = OperatingSystem.IsWindows() ? WindowsMonospaceFamilies
-            : OperatingSystem.IsMacOS() ? MacMonospaceFamilies
+            : Configuration.IsApple ? MacMonospaceFamilies
             : [SystemAppearance.MonospaceFontFamily, .. LinuxMonospaceFamilies];
         return Named(CodeFontVariable) ?? FirstInstalled(families) ?? new FontFamily(families.First(name => name != null));
     }
@@ -370,7 +371,7 @@ public class Theme : AdamantiumComponent, ITheme
     // Concurrent because styling is no longer a one-thread affair: a subtree can be materialized off the loop thread
     // (deferred tab content) and a virtualizing panel rebinds its tiles across cores, so this memo is written from more
     // than one thread. The value is a pure function of the type, so two threads racing compute the same array.
-    private readonly System.Collections.Concurrent.ConcurrentDictionary<Type, Style[]> _typeStyleCache = new();
+    private readonly TypeCache<Style[]> _typeStyleCache = new();
 
     public Style[] FindStylesForComponent(IFundamentalUIComponent component)
     {
@@ -386,7 +387,7 @@ public class Theme : AdamantiumComponent, ITheme
             // A style that names ancestors holds by where the element stands, not by its type: never in the cache.
             styles = Ordered(MergedStyles.Styles.Where(x => !x.Selector.HasAncestors && x.Selector.Match(component)), type);
             if (cacheable)
-                _typeStyleCache[type] = styles;
+                _typeStyleCache.TryAdd(type, styles);
         }
 
         List<Style> placed = null;
@@ -450,34 +451,6 @@ public class Theme : AdamantiumComponent, ITheme
         return false;
     }
 
-    // Expand a BasedOn selector into the base styles a deriving style pulls in - base-first, deduped, and recursive (a
-    // base may itself be BasedOn another). `seen` starts with the deriving style so a base can't re-pull it (cycle guard).
-    internal void CollectBasedOn(StyleSelector basedOn, List<Style> result, HashSet<Style> seen)
-    {
-        // BasedOn names the type a style takes its base from; where an element stands is no base.
-        if (basedOn.HasAncestors)
-            throw new InvalidOperationException($"BasedOn '{basedOn}' names ancestors: it takes a type alone.");
-
-        foreach (var type in basedOn.Types)
-            foreach (var s in StylesForType(type))
-                AddWithBases(s, result, seen);
-    }
-
-    private void AddWithBases(Style s, List<Style> result, HashSet<Style> seen)
-    {
-        if (!seen.Add(s)) return;
-        if (s.BasedOn is { Types.Count: > 0 }) CollectBasedOn(s.BasedOn, result, seen);   // its own bases first
-        result.Add(s);
-    }
-
-    // The PURE-TYPE styles for a type (no id/class/group facet) - the set an instance of exactly that type would match.
-    // BasedOn pulls these in for a derived control that opts into the base look.
-    // A style that names ancestors is no style of the type: it holds only under them.
-    private IEnumerable<Style> StylesForType(Type type) =>
-        MergedStyles.Styles.Where(s =>
-            s.Selector.Id == null && s.Selector.Classes.Count == 0 && s.Selector.ClassGroups.Count == 0
-            && !s.Selector.HasAncestors && s.Selector.Types.Any(t => t == type));
-
     // ── Variants ──────────────────────────────────────────────────────────────────────────────────────────────────
     // The theme owns one brush per palette key; a variant supplies colors, so switching writes O(palette keys) and no
     // element.
@@ -531,7 +504,7 @@ public class Theme : AdamantiumComponent, ITheme
         variant.Colors.CollectionChanged += (_, _) => RegisterPaletteKeys(variant);
     }
 
-    // Keys served as a raw Color rather than as a brush - a gradient STOP takes a color. Kept beside the brushes
+    // Keys served as a raw Color rather than as a brush - a gradient STOP takes a color. Stored beside the brushes
     // rather than in a second collection on the variant: one palette, two ways of being asked for.
     private readonly Dictionary<string, Color> _rawColors = new();
 

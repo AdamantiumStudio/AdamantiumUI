@@ -24,6 +24,6 @@ public interface ITransformProvider
 
     void Resize(double width, double height);
 
-    /// <summary>Zooms to <paramref name="percent"/>, kept between the minimum and the maximum.</summary>
+    /// <summary>Zooms to <paramref name="percent"/>, clamped between the minimum and the maximum.</summary>
     void Zoom(double percent);
 }

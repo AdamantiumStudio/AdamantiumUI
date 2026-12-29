@@ -89,7 +89,7 @@ public sealed class PdfPageDrawing : Drawing
     /// <summary>Makes on the calling thread, on all the processor's cores, what drawing the page's paths takes - their
     /// outlines and their fills' tiles - which its first draw would make on the loop thread, the window standing still
     /// for as long, and how much each point of its long paths matters, for <see cref="AtDetail"/>. Stops when
-    /// <paramref name="cancellation"/> is cancelled; what is not made then, or fails to be made, is made when drawn, or
+    /// <paramref name="cancellation"/> is canceled; what is not made then, or fails to be made, is made when drawn, or
     /// drawn as given. Only running out of memory is let through.</summary>
     public void PrepareForDrawing(CancellationToken cancellation = default)
     {
@@ -260,7 +260,7 @@ public sealed class PdfPageDrawing : Drawing
     /// <see cref="AtDetail"/> at <paramref name="finestPixelsPerPoint"/> draws, with what drawing them takes - their
     /// outlines and their fills' tiles - which their first draw would make on the loop thread, the window standing still
     /// for as long. Nothing before <see cref="PrepareForDrawing"/>; stops when <paramref name="cancellation"/> is
-    /// cancelled, and what is not made then is made when drawn. Only running out of memory is let through.</summary>
+    /// canceled, and what is not made then is made when drawn. Only running out of memory is let through.</summary>
     public void PrepareDetail(double finestPixelsPerPoint, CancellationToken cancellation = default)
     {
         var level = PdfPathDetail.LevelFor(finestPixelsPerPoint);

@@ -14,7 +14,7 @@ namespace Adamantium.UI.Pdf;
 /// fill's cost is the pieces of its outline under each pixel, which a whole page shown small crowds by the hundred. How
 /// much each point matters is worked out once, where the page is prepared; a level's copy is made when the zoom comes to
 /// it, away from the window (<see cref="PrepareAt"/>), or else the first time it is drawn - made where the page is
-/// prepared, the copies of every level kept, they cost the collector more than they save. Only a path of straight
+/// prepared, the copies of every level retained, they cost the collector more than they save. Only a path of straight
 /// pieces: one that bends is drawn as given, at every zoom.</summary>
 internal sealed class PdfPathDetail
 {
@@ -142,20 +142,20 @@ internal sealed class PdfPathDetail
         // A level is counted, not made: a level not worth it draws as the finer one before it does.
         var drawnAs = new int[Levels];
         var finer = 0;
-        var keptFiner = pieces + figures.Count;
+        var finerCount = pieces + figures.Count;
         for (var level = filled ? FinestForAreas : 1; level <= Levels; level++)
         {
             var tolerance = finest * (1 << (level - 1));
-            var kept = 0;
+            var count = 0;
             foreach (var figure in figures)
             {
-                kept += figure.KeptAt(tolerance);
+                count += figure.LeftAt(tolerance);
             }
 
-            if (kept <= WorthMaking * keptFiner)
+            if (count <= WorthMaking * finerCount)
             {
                 finer = level;
-                keptFiner = kept;
+                finerCount = count;
             }
 
             drawnAs[level - 1] = finer;
@@ -221,13 +221,13 @@ internal sealed class PdfPathDetail
     {
         var copy = new StreamGeometry { FillRule = _fillRule };
         var context = copy.Open();
-        var kept = new List<Vector2<double>>();
+        var remaining = new List<Vector2<double>>();
         foreach (var figure in _figures)
         {
-            figure.Keep(tolerance, kept);
-            var segments = context.BeginFigure(kept[0], true, figure.IsClosed);
-            kept.RemoveAt(0);
-            segments.PolylineLineTo(kept);
+            figure.Keep(tolerance, remaining);
+            var segments = context.BeginFigure(remaining[0], true, figure.IsClosed);
+            remaining.RemoveAt(0);
+            segments.PolylineLineTo(remaining);
             if (figure.IsClosed)
             {
                 segments.CloseFigure();
@@ -245,7 +245,7 @@ internal sealed class PdfPathDetail
 
     /// <summary>The largest tolerance Douglas - Peucker keeps each point of <paramref name="line"/> at - the ends at
     /// any - so a simplification at a tolerance keeps the points above it: no point it leaves out between two it keeps
-    /// is farther than the tolerance from the piece joining them. Points not kept at
+    /// is farther than the tolerance from the piece joining them. Points left out at
     /// <paramref name="finest"/> are not told apart: 0.</summary>
     internal static double[] SignificanceOf(List<Vector2<double>> line, double finest)
     {
@@ -256,7 +256,7 @@ internal sealed class PdfPathDetail
         }
 
         significance[0] = significance[^1] = double.PositiveInfinity;
-        // A point is kept while it and every split above it are farther than the tolerance.
+        // A point stays while it and every split above it are farther than the tolerance.
         var spans = new Stack<(int First, int Last, double Above)>();
         spans.Push((0, line.Count - 1, double.PositiveInfinity));
         while (spans.Count > 0)
@@ -277,10 +277,10 @@ internal sealed class PdfPathDetail
 
             if (farthest > finest)
             {
-                var kept = Math.Min(farthest, above);
-                significance[at] = kept;
-                spans.Push((first, at, kept));
-                spans.Push((at, last, kept));
+                var weight = Math.Min(farthest, above);
+                significance[at] = weight;
+                spans.Push((first, at, weight));
+                spans.Push((at, last, weight));
             }
         }
 
@@ -300,7 +300,7 @@ internal sealed class PdfPathDetail
         private int Least => IsClosed || isFilled ? 3 : 2;
 
         /// <summary>How many points a copy at <paramref name="tolerance"/> keeps of the figure.</summary>
-        public int KeptAt(double tolerance)
+        public int LeftAt(double tolerance)
         {
             var count = 0;
             foreach (var value in significance)
@@ -314,68 +314,68 @@ internal sealed class PdfPathDetail
             return ClosesUp(count) ? Fewest.Length : count;
         }
 
-        public void Keep(double tolerance, List<Vector2<double>> kept)
+        public void Keep(double tolerance, List<Vector2<double>> remaining)
         {
-            kept.Clear();
+            remaining.Clear();
             for (var i = 0; i < points.Count; i++)
             {
                 if (significance[i] > tolerance)
                 {
-                    kept.Add(points[i]);
+                    remaining.Add(points[i]);
                 }
             }
 
-            if (!ClosesUp(kept.Count))
+            if (!ClosesUp(remaining.Count))
             {
                 return;
             }
 
             // Closed up into a dot, a stroke along itself or an area of nothing, it would not be drawn at all: drawn by
             // its farthest points instead - each left out within the tolerance of them, as the rest are.
-            kept.Clear();
+            remaining.Clear();
             foreach (var index in Fewest)
             {
-                kept.Add(points[index]);
+                remaining.Add(points[index]);
             }
         }
 
         // One that comes back to its start counts it twice.
-        private bool ClosesUp(int kept) => kept - _repeated < Least;
+        private bool ClosesUp(int count) => count - _repeated < Least;
 
         // The fewest points apart that still draw it, in order, as Douglas - Peucker takes them: a line's ends, an area's
-        // start and the point farthest from it, then each time the point farthest from the pieces between those kept -
+        // start and the point farthest from it, then each time the point farthest from the pieces between those taken -
         // round an area, back to its start too. Worked out the first time it closes up.
         private int[] Fewest => _fewest ??= FarthestPoints();
 
         private int[] FarthestPoints()
         {
-            // Round an area, its last point and its first are neighbours, not two ends far apart.
+            // Round an area, its last point and its first are neighbors, not two ends far apart.
             var ring = IsClosed || isFilled;
-            var kept = new List<int> { 0 };
+            var chosen = new List<int> { 0 };
             if (!ring && points.Count > 1)
             {
-                kept.Add(points.Count - 1);
+                chosen.Add(points.Count - 1);
             }
 
-            while ((ring ? kept.Count : kept.Count - _repeated) < Least)
+            while ((ring ? chosen.Count : chosen.Count - _repeated) < Least)
             {
                 var farthest = 0.0;
                 var at = -1;
                 var after = 0;
-                for (var piece = 0; piece < kept.Count; piece++)
+                for (var piece = 0; piece < chosen.Count; piece++)
                 {
-                    var hasNext = piece + 1 < kept.Count;
-                    if (!hasNext && !ring && kept.Count > 1)
+                    var hasNext = piece + 1 < chosen.Count;
+                    if (!hasNext && !ring && chosen.Count > 1)
                     {
                         break;
                     }
 
-                    // The points after this one kept up to the next - or, round an area, to its end and back to the start.
-                    var end = hasNext ? kept[piece + 1] : points.Count;
-                    var to = points[hasNext ? kept[piece + 1] : kept[0]];
-                    for (var i = kept[piece] + 1; i < end; i++)
+                    // The points after this one taken up to the next - or, round an area, to its end and back to the start.
+                    var end = hasNext ? chosen[piece + 1] : points.Count;
+                    var to = points[hasNext ? chosen[piece + 1] : chosen[0]];
+                    for (var i = chosen[piece] + 1; i < end; i++)
                     {
-                        var distance = DistanceToPiece(points[i], points[kept[piece]], to);
+                        var distance = DistanceToPiece(points[i], points[chosen[piece]], to);
                         if (distance > farthest)
                         {
                             farthest = distance;
@@ -385,26 +385,26 @@ internal sealed class PdfPathDetail
                     }
                 }
 
-                // Every point on the pieces kept: nothing more to tell them apart by.
+                // Every point on the pieces taken: nothing more to tell them apart by.
                 if (at < 0)
                 {
                     break;
                 }
 
-                kept.Insert(after, at);
+                chosen.Insert(after, at);
             }
 
-            // Its points all one - a dot a round cap draws - it is kept as given.
-            if (kept.Count < 2)
+            // Its points all one - a dot a round cap draws - it is left as given.
+            if (chosen.Count < 2)
             {
-                kept.Clear();
+                chosen.Clear();
                 for (var i = 0; i < points.Count; i++)
                 {
-                    kept.Add(i);
+                    chosen.Add(i);
                 }
             }
 
-            return kept.ToArray();
+            return chosen.ToArray();
         }
     }
 

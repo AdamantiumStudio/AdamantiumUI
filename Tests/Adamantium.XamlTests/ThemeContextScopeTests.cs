@@ -98,6 +98,63 @@ public class ThemeContextScopeTests
         });
     }
 
+    [Test]
+    public void AThemeNamedForASubtree_AnswersThereWithItsOwnNumbers()
+    {
+        var fluent = ThemeWithARow("Fluent", 34);
+        var graphite = ThemeWithARow("Graphite", 22);
+        ResourceContext.GetResources(graphite).Add("CheckBoxSize", 14.0);
+        var manager = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
+        _app.ThemeManager = manager;
+        manager.AddTheme(fluent.Name, fluent);
+        manager.AddTheme(graphite.Name, graphite);
+        manager.SetTheme(fluent);
+
+        var pane = new Border();
+        var dark = new Border();
+        var outside = new Border();
+        ThemeContext.SetTheme(pane, graphite);
+        ThemeContext.SetTheme(dark, graphite);
+        ThemeContext.SetVariant(dark, ThemeVariant.Dark);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(_app.ResourceManager.FindResource(pane, "RowHeight"), Is.EqualTo(22.0));
+            Assert.That(_app.ResourceManager.FindResource(pane, "CheckBoxSize"), Is.EqualTo(14.0));
+            Assert.That(_app.ResourceManager.FindResource(dark, "RowHeight"), Is.EqualTo(22.0));
+            Assert.That(_app.ResourceManager.FindResource(outside, "RowHeight"), Is.EqualTo(34.0));
+            Assert.That(_app.ResourceManager.FindResource(outside, "CheckBoxSize"), Is.Null);
+        });
+    }
+
+    [Test]
+    public void AScopeSwitched_LeavesATemplatesReferenceUnderItsTriggers()
+    {
+        var theme = TwoVariantTheme();
+        var manager = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
+        _app.ThemeManager = manager;
+        manager.AddTheme(theme.Name, theme);
+        manager.SetTheme(theme);
+        var accent = new SolidColorBrush(Color.FromRgba(0, 90, 200, 255));
+        var part = new Border();
+        ResourceResolver.SetDeferred(part, nameof(Border.Background), "Background", ValuePriority.Template);
+        part.SetValue(nameof(Border.Background), accent, ValuePriority.Trigger);
+
+        ThemeContext.SetVariant(part, ThemeVariant.Dark);
+
+        Assert.That(part.Background, Is.SameAs(accent));
+    }
+
+    private static Theme ThemeWithARow(string name, double height)
+    {
+        var theme = TwoVariantTheme(name);
+        ResourceContext.SetScope(theme, ResourceScope.Theme);
+        var numbers = new ResourceDictionary();
+        numbers.Add("RowHeight", height);
+        ResourceContext.SetResources(theme, numbers);
+        return theme;
+    }
+
     // A palette entry put in the theme's scope - the sandbox's "Cycle critical color": a new brush in its place, so what
     // follows the entry takes it and what read it once keeps the old one, unchanged.
     [Test]

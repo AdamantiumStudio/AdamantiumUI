@@ -5,5 +5,7 @@ public enum Platform
     Windows,
     OSX,
     Linux,
-    FreeBSD
+    FreeBSD,
+    Browser,
+    IOS
 }

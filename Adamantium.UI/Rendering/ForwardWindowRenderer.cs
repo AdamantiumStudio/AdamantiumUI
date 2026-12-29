@@ -7,7 +7,7 @@ using Adamantium.UI.Core.Diagnostics;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.RoutedEvents;
 using Adamantium.UI.Rendering.Verification;
-using Adamantium.Vulkan.Core;
+using Adamantium.Mathematics;
 
 namespace Adamantium.UI.Rendering;
 
@@ -40,14 +40,10 @@ public class ForwardWindowRenderer : WindowRendererBase
         var width = (uint)Math.Round(Window.ClientWidth * RenderScale);
         var height = (uint)Math.Round(Window.ClientHeight * RenderScale);
 
-        // New objects, never written into: the render thread draws the frame in flight with the ones it took, and a size
-        // written under it changed that frame's scissor halfway through.
-        Viewport = new Viewport
-        {
-            X = Viewport.X, Y = Viewport.Y, Width = width, Height = height,
-            MinDepth = Viewport.MinDepth, MaxDepth = Viewport.MaxDepth
-        };
-        Scissor = new Rect2D { Offset = new Offset2D(), Extent = new Extent2D { Width = width, Height = height } };
+        // Each set publishes a new box, never written into: the render thread draws the frame in flight with the values it
+        // took, and a size written under it changed that frame's scissor halfway through.
+        Viewport = new Viewport<float>(0, 0, width, height, 0, 1);
+        Scissor = new Rectangle<int>(0, 0, (int)width, (int)height);
         
         Parameters.Width = width;
         Parameters.Height = height;
@@ -87,6 +83,8 @@ public class ForwardWindowRenderer : WindowRendererBase
             _renderCache.Dirty.Retire();   // a window set again: the scope of the one before goes, as in Retarget
             _renderCache.Dirty = new Core.RenderDirtyScope();
             root.ClaimRenderScope(_renderCache.Dirty);
+            // A window up already - its device lost, say - has no change left to ask for its first frame here.
+            _renderCache.Dirty.MarkStructural();
         }
     }
 
@@ -128,10 +126,11 @@ public class ForwardWindowRenderer : WindowRendererBase
     {
         if (Window == null) return;
 
+        var scissor = Scissor;
         GraphicsDevice.SetViewports(Viewport);
-        GraphicsDevice.SetScissors(Scissor);
+        GraphicsDevice.SetScissors(scissor);
         var t0 = Stopwatch.GetTimestamp();
-        _renderCache.Render(GraphicsDevice, Scissor);
+        _renderCache.Render(GraphicsDevice, scissor);
         RuntimeStats.LastRenderDrawMs = Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
         if (_renderCache.Moves)
         {
@@ -244,13 +243,12 @@ public class ForwardWindowRenderer : WindowRendererBase
     // of relying on attachment-based reconciliation. Caller must ensure the GPU is idle first (the designer waits).
     public override void ResetCache() => _renderCache.DisposeUnits();
 
-    // Free this window's GPU resources on close: the render cache's retained units (buffers) first, then the presenter
+    // Free this window's GPU resources on close: all the render cache holds first, then the presenter
     // (swapchain) via the base. The owning render device is disposed by WindowRenderService.UnloadContent after this.
     public override void Dispose()
     {
         DropVerifier();
-        _renderCache.DisposeUnits();
-        _renderCache.DisposeDeviceResources();   // the batch rings + transform table: nothing else owns them
+        _renderCache.DisposeDeviceResources();
         _renderCache.Dirty.Retire();   // ...and this window's marks: nobody records from them now
         base.Dispose();
     }

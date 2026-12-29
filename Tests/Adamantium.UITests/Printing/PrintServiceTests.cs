@@ -123,12 +123,12 @@ public class PrintServiceTests
             var sheets = new PrintSheets(new Blank(), new PrintSettings(), PrinterCapabilities.Pdf);
             sheets.Paginate(sheets.Sheet);
 
-            // A folder of that name stands where the file would go: the move over it fails.
+            // A folder of that name stands where the file would go.
             var path = Path.Combine(folder, "taken.pdf");
             Directory.CreateDirectory(path);
 
             Assert.That(await PrintService.WritePdfAsync(sheets, path, CancellationToken.None), Is.False);
-            Assert.That(File.Exists(path + ".writing"), Is.False, "no half of a PDF left");
+            Assert.That(Directory.GetFileSystemEntries(folder), Is.EqualTo(new[] { path }), "nothing put beside it");
 
             var free = Path.Combine(folder, "free.pdf");
             Assert.That(await PrintService.WritePdfAsync(sheets, free, CancellationToken.None), Is.True);

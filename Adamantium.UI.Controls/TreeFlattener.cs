@@ -16,14 +16,15 @@ namespace Adamantium.UI.Controls;
 internal sealed class TreeFlattener
 {
     private Predicate<object> _filter;
-    private HashSet<object> _keptOpen;   // while the tree is shown through another filter: the branches open before
+    private HashSet<object> _openBeforeFilter;   // while the tree is shown through another filter: those open before
     private HashSet<object> _openWithoutFilter;   // while filtered: the branches open before the filter came
     private readonly Func<object, IEnumerable> _childrenOf;
     private readonly Func<object, bool> _isExpanded;
     private readonly Func<object, bool> _isSelected;
     private readonly Func<object, object> _detailsOf;
     private readonly Func<object, bool?> _hasChildren;
-    private readonly string _childrenMember;
+    private volatile string[] _childrenMembers;
+    private readonly Func<object, string> _childrenMemberOf;
     private readonly string _hasChildrenMember;
     private readonly string _isExpandedMember;
     private readonly Dictionary<TreeRow, Subscription> _subs = new();
@@ -48,15 +49,18 @@ internal sealed class TreeFlattener
     public TreeFlattener(Func<object, IEnumerable> childrenOf, Func<object, bool> isExpanded = null,
         Func<object, bool> isSelected = null, Func<object, object> detailsOf = null, string childrenMember = null,
         Func<object, bool?> hasChildren = null, string hasChildrenMember = null, Predicate<object> filter = null,
-        string isExpandedMember = null, Func<IDispatcher> dispatcherOf = null)
+        string isExpandedMember = null, Func<IDispatcher> dispatcherOf = null,
+        Func<object, string> childrenMemberOf = null)
     {
+        // A tree of nodes of several kinds: each names its own member, in place of childrenMember.
+        _childrenMemberOf = childrenMemberOf;
         _filter = filter;
         _childrenOf = childrenOf;
         _isExpanded = isExpanded ?? (static _ => false);
         _isSelected = isSelected ?? (static _ => false);
         _detailsOf = detailsOf ?? (static _ => null);
         _hasChildren = hasChildren ?? (static _ => null);
-        _childrenMember = childrenMember;
+        _childrenMembers = childrenMember == null ? [] : [childrenMember];
         _hasChildrenMember = hasChildrenMember;
         _isExpandedMember = isExpandedMember;
         _changes = new CrossThreadChanges<(Subscription, NotifyCollectionChangedEventArgs)>(ApplyChildrenChange);
@@ -73,7 +77,8 @@ internal sealed class TreeFlattener
     }
 
     // Whether a node's members are followed: what gives its children, says it has any, or says it is open.
-    private bool WatchesNodes => _childrenMember != null || _hasChildrenMember != null || _isExpandedMember != null;
+    private bool WatchesNodes => _childrenMembers.Length > 0 || _childrenMemberOf != null || _hasChildrenMember != null ||
+                                 _isExpandedMember != null;
 
     /// <summary>The visible rows in display order - the virtualized list binds to this.</summary>
     public FlatRowCollection Rows { get; } = [];
@@ -127,14 +132,14 @@ internal sealed class TreeFlattener
         }
 
         _filter = filter;
-        _keptOpen = open;
+        _openBeforeFilter = open;
         try
         {
             RebuildChildrenRegion(null);
         }
         finally
         {
-            _keptOpen = null;
+            _openBeforeFilter = null;
         }
     }
 
@@ -307,6 +312,11 @@ internal sealed class TreeFlattener
             return;
         }
 
+        if (_childrenMemberOf?.Invoke(row.Node) is { } member && Array.IndexOf(_childrenMembers, member) < 0)
+        {
+            _childrenMembers = [.. _childrenMembers, member];
+        }
+
         if (!_nodes.ContainsKey(node))
         {
             node.PropertyChanged += OnNodePropertyChanged;
@@ -328,8 +338,10 @@ internal sealed class TreeFlattener
     private void OnNodePropertyChanged(object sender, PropertyChangedEventArgs e)
     {
         var all = string.IsNullOrEmpty(e.PropertyName);
-        if ((all || e.PropertyName == _childrenMember || e.PropertyName == _hasChildrenMember) &&
-            (_childrenMember != null || _hasChildrenMember != null) && !_rereads.Defer(sender))
+        // Told on any thread: only names are compared, the node's template is not asked for here.
+        var members = _childrenMembers;
+        if ((all || Array.IndexOf(members, e.PropertyName) >= 0 || e.PropertyName == _hasChildrenMember) &&
+            (members.Length > 0 || _hasChildrenMember != null) && !_rereads.Defer(sender))
         {
             Reread(sender);
         }
@@ -680,7 +692,7 @@ internal sealed class TreeFlattener
             // the same record said at length - not a step further into the tree.
             if (_detailsOf(item) is { } details) list.Add(new TreeRow(details, depth, false) { IsDetails = true });
 
-            if (hasChildren && (_filter != null || _isExpanded(item) || _keptOpen?.Contains(item) == true))
+            if (hasChildren && (_filter != null || _isExpanded(item) || _openBeforeFilter?.Contains(item) == true))
             {
                 row.IsExpanded = true;
                 FollowAndAppend(list, row, _childrenOf(item), depth + 1);

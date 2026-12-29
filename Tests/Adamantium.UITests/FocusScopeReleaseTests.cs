@@ -5,7 +5,7 @@ using NUnit.Framework;
 namespace Adamantium.UITests;
 
 // The focus manager remembers, per focus scope, the element focused in it last. It lives as long as the application, so
-// a scope that is dropped without leaving a tree - and so without letting go of the focus - must not be kept by that.
+// a scope that is dropped without leaving a tree - and so without letting go of the focus - must not be held by that.
 [TestFixture]
 public class FocusScopeReleaseTests
 {
@@ -13,7 +13,7 @@ public class FocusScopeReleaseTests
     public void LetGoOfTheFocus() => TreeLoop.Context.Focus.Reset();
 
     [Test]
-    public void AScopeThatOnceHeldTheFocus_IsNotKeptByTheFocusManager()
+    public void AScopeThatOnceHeldTheFocus_IsNotHeldByTheFocusManager()
     {
         var next = new Button();
         var gone = FocusedThenLeft(next);

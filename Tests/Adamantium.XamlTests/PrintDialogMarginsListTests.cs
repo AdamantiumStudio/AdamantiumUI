@@ -1,5 +1,6 @@
 using System.Linq;
 using Adamantium.Core.DependencyInjection;
+using Adamantium.Localization;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Printing;
 using Adamantium.UI.Core;
@@ -64,6 +65,34 @@ public class PrintDialogMarginsListTests
         Settle(window);
 
         Assert.That(MarginsList(window).SelectedValue, Is.EqualTo(PrintMargins.Wide));
+    }
+
+    // One title is the template's own and the other a trigger's: each names its item, in the language of the moment.
+    [Test]
+    public void TheCollationsOffered_AreNamedByTheTitlesShown()
+    {
+        var before = Languages.Current;
+        var dialog = new PrintDialog { IsInline = true };
+        var window = new Window { Width = 1000, Height = 700, ClientWidth = 1000, ClientHeight = 700, Content = dialog };
+        Settle(window);
+        var list = window.GetVisualDescendants().OfType<DropDown>().Single(found => found.Name == "PART_Collate");
+        try
+        {
+            Languages.Current = "en";
+            var english = list.GetAutomationPeer().GetChildren().Select(item => item.Name).ToList();
+            Languages.Current = "ru";
+            var russian = list.GetAutomationPeer().GetChildren().Select(item => item.Name).ToList();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(english, Is.EqualTo(new[] { "Collated", "Uncollated" }));
+                Assert.That(russian, Is.EqualTo(new[] { "По копиям", "По листам" }));
+            });
+        }
+        finally
+        {
+            Languages.Current = before;
+        }
     }
 
     [TestCase(true, PrintMargins.Document)]

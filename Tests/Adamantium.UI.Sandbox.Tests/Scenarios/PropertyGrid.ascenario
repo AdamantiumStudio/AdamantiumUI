@@ -21,6 +21,15 @@
   <Wait Target="id=Inspector/name=X" />
   <Collapse Target="id=Inspector/name=Position" />
   <Absent Target="id=Inspector/name=X" />
+  <!-- A group opens to its lines, and its switch takes them away and brings them back. -->
+  <Expand Target="id=Inspector/name=Glow" />
+  <Wait Target="id=Inspector/name=Glow radius" />
+  <Expand Target="id=Inspector/name=Glow look" />
+  <Wait Target="id=Inspector/name=Glow color" />
+  <Toggle Target="id=Inspector/name=Glow" />
+  <Absent Target="id=Inspector/name=Glow radius" />
+  <Toggle Target="id=Inspector/name=Glow" />
+  <Wait Target="id=Inspector/name=Glow radius" />
   <Expect Target="id=GeneratedInspector/name=Name" Value="Enemy" />
   <Toggle Target="id=PropertyGridView/name=Point both at both objects" />
   <Expect Target="id=Inspector/name=Name" Value="" />

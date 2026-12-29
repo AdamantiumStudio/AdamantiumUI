@@ -84,6 +84,7 @@ public static class LanguageFileCompletion
         {
             LanguageFileParser.PhraseElement => ["Key", ..said],
             LanguageFileParser.FormatElement => LanguageFileParser.FormatNames,
+            LanguageFileParser.RootElement => [LanguageFileParser.OverridesAttribute],
             _ => [],
         };
 

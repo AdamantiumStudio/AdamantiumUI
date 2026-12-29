@@ -11,6 +11,7 @@ using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Templates;
 using Adamantium.UI.Extensions;
+using Adamantium.UI.Input;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
@@ -74,7 +75,7 @@ public class IsEnabledFromAncestorsTests
         _window = new Window
         {
             Width = 300, Height = 200, Content = new StackPanel { Children = { panel } },
-            UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null)
+            UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null, new DragSession())
         };
         Settle();
         return panel;
@@ -186,7 +187,7 @@ public class IsEnabledFromAncestorsTests
         Assert.That(field.IsEnabled, Is.False, "the binding says no");
         source.Allowed = true;
         Settle();
-        Assert.That(field.IsEnabled, Is.True, "both allow - the binding was kept");
+        Assert.That(field.IsEnabled, Is.True, "both allow - the binding is still there");
     }
 
     [Test]

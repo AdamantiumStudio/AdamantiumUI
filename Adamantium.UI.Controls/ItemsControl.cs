@@ -3,8 +3,10 @@ using System.Collections.Specialized;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using Adamantium.Core.Collections;
+using Adamantium.Localization;
 using Adamantium.UI.Controls.Generators;
 using Adamantium.UI.Controls.Panels;
+using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Controls;
@@ -30,15 +32,22 @@ public partial class ItemsControl : Control, IContainer, IKeyboardEntry, IItemsO
     private bool _ringWasVisible;
     // The index a scroll was asked to before the list could make it, or -1.
     private int _pendingScroll = -1;
+    private DataTemplate _memberTemplate;
+    private Func<object, object> _readMember;
 
     public static readonly AdamantiumProperty ItemsSourceProperty = AdamantiumProperty.Register(nameof(ItemsSource),
         typeof(IEnumerable), typeof(ItemsControl), new PropertyMetadata(null, OnItemsSourceChanged));
 
     public static readonly AdamantiumProperty ItemTemplateProperty = AdamantiumProperty.Register(nameof(ItemTemplate),
-        typeof(DataTemplate), typeof(ItemsControl), new PropertyMetadata(null, OnItemTemplateChanged));
+        typeof(DataTemplate), typeof(ItemsControl),
+        new PropertyMetadata(null, OnItemTemplateChanged, CoerceItemTemplate));
+
+    public static readonly AdamantiumProperty DisplayMemberPathProperty = AdamantiumProperty.Register(
+        nameof(DisplayMemberPath), typeof(string), typeof(ItemsControl),
+        new PropertyMetadata(null, OnDisplayMemberPathChanged));
 
     public static readonly AdamantiumProperty ItemTemplateSelectorProperty = AdamantiumProperty.Register(nameof(ItemTemplateSelector),
-        typeof(DataTemplateSelector), typeof(ItemsControl), new PropertyMetadata(null, OnRegenerateContainers));
+        typeof(DataTemplateSelector), typeof(ItemsControl), new PropertyMetadata(null, OnItemTemplateChanged));
 
     /// <summary>Visual shown in a virtualized slot whose real item hasn't been (re)bound yet this frame (a fast fling or a
     /// big fill exceeds the per-frame bind budget). One card is built and drawn at every such slot; its DataContext is
@@ -99,7 +108,7 @@ public partial class ItemsControl : Control, IContainer, IKeyboardEntry, IItemsO
         }
     }
 
-    /// <summary>Folds the group at <paramref name="place"/> to its header, or opens it: kept by the group's path of
+    /// <summary>Folds the group at <paramref name="place"/> to its header, or opens it: recorded by the group's path of
     /// names, so it holds across changes of the items. What a <see cref="GroupHeader"/>'s <c>IsExpanded</c> tells.</summary>
     internal void SetGroupExpanded(int place, bool expanded)
     {
@@ -184,7 +193,7 @@ public partial class ItemsControl : Control, IContainer, IKeyboardEntry, IItemsO
     public ItemCollection Items { get; }
 
     /// <summary>Whether <paramref name="content"/> a template part shows for this control is still this control's to
-    /// show again - what a view kept for it (<c>x:KeepAlive</c>) is kept for.</summary>
+    /// show again - what a view parked for it (<c>x:KeepAlive</c>) is parked for.</summary>
     internal virtual bool HoldsContent(object content) => HasItem(content);
 
     /// <summary>Whether this is one of the control's items, shown or not.</summary>
@@ -198,7 +207,7 @@ public partial class ItemsControl : Control, IContainer, IKeyboardEntry, IItemsO
 
     public ItemContainerGenerator ItemContainerGenerator { get; }
 
-    /// <summary>The index in <see cref="Items"/> of the item the keyboard is on, or -1. It is kept as the place, not as a
+    /// <summary>The index in <see cref="Items"/> of the item the keyboard is on, or -1. It is stored as the place, not as a
     /// container: a virtualizing panel hands containers to other items as it scrolls, and the focus follows whichever
     /// container shows this one. It moves with the items as they are inserted and removed.</summary>
     protected int KeyboardIndex { get; set; } = -1;
@@ -305,6 +314,15 @@ public partial class ItemsControl : Control, IContainer, IKeyboardEntry, IItemsO
         set => SetValue(ItemTemplateProperty, value);
     }
 
+    /// <summary>The path to the member of an item that is shown for it, as text: a list of ships shows their names by
+    /// "Name". An <see cref="ItemTemplate"/> set too draws the item instead, and the path still says what letters typed at
+    /// the list find it by.</summary>
+    public string DisplayMemberPath
+    {
+        get => GetValue<string>(DisplayMemberPathProperty);
+        set => SetValue(DisplayMemberPathProperty, value);
+    }
+
     /// <summary>The card shown in the hole a drag opens at its insertion point - "what you are holding lands here".
     /// A DIFFERENT template from <see cref="ItemSkeletonTemplateProperty"/> on purpose: a loading skeleton says content
     /// is on its way, and dressing the two the same would merge two different messages. It also stays out of
@@ -332,7 +350,8 @@ public partial class ItemsControl : Control, IContainer, IKeyboardEntry, IItemsO
         internal set => SetReadOnlyValue(IsLoadingItemsProperty, value);
     }
 
-    /// <summary>Picks the <see cref="DataTemplate"/> per item (when no <see cref="ItemTemplate"/> is set).</summary>
+    /// <summary>Picks the <see cref="DataTemplate"/> per item (when neither <see cref="ItemTemplate"/> nor
+    /// <see cref="DisplayMemberPath"/> is set).</summary>
     public DataTemplateSelector ItemTemplateSelector
     {
         get => GetValue<DataTemplateSelector>(ItemTemplateSelectorProperty);
@@ -466,8 +485,66 @@ public partial class ItemsControl : Control, IContainer, IKeyboardEntry, IItemsO
         OnRegenerateContainers(a, e);
     }
 
-    /// <summary>Called when ItemTemplate changes, before containers regenerate. Overridden where the template drives the
-    /// backing list (TreeView resolves each node's children from the HierarchicalDataTemplate's ItemsSource path).</summary>
+    private static object CoerceItemTemplate(AdamantiumComponent a, object baseValue) =>
+        baseValue is DataTemplate ? baseValue : ((ItemsControl)a)._memberTemplate ?? baseValue;
+
+    private static void OnDisplayMemberPathChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
+    {
+        var list = (ItemsControl)a;
+        var path = e.NewValue as string;
+        var isNamed = !string.IsNullOrEmpty(path);
+        list._readMember = isNamed ? TreeChildResolver.ForValuePath(path) : null;
+        list._memberTemplate = isNamed ? MemberTemplate(path) : null;
+        list.CoerceValue(ItemTemplateProperty);
+    }
+
+    private static DataTemplate MemberTemplate(string path) => new(() =>
+    {
+        var text = new TextBlock();
+        var result = new TemplateResult { RootComponent = text };
+        result.AddBinding(text, nameof(TextBlock.Text), new Binding(path));
+        return result;
+    });
+
+    /// <summary>Reads the member of the item that <see cref="DisplayMemberPath"/> names; false for no path.</summary>
+    internal bool TryGetShownMember(object item, out object member)
+    {
+        member = _readMember?.Invoke(item);
+        return _readMember != null;
+    }
+
+    /// <summary>What the first text the item template shows of an item says; empty without one.</summary>
+    internal string ReadTemplateText(object item)
+    {
+        using var row = new TemplateTextReader(this);
+        return row.Read(item);
+    }
+
+    /// <summary>What letters typed at the list find an item by: the member it shows, what its row says - an enum's value
+    /// by its name in the user's language - or its own text; empty for one that a template draws without a text.</summary>
+    internal string SearchTextOf(object item, TemplateTextReader rows)
+    {
+        if (TryGetShownMember(item, out var member))
+        {
+            return Convert.ToString(member, Languages.Culture) ?? string.Empty;
+        }
+
+        return rows.Read(item) is { Length: > 0 } shown ? shown : OwnTextOf(item);
+    }
+
+    private string OwnTextOf(object item) => item switch
+    {
+        string text => text,
+        ContentControl { Content: not IUIComponent } container => OwnTextOf(container.Content),
+        null or IUIComponent => string.Empty,
+        _ when ItemTemplate != null || ItemTemplateSelector != null => string.Empty,
+        Enum value => EnumNames.Of(value),
+        _ => Convert.ToString(item, Languages.Culture) ?? string.Empty
+    };
+
+    /// <summary>Called when ItemTemplate or ItemTemplateSelector changes, before containers regenerate. Overridden where
+    /// the template drives the backing list (TreeView resolves each node's children from the HierarchicalDataTemplate's
+    /// ItemsSource path).</summary>
     protected virtual void OnItemTemplateChangedCore() { }
 
     // ItemTemplate / ItemTemplateSelector / ItemContainerStyle changed: existing containers were projected through the
@@ -795,7 +872,7 @@ public partial class ItemsControl : Control, IContainer, IKeyboardEntry, IItemsO
     }
 
     /// <summary>A container made or rebound for an item now stands at <paramref name="index"/>: a virtualizing list makes
-    /// rows as it scrolls, so state kept by index (a highlight) reaches the row here.</summary>
+    /// rows as it scrolls, so state stored by index (a highlight) reaches the row here.</summary>
     internal virtual void OnContainerPlaced(IUIComponent container, int index)
     {
     }

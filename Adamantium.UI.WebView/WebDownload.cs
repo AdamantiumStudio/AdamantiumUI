@@ -9,7 +9,7 @@ namespace Adamantium.UI.WebView;
 /// <summary>
 /// A file a page downloads: what it is, how far it has come, and the means to pause, go on or cancel. Asked of the
 /// application first (<see cref="WebViewBridge.DownloadRequested"/>), which says where to save it; once saved there it
-/// is among <see cref="WebViewEngine.Downloads"/>, as are the ones an earlier run kept in the profile, which Chromium
+/// is among <see cref="WebViewEngine.Downloads"/>, as are the ones an earlier run saved in the profile, which Chromium
 /// knows nothing of. Its properties change as it comes in; it is used on the UI thread.
 /// </summary>
 public sealed unsafe class WebDownload : INotifyPropertyChanged
@@ -43,58 +43,59 @@ public sealed unsafe class WebDownload : INotifyPropertyChanged
         this.pathTaken = pathTaken;
     }
 
-    /// <summary>A download the profile kept from an earlier run: Chromium knows nothing of it, so it cannot go on. One
+    /// <summary>A download the profile saved from an earlier run: Chromium knows nothing of it, so it cannot go on. One
     /// that was coming in is listed as interrupted - the application closed meanwhile.</summary>
-    internal static WebDownload Restore(WebViewKeptDownload kept, Action<WebDownload> ended)
+    internal static WebDownload Restore(WebViewSavedDownload record, Action<WebDownload> ended)
     {
-        var state = Enum.IsDefined(kept.State) ? kept.State : WebDownloadState.Interrupted;
+        var state = Enum.IsDefined(record.State) ? record.State : WebDownloadState.Interrupted;
         var comingIn = state is not (WebDownloadState.Completed or WebDownloadState.Cancelled);
         var reason = !comingIn ? WebDownloadInterruption.None
-            : state == WebDownloadState.Interrupted && kept.InterruptReason != WebDownloadInterruption.None &&
-              Enum.IsDefined(kept.InterruptReason)
-                ? kept.InterruptReason
+            : state == WebDownloadState.Interrupted && record.InterruptReason != WebDownloadInterruption.None &&
+              Enum.IsDefined(record.InterruptReason)
+                ? record.InterruptReason
                 : WebDownloadInterruption.ApplicationClosed;
-        var total = kept.TotalBytes >= 0 ? kept.TotalBytes : -1;
-        var received = Math.Max(0, kept.ReceivedBytes);
+        var total = record.TotalBytes >= 0 ? record.TotalBytes : -1;
+        var received = Math.Max(0, record.ReceivedBytes);
         var download = new WebDownload(0, null, ended, null)
         {
-            address = kept.Address ?? string.Empty,
-            originalAddress = kept.OriginalAddress ?? string.Empty,
-            pageAddress = kept.PageAddress ?? string.Empty,
-            suggestedName = kept.Name ?? string.Empty,
-            mimeType = kept.MimeType ?? string.Empty,
-            filePath = kept.FilePath ?? string.Empty,
-            partialPath = comingIn ? kept.PartialPath ?? string.Empty : string.Empty,
+            address = record.Address ?? string.Empty,
+            originalAddress = record.OriginalAddress ?? string.Empty,
+            pageAddress = record.PageAddress ?? string.Empty,
+            suggestedName = record.Name ?? string.Empty,
+            mimeType = record.MimeType ?? string.Empty,
+            filePath = record.FilePath ?? string.Empty,
+            partialPath = comingIn ? record.PartialPath ?? string.Empty : string.Empty,
             totalBytes = total,
             receivedBytes = received,
             progress = state == WebDownloadState.Completed ? 1
                 : total > 0 ? Math.Clamp((double)received / total, 0, 1) : null,
             state = comingIn ? WebDownloadState.Interrupted : state,
             interruptReason = reason,
-            startTime = kept.StartTime,
-            endTime = state == WebDownloadState.Completed ? kept.EndTime : null,
+            startTime = record.StartTime,
+            endTime = state == WebDownloadState.Completed ? record.EndTime : null,
             Ended = true
         };
-        download.KeptAs = download.Kept();
+        download.SavedAs = download.ToRecord();
         return download;
     }
 
     /// <summary>It as the profile's file keeps it.</summary>
-    internal WebViewKeptDownload Kept() => new(address, originalAddress, pageAddress, suggestedName, mimeType, filePath,
-        partialPath.Length > 0 && partialPath != filePath ? partialPath : null, totalBytes, receivedBytes, state,
-        interruptReason, startTime, endTime);
+    internal WebViewSavedDownload ToRecord() => new(address, originalAddress, pageAddress, suggestedName, mimeType,
+        filePath, partialPath.Length > 0 && partialPath != filePath ? partialPath : null, totalBytes, receivedBytes,
+        state, interruptReason, startTime, endTime);
 
     /// <summary>It as the profile's file was last written with; null while it is not listed.</summary>
-    internal WebViewKeptDownload KeptAs { get; set; }
+    internal WebViewSavedDownload SavedAs { get; set; }
 
     /// <summary>Whether the profile's file says of it what is so no longer - its state or why it stopped.</summary>
-    internal bool KeptDiffers => KeptAs != null && (KeptAs.State != state || KeptAs.InterruptReason != interruptReason);
+    internal bool SavedDiffers => SavedAs != null &&
+        (SavedAs.State != state || SavedAs.InterruptReason != interruptReason);
 
-    /// <summary>Chromium's number for it, unique in the profile while the application runs; 0 for one kept from an
+    /// <summary>Chromium's number for it, unique in the profile while the application runs; 0 for one saved in an
     /// earlier run.</summary>
     internal uint Id { get; }
 
-    /// <summary>The browser Chromium tells of it through - the page that started it, kept until it is done; let go of
+    /// <summary>The browser Chromium tells of it through - the page that started it, held until it is done; let go of
     /// once it has ended.</summary>
     internal WebViewBrowser Origin { get; set; }
 
@@ -158,7 +159,7 @@ public sealed unsafe class WebDownload : INotifyPropertyChanged
 
     /// <summary>Whether <see cref="Resume"/> can be asked: paused, or interrupted in this run - Chromium tries it again,
     /// from where it stopped when the server allows, else from the start, and it may stop again for the same reason.
-    /// One kept from an earlier run cannot; it is downloaded again (<see cref="WebViewBridge.StartDownload"/>).</summary>
+    /// One left from an earlier run cannot; it is downloaded again (<see cref="WebViewBridge.StartDownload"/>).</summary>
     public bool CanResume => control != null && state is WebDownloadState.Paused or WebDownloadState.Interrupted;
 
     /// <summary>Its size in bytes; -1 while the server has not said.</summary>
@@ -204,7 +205,7 @@ public sealed unsafe class WebDownload : INotifyPropertyChanged
         private set => Set(ref interruptReason, value);
     }
 
-    /// <summary>Whether it is done with - completed or cancelled. An interrupted one is not: it may go on.</summary>
+    /// <summary>Whether it is done with - completed or canceled. An interrupted one is not: it may go on.</summary>
     public bool IsFinished => state is WebDownloadState.Completed or WebDownloadState.Cancelled;
 
     public event PropertyChangedEventHandler PropertyChanged;
@@ -256,7 +257,7 @@ public sealed unsafe class WebDownload : INotifyPropertyChanged
         ended?.Invoke(this);
     }
 
-    /// <summary>Whether it was given up here, interrupted, while Chromium kept it to resume.</summary>
+    /// <summary>Whether it was given up here, interrupted, while Chromium held it to resume.</summary>
     internal bool IsGivenUp { get; private set; }
 
     private static WebDownloadInterruption Interruption(CefDownloadInterruptReason reason)
@@ -292,7 +293,7 @@ public sealed unsafe class WebDownload : INotifyPropertyChanged
     internal bool IsAsked => asking != null;
 
 
-    /// <summary>Whether Chromium says no more of it: it finished, it was given up here, or it was kept from an earlier
+    /// <summary>Whether Chromium says no more of it: it finished, it was given up here, or it was left from an earlier
     /// run, which Chromium never heard of.</summary>
     internal bool Ended { get; private set; }
 

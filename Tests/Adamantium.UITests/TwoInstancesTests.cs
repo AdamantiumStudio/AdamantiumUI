@@ -12,6 +12,7 @@ using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Media.Animation;
+using Adamantium.UI.Input;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
@@ -56,7 +57,7 @@ public class TwoInstancesTests
     }
 
     // What both instances show of one view model: converted by each, for itself.
-    private sealed class Labelled : IValueConverter
+    private sealed class Labeled : IValueConverter
     {
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
             $"width {value}";
@@ -90,7 +91,7 @@ public class TwoInstancesTests
         {
             try
             {
-                Context = IUIContext.Create(new UIDispatcher(), null, null);
+                Context = IUIContext.Create(new UIDispatcher(), null, null, new DragSession());
                 Dispatcher.Claim();
                 Root = new Rendering.TestRoot(800, 600) { UIContext = Context };
                 Build();
@@ -134,7 +135,7 @@ public class TwoInstancesTests
 
             SharedText = new TextBlock();
             SharedText.SetBinding(TextBlock.TextProperty,
-                new Binding(nameof(Row.Width)) { Source = shared, Converter = new Labelled() });
+                new Binding(nameof(Row.Width)) { Source = shared, Converter = new Labeled() });
             _stack.Children.Add(SharedText);
 
             Root.Add(_stack);

@@ -16,4 +16,6 @@ public class RawPointerWheelEventArgs : RawPointerEventArgs
     public int WheelDelta { get; }
 
     public bool IsHorizontal { get; }
+
+    internal bool IsHandled { get; set; }
 }

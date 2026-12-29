@@ -22,6 +22,11 @@ public interface ICanvasSocket : INotifyPropertyChanged
     /// <summary>How many wires may sit here, 0 for unlimited; a wire dropped on a full socket displaces the oldest.</summary>
     int Capacity { get; set; }
 
+    /// <summary>Whether this socket is where its node's <see cref="ICanvasNode.Problem"/> lies - the input nothing
+    /// reaches, the output that leads nowhere; ringed on the node. False here: an application that finds problems
+    /// implements it as a property of its own and announces each change.</summary>
+    bool IsAtFault => false;
+
     /// <summary>The wires sitting on it. A LIST and not a set: in a socket that takes many, the order of the wires is
     /// part of the answer.</summary>
     TrackingCollection<CanvasConnection> Connections { get; }

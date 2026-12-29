@@ -34,8 +34,6 @@
 		<!-- Printing to a PDF file: the print service writes the sheets with it. -->
 		<ProjectReference Include="..\Adamantium.UI.Pdf\Adamantium.UI.Pdf.csproj" />
 		<ProjectReference Include="..\Adamantium.UI.Themes\Adamantium.UI.Themes.csproj" />
-		<AdamantiumVulkanReference Include="Adamantium.Vulkan" />
-		<PackageReference Include="Adamantium.Vulkan.ShaderObjectLayer" Version="1.0.3" />
 	</ItemGroup>
 
 	<!-- For the applications this package goes into, not for this project: the AUML generator rides in this package -
@@ -49,6 +47,9 @@
 		<ProjectReference Include="..\Adamantium.UI.Generators\Adamantium.UI.Generators.csproj" ReferenceOutputAssembly="false" />
 		<None Include="buildTransitive\Adamantium.UI.targets" Pack="true" PackagePath="buildTransitive" />
 		<None Include="buildTransitive\Adamantium.UI.ApplicationIcon.targets" Pack="true" PackagePath="buildTransitive" />
+		<None Include="buildTransitive\Adamantium.UI.Browser.targets" Pack="true" PackagePath="buildTransitive" />
+		<None Include="buildTransitive\Adamantium.UI.IOS.targets" Pack="true" PackagePath="buildTransitive" />
+		<None Include="buildTransitive\fonts\*" Pack="true" PackagePath="buildTransitive\fonts" />
 	</ItemGroup>
 
 	<Target Name="PackAumlGenerator">
@@ -98,7 +99,9 @@
 		<AdamantiumEngineReference Include="Adamantium.ECS" />
 		<AdamantiumEngineReference Include="Adamantium.Multiverse" />
 		<AdamantiumEngineReference Include="Adamantium.ProceduralGeometry" />
+		<AdamantiumEngineReference Include="Adamantium.Apple" />
 		<AdamantiumEngineReference Include="Adamantium.MacOS" />
+		<AdamantiumEngineReference Include="Adamantium.IOS" />
 		<AdamantiumEngineReference Include="Adamantium.Win32" />
 		<AdamantiumEngineReference Include="Adamantium.Wayland" />
 		<AdamantiumEngineReference Include="Adamantium.DBus" />
@@ -125,6 +128,21 @@
 		<Content Include="Resources\draglink.cur" PackageCopyToOutput="true">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</Content>
+		<Content Include="Resources\dragmove.cur" PackageCopyToOutput="true">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
+		<!-- The open and the closed hand: Windows has no hand to grab with either, only the pointing one of a link. -->
+		<Content Include="Resources\grab.cur" PackageCopyToOutput="true">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
+		<Content Include="Resources\grabbing.cur" PackageCopyToOutput="true">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
+	</ItemGroup>
+
+	<!-- The page's half of the browser platform, imported from the assembly itself: nothing to copy beside the application. -->
+	<ItemGroup>
+		<EmbeddedResource Include="Platforms\Browser\*.js" LogicalName="Adamantium.UI.%(Filename)%(Extension)" />
 	</ItemGroup>
 
 	<ItemGroup>

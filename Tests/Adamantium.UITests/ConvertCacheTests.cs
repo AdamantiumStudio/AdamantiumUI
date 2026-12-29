@@ -5,12 +5,13 @@ using Adamantium.Mathematics;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Media;
+using Adamantium.UI.Input;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
 
-// A converted value is kept with the source object, so one item rebound keeps its converted brush. What it is kept
-// under decides how much is kept.
+// A converted value is cached with the source object, so one item rebound keeps its converted brush. What it is cached
+// under decides how much is cached.
 [TestFixture]
 public class ConvertCacheTests
 {
@@ -81,7 +82,7 @@ public class ConvertCacheTests
         return brush;
     }
 
-    // Bound before it joins an instance - a template's view gets its data before it is hosted - on a loop's thread: kept
+    // Bound before it joins an instance - a template's view gets its data before it is hosted - on a loop's thread: cached
     // by that loop, so the item is converted once for every view realized for it.
     [Test]
     public void ViewsBoundBeforeTheyJoin_OnALoopsThread_ConvertTheItemOnce()
@@ -92,7 +93,7 @@ public class ConvertCacheTests
         var thread = new System.Threading.Thread(() =>
         {
             // As the loop's thread of a UI context runs: claimed, with the loop's synchronization context.
-            var context = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null);
+            var context = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null, new DragSession());
             context.Dispatcher.Claim();
             System.Threading.SynchronizationContext.SetSynchronizationContext(context.SynchronizationContext);
             Unhosted(swatch, converter);
@@ -115,7 +116,7 @@ public class ConvertCacheTests
         return border;
     }
 
-    // The parameter was not part of what the value was kept under: two bindings of one property through one converter,
+    // The parameter was not part of what the value was cached by: two bindings of one property through one converter,
     // told apart only by their parameters, were both handed the first one's answer.
     [Test]
     public void TheSameConverterWithAnotherParameter_ConvertsAnew()

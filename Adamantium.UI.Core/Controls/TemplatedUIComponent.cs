@@ -155,6 +155,12 @@ public class TemplatedUIComponent : InputUIComponent, ITemplatedUIComponent, ITe
         GiveBackShownElements(templateResult.RootComponent);
         TemplateRootChanged(templateResult.RootComponent, joined: false);
         TraverseVisualTreeAndUnload(templateResult.RootComponent);
+        // ...and its parts outside the visual tree, never loaded - the content of a tab not shown - go with it too.
+        foreach (var part in templateResult.Parts)
+        {
+            DiscardOwnPart(part);
+        }
+
         // Undo the inheritance link set in AddTemplateChild so the detached old template root stops tracking this
         // control's inherited values (a stale parent would keep pushing DataContext/FontFamily changes into orphaned UI).
         if (templateResult.RootComponent is AdamantiumComponent oldRoot)
@@ -237,16 +243,22 @@ public class TemplatedUIComponent : InputUIComponent, ITemplatedUIComponent, ITe
             observableUiComponent.RaiseEvent(new RoutedEventArgs(UnloadedEvent, component));
         }
 
-        // Mark my own parts discarded, by the id of the template result that built them: the visual walk also reaches moved
-        // content, and TemplatedParent is shared with a live items panel.
-        if (component is FundamentalUIComponent part && templateResult != null &&
-            part.OwningTemplateId == templateResult.Id)
+        if (component is FundamentalUIComponent part)
         {
-            part.MarkDiscarded();
-
-            // A templated part tears down its own template too, so its inner tree is marked and its bindings close.
-            if (part is TemplatedUIComponent nested) nested.RemoveTemplate();
+            DiscardOwnPart(part);
         }
+    }
+
+    // Mark my own parts discarded, by the id of the template result that built them: the visual walk also reaches moved
+    // content, and TemplatedParent is shared with a live items panel. A part met twice is left as the first time left it.
+    private void DiscardOwnPart(FundamentalUIComponent part)
+    {
+        if (templateResult == null || part.OwningTemplateId != templateResult.Id) return;
+
+        part.MarkDiscarded();
+
+        // A templated part tears down its own template too, so its inner tree is marked and its bindings close.
+        if (part is TemplatedUIComponent nested) nested.RemoveTemplate();
     }
 
     public virtual void OnApplyTemplate()

@@ -8,7 +8,6 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Media.Fill;
 using Adamantium.UI.FX;
-using Adamantium.Vulkan.Core;
 using Buffer = Adamantium.Graphics.Buffer;
 
 namespace Adamantium.UI.Rendering.RenderUnits;
@@ -93,12 +92,12 @@ public sealed class GpuFillRenderComponent : UIRenderComponent
     {
         if (!AnalyticAa.Enabled || _ring.Length == 0 || Brush is not (SolidColorBrush or GradientBrush or PatternBrush or NoiseBrush)) return;
 
-        _effect.Projection.SetValue(RenderData.TransformMatrix * RenderData.ProjectionMatrix);
+        _effect.Projection.SetValue(_device.ToClipSpace(RenderData.TransformMatrix * RenderData.ProjectionMatrix));
         // The VS offsets the ring in DEVICE pixels, so it needs the render target's pixel size (the viewport already
         // carries the designer zoom: it is sized ClientSize x RenderScale while the projection stays logical).
         var vp = _device.CurrentViewports;
         if (vp is { Length: > 0 }) _effect.ViewportSize.SetValue(new Vector2F(vp[0].Width, vp[0].Height));
-        _effect.FringePixels.SetValue(DeviceFringePx);
+        _effect.FringePixels.SetValue(_device.ToClipSpace(DeviceFringePx));
         if (Brush is GradientBrush g)
         {
             // The same gradient as the fill (packed by the shared GradientBake, same as the fill batch), so the AA edge
@@ -122,8 +121,8 @@ public sealed class GpuFillRenderComponent : UIRenderComponent
         }
 
         _device.VertexType = null;   // the ring is read by address, six corners per edge
-        _device.PolygonMode = PolygonMode.Fill;
-        _device.PrimitiveTopology = PrimitiveTopology.TriangleList;
+        _device.PolygonMode = FillMode.Solid;
+        _device.PrimitiveTopology = PrimitiveType.TriangleList;
         _device.ColorBlendEquation = ColorBlendEquations.AlphaBlend;
         DepthTesting.Apply(_device, DepthTest);
         var ring = _ringBuffer.Acquire(RingBytes, out var write);

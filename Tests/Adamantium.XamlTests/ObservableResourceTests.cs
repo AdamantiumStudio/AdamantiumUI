@@ -8,6 +8,7 @@ using Adamantium.UI.Controls.Buttons;
 using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Data;
+using Adamantium.UI.Core.Diagnostics;
 using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.Media;
@@ -107,6 +108,37 @@ public class ObservableResourceTests
         public double ClientHeight { get; set; }
     }
 
+    [Test]
+    public void AKeyNobodyHolds_IsReported_AndOneFoundLaterIsNot()
+    {
+        var reports = new List<string>();
+        BindingTrace.Sink = reports.Add;
+        try
+        {
+            var root = new Root();
+            var button = new Button();
+            root.Children.Add(button);
+            TreeLoop.Of(root);
+            new ObservableResource("AccentColor").Apply(button, "Content");
+            new ObservableResource("NobodysKey").Apply(button, "ToolTip");
+            _rm.AddSource(root, typeof(ResourcesV1), ResourceScope.Global);
+            _rm.FlushResourceChanges();
+
+            TreeLoop.Flush(root);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(button.Content, Is.EqualTo("RED"));
+                Assert.That(reports, Has.Some.Contains("NobodysKey").And.Contains("Button.ToolTip"));
+                Assert.That(reports, Has.None.Contains("AccentColor"));
+            });
+        }
+        finally
+        {
+            BindingTrace.Sink = null;
+        }
+    }
+
     // What a template teardown raises on every element under it - including content only passing through, on its way
     // to another tree.
     private static void Unload(Button button) =>
@@ -145,7 +177,7 @@ public class ObservableResourceTests
     // Waiting for it to come back holds nothing but the element itself: an element thrown away for good is collected.
     // Tag rather than Content - a layout property would put the element in a layout queue, which is not what is asked.
     [Test]
-    public void ObservableResource_UnloadedAndThrownAway_IsNotKeptAlive()
+    public void ObservableResource_UnloadedAndThrownAway_IsNotHeldInMemory()
     {
         var owner = new Border();
         _rm.AddSource(owner, typeof(ResourcesV1), ResourceScope.Global);
@@ -353,7 +385,7 @@ public class ObservableResourceTests
     // A drawing of an icon is outside the tree: no Unloaded ever closes its marker, so listening must not keep it alive -
     // the resource manager lives as long as the application.
     [Test]
-    public void ADrawingListeningForResourcesIsNotKeptAlive()
+    public void ADrawingListeningForResourcesIsNotHeldInMemory()
     {
         _rm.AddSource(new Border(), typeof(DarkPalette), ResourceScope.Global);
         var drawing = Listening();

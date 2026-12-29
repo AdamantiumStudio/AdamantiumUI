@@ -89,7 +89,7 @@ public class CanvasElementLookTests
 
     private static void Unfold(PropertyDefinition definition)
     {
-        if (definition is CompositeProperty composite) composite.IsExpanded = true;
+        if (definition is CompositeDefinition composite) composite.IsExpanded = true;
 
         foreach (var child in definition.Children) Unfold(child);
     }
@@ -297,7 +297,7 @@ public class CanvasElementLookTests
         Assert.Multiple(() =>
         {
             Assert.That((button.Background as SolidColorBrush)?.Color, Is.EqualTo(Colors.Tomato),
-                "the background was written on the host and the control kept its own");
+                "the background was written on the host and the control still has its own");
             Assert.That(button.CornerRadius.TopLeft, Is.EqualTo(10).Within(1e-9),
                 "the corner was written on the host, which has no corners");
         });

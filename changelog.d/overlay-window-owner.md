@@ -8,7 +8,7 @@
 - `OverlayWindow.StaysInsideOwner` (default true): dragged and resized only as far as the owner's edges, and moved in -
   made smaller where larger - as the owner shrinks or the window unfolds. False, it goes anywhere in the parent window.
 - `OverlayWindow.PlacedByHand`: raised as the window is dragged by its title bar or resized by its corner, not as it is
-  placed by `Left` and `Top` or kept with its owner.
+  placed by `Left` and `Top` or moved with its owner.
 
 ### Fixed
 

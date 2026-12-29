@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Dispatcher;
+using Adamantium.UI.Input;
 
 namespace Adamantium.UITests;
 
@@ -14,7 +15,7 @@ internal sealed class TestLoop : IDisposable
 
     public TestLoop()
     {
-        UIContext = IUIContext.Create(Dispatcher, null, null);
+        UIContext = IUIContext.Create(Dispatcher, null, null, new DragSession());
         SynchronizationContext.SetSynchronizationContext(UIContext.SynchronizationContext);
         Dispatcher.TakeThisThread();
     }

@@ -178,6 +178,10 @@
         <PropertyTrigger Property="IsMinimized" Value="true">
             <Setter TargetName="Band" Property="Visibility" Value="Collapsed"/>
         </PropertyTrigger>
+        <!-- None given, its margins would stand before the first tab. -->
+        <PropertyTrigger Property="StripContent" Value="{x:Null}">
+            <Setter TargetName="PART_StripContentHost" Property="Visibility" Value="Collapsed"/>
+        </PropertyTrigger>
     </Style>
 
     <Style Selector="ToggleButton.RibbonMinimizeButton">
@@ -1329,6 +1333,24 @@
         <PropertyTrigger Property="IsEnabled" Value="false">
             <Setter TargetName="DropDownGlyph" Property="Stroke" Value="{TemplateBinding ForegroundDisabled}"/>
         </PropertyTrigger>
+        <!-- What it stands for is in effect - the tool picked from it is in use: lit as a toggle that is on. -->
+        <PropertyTrigger Property="IsChecked" Value="true">
+            <Setter TargetName="Chrome" Property="Background" Value="{ThemeResource AccentFillColorSelection}"/>
+        </PropertyTrigger>
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsChecked" Value="true"/>
+                <Condition Property="IsPointerOver" Value="true"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="Chrome" Property="Background" Value="{ThemeResource AccentFillColorSelectionStrong}"/>
+        </MultiTrigger>
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsChecked" Value="true"/>
+                <Condition Property="IsEnabled" Value="false"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="Chrome" Property="Background" Value="{ThemeResource AccentFillColorDisabled}"/>
+        </MultiTrigger>
         <!-- The command stays lit for as long as its flyout is down. -->
         <PropertyTrigger Property="IsDropDownOpen" Value="true">
             <Setter TargetName="Chrome" Property="Background" Value="{ThemeResource AccentFillColorDefault}"/>
@@ -1434,7 +1456,7 @@
                                 ColumnDefinitions="Auto,Auto,Auto"
                                 VerticalAlignment="Stretch">
                             <!-- The command's OWN padding, not a fixed one: the size triggers tighten Padding for Medium and Small, and a
-                                 hardcoded value here kept the split button 56x30 where its neighbors were 24x22 - a
+                                 hardcoded value here left the split button 56x30 where its neighbors were 24x22 - a
                                  column stretched to fit it, and the icons beside it floating in the slack. -->
                             <Border x:Name="ActionArea" Grid.Row="0" Grid.Column="0"
                                     Padding="{TemplateBinding Padding}"
@@ -1657,6 +1679,7 @@
                     <Button Classes="QuickAccessButton"
                             Ribbon.IsInQuickAccess="True"
                             ToolTip="{Binding ToolTip}"
+                            AutomationProperties.AutomationId="{Binding AutomationId}"
                             Command="{Binding Command}"
                             CommandParameter="{Binding CommandParameter}">
                         <Button.ContextMenu>
@@ -1705,6 +1728,7 @@
              overlay on it is all but invisible. -->
         <Setter Property="BackgroundPointerOver" Value="{ResourceReference OnAccentShadePointerOver}"/>
         <Setter Property="BackgroundPressed" Value="{ResourceReference OnAccentShadePressed}"/>
+        <Setter Property="BackgroundDisabled" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="CornerRadius" Value="{ResourceReference CornerRadiusDefault}"/>
         <Setter Property="MinWidth" Value="{ResourceReference RibbonChipWidth}"/>

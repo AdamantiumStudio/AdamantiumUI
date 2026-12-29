@@ -7,7 +7,7 @@ using Adamantium.UI.Core.Media.Imaging;
 
 namespace Adamantium.UI.Rendering;
 
-/// <summary>Cuts a <see cref="NineSliceBrush"/> into the nine instance records the textured batch draws. Kept apart from
+/// <summary>Cuts a <see cref="NineSliceBrush"/> into the nine instance records the textured batch draws. Separate from
 /// the collector because it is pure arithmetic on rectangles - the only part of a nine-slice worth testing on its own,
 /// and the part that is easy to get subtly wrong.</summary>
 internal static class NineSlice

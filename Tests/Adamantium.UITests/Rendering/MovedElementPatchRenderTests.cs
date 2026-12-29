@@ -12,7 +12,6 @@ using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Media.Animation;
 using Adamantium.UI.Core.TypeParsers;
 using Adamantium.UI.Rendering;
-using Adamantium.Vulkan.Core;
 using NUnit.Framework;
 
 namespace Adamantium.UITests.Rendering;
@@ -265,7 +264,7 @@ public class MovedElementPatchRenderTests
         }
     }
 
-    // The same tab after a slide of its own - a reorder settling it - which the compositor ran and the drag cancelled.
+    // The same tab after a slide of its own - a reorder settling it - which the compositor ran and the drag canceled.
     [Test]
     public void DraggingByRenderTransform_AfterACompositedSlide_TakesItsStrokesAlong()
     {
@@ -625,7 +624,7 @@ public class MovedElementPatchRenderTests
         public ITexture CreateTexture(TextureDescription description, byte[] pixelData) => throw new NotSupportedException();
         public ITexture CreateTextureArray(TextureDescription description, IReadOnlyList<byte[]> layers) => throw new NotSupportedException();
         public ITexture ImportSharedSurface(SharedSurfaceDescriptor descriptor) => throw new NotSupportedException();
-        public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, ImageLayout desiredLayout) => throw new NotSupportedException();
+        public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, TextureLayout desiredLayout) => throw new NotSupportedException();
         public FontRenderer GetFontRenderer(IGraphicsDevice graphicsDevice) => throw new NotSupportedException();
     }
 }

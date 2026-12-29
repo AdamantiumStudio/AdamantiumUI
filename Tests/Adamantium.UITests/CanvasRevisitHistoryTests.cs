@@ -92,7 +92,7 @@ public class CanvasRevisitHistoryTests
     }
 
     [Test]
-    public void AWireKeptByTheHistory_EndsOnTheNewControlsSockets()
+    public void AWireInTheHistory_EndsOnTheNewControlsSockets()
     {
         var scene = new CanvasScene();
         var history = new CanvasHistory();
@@ -205,8 +205,8 @@ public class CanvasRevisitHistoryTests
         var node = Made("a", 0);
         nodes.Add(node);
         var mine = new TrackingCollection<ICanvasNode>();
-        var kept = Made("b", 0);
-        mine.Add(kept);
+        var ownNode = Made("b", 0);
+        mine.Add(ownNode);
 
         var moved = Show(first, history, nodes);
         moved.Scene = other;
@@ -217,7 +217,7 @@ public class CanvasRevisitHistoryTests
         {
             Assert.That(first.Items.OfType<ElementItem>().Count(), Is.EqualTo(1), "the first drawing holds a node twice");
             Assert.That(ItemOf(first, node).Element, Is.SameAs(next.ItemOf(node).Element).And.Not.Null);
-            Assert.That(ItemOf(other, kept).Element, Is.InstanceOf<CanvasNode>().And.Property("IsDiscarded").False,
+            Assert.That(ItemOf(other, ownNode).Element, Is.InstanceOf<CanvasNode>().And.Property("IsDiscarded").False,
                 "the moved canvas lost the drawing it shows now");
         });
     }

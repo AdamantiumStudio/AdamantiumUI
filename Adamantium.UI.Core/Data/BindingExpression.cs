@@ -57,6 +57,16 @@ public class BindingExpression : BindingExpressionBase
    }
 
    /// <inheritdoc/>
+   /// <remarks>Where this binding writes its source: on the source's thread when it works there.</remarks>
+   public override void ChangeSource(Action change)
+   {
+      if (SourceThread() is { } thread)
+         thread.Run(change);
+      else
+         change();
+   }
+
+   /// <inheritdoc/>
    public override bool ResetSource()
    {
       var (component, property) = SourceSlot();
@@ -103,6 +113,8 @@ public class BindingExpression : BindingExpressionBase
    private bool _targetMoved;
    private IUIComponent _awaitingAttach;
    private IFundamentalUIComponent _contextOwner;
+   private IFundamentalUIComponent _contextElement;
+   private object _context;
    private bool _sourceAhead;
    private object _syncedSource;
    private object _lastRead;
@@ -129,7 +141,7 @@ public class BindingExpression : BindingExpressionBase
    // The source told a change on its own thread: what it means for the path is worked out in the flush, on the UI's.
    private volatile bool _changedElsewhere;
 
-   // A source of another kind said it changed (Reconnect), from any thread: resolved again in the flush. Kept while the
+   // A source of another kind said it changed (Reconnect), from any thread: resolved again in the flush. Held while the
    // binding resolves meanwhile - what that read may be from before the change - and queued again once it is done.
    private volatile bool _resolveAgain;
 
@@ -239,7 +251,7 @@ public class BindingExpression : BindingExpressionBase
          return;
       }
 
-      Refresh();                    // initial push (or produce)
+      // Listened to before the first read: a change the source makes in between is heard, not lost.
       if (newObserved != null)
       {
          _observed = newObserved;
@@ -252,6 +264,7 @@ public class BindingExpression : BindingExpressionBase
          _observedItems = items;
          SharedSourceRegistry.SubscribeItems(items, this);
       }
+      Refresh();                    // initial push (or produce)
       // Element source ({ElementName}): a UI element does not implement INotifyPropertyChanged - its properties change
       // through the AdamantiumProperty system. Observe THAT so source->target updates flow (a wheel-zoom moving a slider
       // bound to ZoomBox.ScaleX, a value readout, ...). Not shared (element bindings aren't the virtualized-list hot path).
@@ -347,14 +360,18 @@ public class BindingExpression : BindingExpressionBase
    private object ContextRoot()
    {
       var element = DataContextSource;
-      if (element == null || !ReferenceEquals(element, Target) || !ReadsInheritedContext)
+      if (element != null && ReferenceEquals(element, Target) && ReadsInheritedContext)
       {
-         return element?.DataContext;
+         WatchContextOwner(NearestElement(element.InheritanceParent));
+         element = _contextOwner;
       }
 
-      WatchContextOwner(NearestElement(element.InheritanceParent));
-      return _contextOwner?.DataContext;
+      _contextElement = element;
+      _context = element?.DataContext;
+      return _context;
    }
+
+   private bool IsContextAhead() => _contextElement != null && !ReferenceEquals(_contextElement.DataContext, _context);
 
    private void WatchContextOwner(IFundamentalUIComponent owner)
    {
@@ -504,6 +521,8 @@ public class BindingExpression : BindingExpressionBase
    private void ForgetResolution()
    {
       ResolvedSource = null;
+      _contextElement = null;
+      _context = null;
       _source = null;
       SourcePropertyName = null;
       _bindToSource = false;
@@ -866,7 +885,7 @@ public class BindingExpression : BindingExpressionBase
    // property we bind.
    private void OnSourceComponentChanged(object sender, AdamantiumPropertyChangedEventArgs e)
    {
-      var ours = e.Property?.Name == SourcePropertyName;
+      var ours = PathSegments.IsChangedBy(SourcePropertyName, e.Property?.Name);
 
       if (_writingSource)   // our own TwoWay write-back - don't echo it back to the target
       {
@@ -937,7 +956,10 @@ public class BindingExpression : BindingExpressionBase
          return;
       }
 
-      if (IsSourceAheadOfTarget())
+      // An element's bindings follow another object - its new DataContext, or one replaced on their path - one by one: a
+      // target that one of them moved - a maximum the value was over, a list given other items - is not an edit of the
+      // object the next one still holds.
+      if (_reconnectPending || IsContextAhead() || IsSourceAheadOfTarget())
       {
          return;
       }
@@ -1080,7 +1102,7 @@ public class BindingExpression : BindingExpressionBase
          // A producer feeds a trigger's condition or a MultiBinding's converter, and both of those compare against
          // NULL, not against the engine's unset token. The distinction is the target property's business, and a
          // producer has none.
-         var produced = ComputeValue(typeof(object));
+         var produced = ReadValue(typeof(object));
          if (ProducesText)
          {
             produced = Formatted(produced, typeof(string));
@@ -1101,11 +1123,13 @@ public class BindingExpression : BindingExpressionBase
 
    // StringFormat lived on every binding, traveled into every expression, and was read by NOBODY except MultiBinding:
    // a single binding took the format, ignored it and showed the raw value without a word. Only where it can mean
-   // something - a string target, a value that exists. A PRODUCER (trigger condition, MultiBinding input) asks for
-   // object and must keep its type: a comparison against a formatted string is not the comparison that was written.
+   // something - a target of text, or of anything, as a button's content is, and a value that exists. A PRODUCER
+   // (trigger condition, MultiBinding input) is not formatted: a comparison against a formatted string is not the
+   // comparison that was written.
    private object Formatted(object value, Type targetType)
    {
-      if (targetType != typeof(string) || string.IsNullOrEmpty(BindingBase.StringFormat)) return value;
+      if (targetType != typeof(string) && targetType != typeof(object)) return value;
+      if (string.IsNullOrEmpty(BindingBase.StringFormat)) return value;
       if (value == null || ReferenceEquals(value, AdamantiumProperty.UnsetValue)) return value;
 
       return string.Format(FormatCulture, BindingBase.StringFormat, value);
@@ -1125,7 +1149,7 @@ public class BindingExpression : BindingExpressionBase
       }
       if (_leaf != null)
       {
-         if (!Walk()) return Fallback() ?? AdamantiumProperty.UnsetValue;
+         if (!Walk()) return ReadWithoutSource(targetType) ?? AdamantiumProperty.UnsetValue;
 
          var read = Read(_leaf, _boxes[^1]);
          _lastRead = read;
@@ -1134,7 +1158,7 @@ public class BindingExpression : BindingExpressionBase
       }
       if (_source == null)
       {
-         return Fallback() ?? AdamantiumProperty.UnsetValue;
+         return ReadWithoutSource(targetType) ?? AdamantiumProperty.UnsetValue;
       }
 
       var value = Read(_source, ResolvedSource);
@@ -1146,7 +1170,9 @@ public class BindingExpression : BindingExpressionBase
       return value;
    }
 
-   private object Fallback() => Substitute(BindingBase.FallbackValue);
+   /// <summary>What the target gets while the path leads to no value: the fallback; null leaves the target as it is.
+   /// </summary>
+   protected virtual object ReadWithoutSource(Type targetType) => Substitute(BindingBase.FallbackValue);
 
    private object InPlaceOfNull() => Substitute(BindingBase.TargetNullValue ?? BindingBase.FallbackValue);
 
@@ -1515,5 +1541,15 @@ public class BindingExpression : BindingExpressionBase
    }
 
    private bool _syncingSlot;   // see UpdateSource: the slot refresh must not drive another write-back
+
+   /// <inheritdoc/>
+   /// <remarks>Nothing while the write still waits: for its moment, or for the source's thread, which shows the answer itself.</remarks>
+   internal override void ShowWhatWasTaken()
+   {
+      if (!_sourceBehind && Trigger != UpdateSourceTrigger.Explicit && SourceThread() == null)
+      {
+         UpdateTarget();
+      }
+   }
 
 }

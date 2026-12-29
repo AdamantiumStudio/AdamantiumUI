@@ -8,6 +8,8 @@ namespace Adamantium.UI.Core;
 public interface IUIComponent : IFundamentalUIComponent
 {
     event EventHandler<VisualParentChangedEventArgs> VisualParentChanged;
+
+    Cursor ShownCursor { get; }
     
     Guid RenderId { get; }
     Boolean ClipToBounds { get; set; }
@@ -56,8 +58,8 @@ public interface IUIComponent : IFundamentalUIComponent
     Double Opacity { get; set; }
     Double SelfOpacity { get; set; }
     bool IsEnabled { get; set; }
-    Boolean AllowDrop { get; set; }
     Boolean IsHitTestVisible { get; set; }
+    Boolean IsSelfHitTestVisible { get; set; }
     bool IsGeometryValid { get; }
 
     /// <summary>Whether its last record produced no draw commands; set by the recorder, false until first recorded. Says
@@ -122,7 +124,7 @@ public interface IUIComponent : IFundamentalUIComponent
 
     bool IsAttachedToVisualTree { get; }
 
-    /// <summary>True while this subtree is PARKED: deliberately out of the tree, but kept - so what the renderer cached
+    /// <summary>True while this subtree is PARKED: deliberately out of the tree, but held - so what the renderer cached
     /// for it must survive. Detachment alone means "gone"; parking is what tells the difference.</summary>
     bool IsParked { get; }
 

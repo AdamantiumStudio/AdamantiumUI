@@ -4,7 +4,7 @@ using Adamantium.UI.Core;
 
 namespace Adamantium.UI.WebView.Cef;
 
-/// <summary>A function a page handed an object of the application's, kept by the page under a number in the script
+/// <summary>A function a page handed an object of the application's, stored by the page under a number in the script
 /// world it came from; called and let go of there, on the UI loop whatever thread asks.</summary>
 internal sealed class WebScriptFunction : IWebScriptFunction
 {

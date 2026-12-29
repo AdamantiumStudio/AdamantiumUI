@@ -72,7 +72,7 @@ public sealed class PrintSheets : IPrintDocument
 
     /// <summary>The sheet <paramref name="index"/> is printed on: <paramref name="page"/>, or - where
     /// <see cref="FollowsPagesWayUp"/> and its page lies the other way - <see cref="Sheet"/> turned on its side, the
-    /// margins chosen kept within what the turned sheet allows, at <paramref name="page"/>'s raster resolution.</summary>
+    /// margins chosen held within what the turned sheet allows, at <paramref name="page"/>'s raster resolution.</summary>
     public PrintPage SheetOf(int index, PrintPage page)
     {
         ArgumentNullException.ThrowIfNull(page);
@@ -267,7 +267,7 @@ public sealed class PrintSheets : IPrintDocument
     /// <summary>The matrix that puts a page into <paramref name="cell"/>: fitted, at its own size, or by the scale asked
     /// for, always upright - a page is never turned on the sheet; the sheet's way up is chosen. A page laid out on the
     /// sheet, alone at its own size or a scale of its own, keeps its place on the sheet; a page of its
-    /// <paramref name="own"/> size is centred.</summary>
+    /// <paramref name="own"/> size is centered.</summary>
     private Matrix4x4F Place(Rect cell, bool alone, Size<double>? own, PrintPage sheet)
     {
         var size = own ?? sheet.Size;
@@ -351,7 +351,7 @@ public sealed class PrintSheets : IPrintDocument
         };
     }
 
-    /// <summary>The margins chosen, kept between what the printer reaches and what leaves room on the sheet; the
+    /// <summary>The margins chosen, clamped between what the printer reaches and what leaves room on the sheet; the
     /// document's own where it has them, the normal ones where it has none.</summary>
     private static Thickness? MarginsOf(IPrintDocument document, PrintSettings settings, PrintPage sheet)
     {

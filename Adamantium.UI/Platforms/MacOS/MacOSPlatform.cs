@@ -2,11 +2,12 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Adamantium.Apple.CoreGraphics;
+using Adamantium.Apple.Foundation;
+using Adamantium.Apple.ObjectiveC;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.MacOS.AppKit;
-using Adamantium.MacOS.CoreGraphics;
 using Adamantium.MacOS.Foundation;
-using Adamantium.MacOS.ObjectiveC;
 using Adamantium.ProceduralGeometry;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Dispatcher;

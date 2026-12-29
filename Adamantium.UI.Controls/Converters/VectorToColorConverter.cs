@@ -6,7 +6,7 @@ using Adamantium.UI.Core.Data;
 
 namespace Adamantium.UI.Controls.Converters;
 
-/// <summary>A color kept as numbers - a <see cref="Vector3F"/> of red, green and blue, or a <see cref="Vector4F"/> with
+/// <summary>A color as numbers - a <see cref="Vector3F"/> of red, green and blue, or a <see cref="Vector4F"/> with
 /// alpha, as a game's components keep it - shown as a <see cref="Color"/> and written back as the same kind, so a color
 /// picker edits it.</summary>
 public class VectorToColorConverter : ValueConverter

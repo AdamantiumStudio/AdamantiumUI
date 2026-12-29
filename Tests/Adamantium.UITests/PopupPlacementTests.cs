@@ -73,7 +73,7 @@ public class PopupPlacementTests
     }
 
     // A submenu at the window's right edge opens to the left of its row, not pushed back over it; its offset away from
-    // the row is kept away from it on either side, and counts toward the room it needs.
+    // the row leads away from it on either side, and counts toward the room it needs.
     [TestCase(PlacementMode.Right, true, 0, 330, 140)]
     [TestCase(PlacementMode.Right, false, 0, 330, 270)]
     [TestCase(PlacementMode.Right, true, 4, 330, 136)]

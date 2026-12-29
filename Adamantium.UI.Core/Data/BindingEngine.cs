@@ -1,4 +1,5 @@
 ﻿using System.Runtime.CompilerServices;
+using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Core.Data;
 
@@ -126,6 +127,70 @@ public static class BindingEngine
             foreach (var e in owned.Values) e.EstablishConnection();
         Resources.ThemeResource.ConnectWhereUnconnected(target);
         Resources.ObservableResource.ConnectWhereUnconnected(target);
+    }
+
+    /// <summary><see cref="RefreshBindings"/> on a part in no tree and on the parts of its own, as a brush and its
+    /// gradient stops.</summary>
+    internal static void RefreshWithParts(AdamantiumComponent held)
+    {
+        foreach (var part in WithParts(held)) RefreshBindings(part);
+    }
+
+    /// <summary>Has this part anything only the element showing it can answer?</summary>
+    internal static bool NeedsOwner(AdamantiumComponent part)
+    {
+        // TWO places to look: an EXPRESSION on one of its properties, and a RESOURCE only a tree-scoped lookup can answer.
+        // Asking about the first alone is how {ResourceReference} on a brush went on resolving to nothing.
+        return HasBindings(part) || Resources.ResourceResolver.HasPending(part);
+    }
+
+    /// <summary>Hangs a part in no tree, with the parts of its own, under the element showing it, to resolve there; returns
+    /// how to take it off.</summary>
+    internal static Action HangUnder(AdamantiumComponent held, AdamantiumComponent owner)
+    {
+        var parts = WithParts(held);
+        if (!parts.Exists(NeedsOwner)) return null;
+
+        held.InheritanceParent = owner;
+        RefreshWithParts(held);
+
+        // The owner has no ancestors yet: refresh again on attach (for ElementName) and when its DataContext arrives.
+        if (owner is IUIComponent visual) visual.AttachedToVisualTreeEvent += OnAttached;
+        owner.PropertyChanged += OnOwnerPropertyChanged;
+
+        foreach (var part in parts) Resources.ResourceResolver.Resolve(part, owner as IUIComponent);
+
+        return LetGo;
+
+        void OnAttached(object sender, VisualTreeAttachmentEventArgs e) => RefreshWithParts(held);
+
+        void OnOwnerPropertyChanged(object sender, AdamantiumPropertyChangedEventArgs e)
+        {
+            if (e.Property == FundamentalUIComponent.DataContextProperty) RefreshWithParts(held);
+        }
+
+        void LetGo()
+        {
+            if (owner is IUIComponent visual) visual.AttachedToVisualTreeEvent -= OnAttached;
+            owner.PropertyChanged -= OnOwnerPropertyChanged;
+            if (!ReferenceEquals(held.InheritanceParent, owner)) return;
+
+            held.InheritanceParent = null;
+            foreach (var part in WithParts(held)) DeactivateBindings(part);
+        }
+    }
+
+    private static List<AdamantiumComponent> WithParts(AdamantiumComponent held)
+    {
+        List<AdamantiumComponent> parts = [held];
+        for (var i = 0; i < parts.Count; i++)
+        {
+            // An element is no part: it is in a tree, and its own.
+            parts[i].CollectInheritors<object>(null, static (_, _) => true, ref parts);
+            parts.RemoveAll(static part => part is IFundamentalUIComponent);
+        }
+
+        return parts;
     }
 
     public static void ClearBinding(IAdamantiumComponent target, AdamantiumProperty targetProperty)

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Adamantium.Graphics;
 using Adamantium.Graphics.Core;
+using Adamantium.Multiverse;
 using NUnit.Framework;
 
 namespace Adamantium.UI.GraphicsTests;
@@ -11,14 +12,23 @@ namespace Adamantium.UI.GraphicsTests;
 [SetUpFixture]
 public class GpuFixture
 {
-    public static MainGraphicsDevice Main { get; private set; }
+    public static IMainGraphicsDevice Main { get; private set; }
 
     private static readonly List<IGraphicsDevice> PerTest = new();
 
     [OneTimeSetUp]
     public void CreateSharedDevice()
     {
-        Main = MainGraphicsDevice.Create(new GraphicsDeviceFactory(), Settings(), "TestApp", true);
+        Main = CreateFactory().CreateMainDevice(Settings(), "TestApp", true);
+    }
+
+    /// <summary>The device factory of the platform, or of Metal with the run parameter <c>Backend=Metal</c>.</summary>
+    private static IGraphicsDeviceFactory CreateFactory()
+    {
+        var builder = GraphicsDeviceFactory.Create();
+        return (TestContext.Parameters.Get("Backend", "") == "Metal"
+            ? builder.WithMetalBackend()
+            : builder.WithPlatformBackends()).Build();
     }
 
     /// <summary>The default settings with the run parameter <c>DescriptorModel</c>, if given.</summary>
@@ -56,7 +66,7 @@ public class GpuFixture
     {
         if (Main == null) { PerTest.Clear(); return; }
 
-        Main.DeviceWaitIdle();
+        Main.WaitIdle();
         foreach (var device in PerTest) Main.RemoveDevice(device);
         PerTest.Clear();
     }

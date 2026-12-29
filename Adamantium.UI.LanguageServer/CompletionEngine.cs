@@ -30,6 +30,7 @@ public sealed class CompletionEngine
 {
     private const string FallbackXmlns = "http://adamantium/ui";
     private const string LocalizeExtension = "Localize";
+    private const string UniverseBinding = "UniverseBinding";
     private const string ContentFolder = "Content";
 
     private readonly AumlTypeModel _model;
@@ -320,8 +321,10 @@ public sealed class CompletionEngine
             // The nearest declared data type wins: inside a DataTemplate that states x:DataType the paths belong to the
             // ITEM, not to the view's x:ViewModel - and "nearest" is what tells the two apart.
             return CompleteBindingPath(partial,
-                FindNearestAttributeType(text, offset, "DataType", namespaces)
-                ?? FindNearestAttributeType(text, offset, "ViewModel", namespaces));
+                extLocal is UniverseBinding or UniverseBinding + "Extension"
+                    ? FindUniverseSource(text, offset, namespaces)
+                    : FindNearestAttributeType(text, offset, "DataType", namespaces)
+                      ?? FindNearestAttributeType(text, offset, "ViewModel", namespaces));
 
         // A System.Type-valued property -> type names.
         if (propType.Name == "Type")
@@ -474,6 +477,28 @@ public sealed class CompletionEngine
         return ResolveType(prefix, local, namespaces);
     }
 
+    // What a UniverseBinding's path starts from: the component it names itself, before the caret or after it, else the
+    // plate's, else the entity the plate stands over.
+    private Adamantium.UI.Markup.CodeGeneration.IResolvedType FindUniverseSource(
+        string text, int offset, IReadOnlyDictionary<string, string> namespaces)
+    {
+        var caret = Math.Min(offset, text.Length);
+        var start = text.LastIndexOf('{', Math.Max(0, caret - 1));
+        var end = text.IndexOf('"', caret);
+        var named = Regex.Match(text[Math.Max(0, start)..(end < 0 ? text.Length : end)],
+            @"[,\s]Component\s*=\s*(\{[^}]*\}|[^,}\s]+)");
+        if (named.Success)
+        {
+            var (prefix, local) = SplitName(UnwrapTypeExtension(named.Groups[1].Value));
+            return ResolveType(prefix, local, namespaces);
+        }
+
+        return FindNearestAttributeType(text, offset, "Component", namespaces)
+               ?? (_model.FindElement("UIRoot3D") is { } plate
+                   ? _model.GetBindableProperties(plate).FirstOrDefault(property => property.Name == "Owner")?.Type
+                   : null);
+    }
+
     // Accepts both "prefix:Type" and the x:Type markup-extension form "{x:Type prefix:Type}" (positional, space-
     // separated). Without this, a ViewModel written as {x:Type ...} wouldn't resolve and {Binding} path completion
     // would offer nothing.
@@ -528,7 +553,7 @@ public sealed class CompletionEngine
             var owner = ResolveType(prefix, partial[..dot], namespaces);
             if (owner is null) return [];
             var memberPartial = partial[(dot + 1)..];
-            var ownerDot = partial[..(dot + 1)];   // "Owner." — kept so the inserted local name stays whole
+            var ownerDot = partial[..(dot + 1)];   // "Owner." — included so the inserted local name stays whole
             return _model.GetProperties(owner, includeReadOnlyCollections: true)
                 .Concat(_model.GetAttachedProperties(owner))
                 .DistinctBy(p => p.Name)
@@ -861,7 +886,7 @@ public sealed class CompletionEngine
         }
 
         // No prefix yet: offer types from EVERY declared namespace so a view-model in a clr-namespace shows while you
-        // type its bare name (without it, only the default xmlns was offered, so the list kept vanishing). A type
+        // type its bare name (without it, only the default xmlns was offered, so the list always vanished). A type
         // outside the default xmlns is inserted prefix-qualified ("vm:MainViewModel") so it resolves; filterText (the
         // bare name) keeps the client filtering the list as you type.
         var items = new List<AumlCompletionItem>();
@@ -939,7 +964,7 @@ public sealed class CompletionEngine
 
         partial = partial.Replace('\\', '/');
         int slash = partial.LastIndexOf('/');
-        var dirPart = slash >= 0 ? partial[..(slash + 1)] : "";          // "Textures/" (kept, never re-inserted)
+        var dirPart = slash >= 0 ? partial[..(slash + 1)] : "";          // "Textures/" (left as is, never re-inserted)
         var namePrefix = slash >= 0 ? partial[(slash + 1)..] : partial;  // the segment being typed
 
         // Replace only the segment typed after the last '/' (so the client filters/replaces on the segment, not the

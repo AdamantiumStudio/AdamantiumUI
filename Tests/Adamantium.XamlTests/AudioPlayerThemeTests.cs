@@ -265,6 +265,27 @@ public partial class AudioPlayerThemeTests
         Assert.That(IsShown(Part(player, "AudioSong")), Is.True);
     }
 
+    // One row has room for the song alone: a station that says none is said by its name there, and a file by neither.
+    [Test]
+    public void AStationThatSaysNoSong_IsNamedInTheBar()
+    {
+        var player = Laid(new SayingPlayer { View = AudioPlayerView.Bar }, sayer => sayer.Title("Jazz"));
+        Assert.That(IsShown(Part(player, "AudioStation")), Is.False, "a file");
+
+        player.Connect();
+        TreeLoop.Flush(player);
+        Assert.That(IsShown(Part(player, "AudioStation")), Is.False, "connecting is said in its place");
+
+        player.Play();
+        TreeLoop.Flush(player);
+        Assert.That(IsShown(Part(player, "AudioStation")), Is.True);
+        Assert.That(((TextBlock)Part(player, "AudioStation")).Text, Is.EqualTo("Jazz"));
+
+        player.Sing("Artist - Song");
+        TreeLoop.Flush(player);
+        Assert.That(IsShown(Part(player, "AudioStation")), Is.False, "the song has the place");
+    }
+
     // A short station and a long one, given all the room there is: the player is as wide for both, and does not jump.
     [TestCaseSource(nameof(Views))]
     public void TheWidth_DoesNotFollowWhatPlays(AudioPlayerView view)

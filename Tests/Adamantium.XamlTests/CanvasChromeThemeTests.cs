@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
@@ -79,17 +80,40 @@ public class CanvasChromeThemeTests
         foreach (var child in at.VisualChildren) Walk(child, into);
     }
 
+    // Nothing on the plane is edited while its controls are used, so there is no bar that would edit it.
+    [Test]
+    [TestCase("Fluent")]
+    [TestCase("Graphite")]
+    [TestCase("MacOs")]
+    public void TheSelectionBar_IsThereInTheDesignModeAlone(string theme)
+    {
+        var canvas = Built(theme);
+        var scene = new CanvasScene();
+        canvas.Scene = scene;
+        var shape = new ShapeItem(CanvasShape.Rectangle, new Rect(0, 0, 60, 40), Brushes.White, 2);
+        scene.Add(shape);
+        canvas.Select(shape, false);
+        var bar = Panes(canvas).Single(pane => pane.Placement == CanvasPanePlacement.Selection);
+        Assert.That(bar.IsNeeded, Is.True, "precondition: something is selected");
+
+        canvas.IsDesignMode = false;
+        Assert.That(bar.IsNeeded, Is.False);
+
+        canvas.IsDesignMode = true;
+        Assert.That(bar.IsNeeded, Is.True);
+    }
+
     [Test]
     [TestCase("Fluent")]
     [TestCase("Graphite")]
     [TestCase("MacOs")]
     public void ACanvasArrivesWearingItsOwnPanels(string theme)
     {
-        // The graph's node palette is the one pane a board does not bring.
+        // A graph's node palette is on its inspector panel, not a pane, so both bring the same panes.
         Assert.Multiple(() =>
         {
             PanesAre(Built(theme), 4, theme);
-            PanesAre(Built<NodeGraph>(theme), 5, theme);
+            PanesAre(Built<NodeGraph>(theme), 4, theme);
         });
     }
 
@@ -123,8 +147,16 @@ public class CanvasChromeThemeTests
             Assert.That(inside, Has.Some.InstanceOf<CanvasViewBar>(), "no view bar");
             Assert.That(inside, Has.Some.InstanceOf<CanvasSelectionBar>(), "no selection bar");
             Assert.That(inside, Has.Some.InstanceOf<CanvasMiniMap>(), "no map");
-            Assert.That(inside, Has.Some.InstanceOf<CanvasNodePalette>(), "no node palette");
             Assert.That(Piece<CanvasInspector>(canvas), Is.Not.Null, "no inspector");
+            Assert.That(canvas.ShowInspector(CanvasInspectorFace.Nodes), Is.True, "the panel would not turn to nodes");
+        });
+
+        Settle(canvas);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Piece<CanvasNodePalette>(canvas), Is.Not.Null, "no node palette on the inspector");
+            Assert.That(Piece<CanvasNodePalette>(canvas)?.Canvas, Is.SameAs(canvas), "the palette is not told whose it is");
         });
     }
 
@@ -146,7 +178,6 @@ public class CanvasChromeThemeTests
                 case CanvasViewBar bar: Assert.That(bar.Canvas, Is.SameAs(canvas)); break;
                 case CanvasSelectionBar bar: Assert.That(bar.Canvas, Is.SameAs(canvas)); break;
                 case CanvasMiniMap map: Assert.That(map.Canvas, Is.SameAs(canvas)); break;
-                case CanvasNodePalette palette: Assert.That(palette.Canvas, Is.SameAs(canvas)); break;
             }
         }
 
@@ -186,6 +217,33 @@ public class CanvasChromeThemeTests
         });
     }
 
+    // A GRAPH is worked by hand - nodes from the palette, wires from the sockets - so it wears no tool rail unless asked;
+    // a drawing does.
+    [Test]
+    [TestCase("Fluent")]
+    [TestCase("Graphite")]
+    [TestCase("MacOs")]
+    public void AGraphWearsNoToolRail_UnlessAsked(string theme)
+    {
+        var graph = Built<NodeGraph>(theme);
+        var drawing = Built(theme);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(graph.ShowsToolRail, Is.False);
+            Assert.That(Panes(graph).Find(pane => pane.Kind == CanvasPaneKind.Rail)?.Visibility,
+                Is.EqualTo(Visibility.Collapsed), "a graph wears a tool rail");
+            Assert.That(Panes(drawing).Find(pane => pane.Kind == CanvasPaneKind.Rail)?.Visibility,
+                Is.EqualTo(Visibility.Visible), "a drawing lost its tool rail");
+        });
+
+        graph.ShowsToolRail = true;
+        TreeLoop.Flush(graph);
+
+        Assert.That(Panes(graph).Find(pane => pane.Kind == CanvasPaneKind.Rail)?.Visibility,
+            Is.EqualTo(Visibility.Visible), "a graph asked for its rail did not show it");
+    }
+
     // The tool rail scrolls the way it runs, with no bar: up and down standing, across once turned on its side - on a
     // canvas too narrow for the turned rail its tools are scrolled to, not cut off.
     [Test]
@@ -200,7 +258,7 @@ public class CanvasChromeThemeTests
         canvas.Tools.Add(new CurveTool());
         canvas.Tools.Add(new TextTool());
         canvas.Tools.Add(new EraseTool());
-        canvas.Tools.Add(new NodeTool());
+        canvas.Tools.Add(new ShapeTool(CanvasShape.Rectangle));
         var rail = Panes(canvas).Find(pane => pane.Kind == CanvasPaneKind.Rail);
         Assert.That(rail, Is.Not.Null, "no tool rail");
 
@@ -371,7 +429,7 @@ public class CanvasChromeThemeTests
             TreeLoop.Flush(window);
         }
 
-        var numbers = new List<NumericProperty>();
+        var numbers = new List<NumericDefinition>();
         Numbers(Piece<CanvasInspector>(canvas), numbers);
 
         Assert.That(numbers, Is.Not.Empty, "the panel has no number rows at all");
@@ -392,7 +450,7 @@ public class CanvasChromeThemeTests
         {
             foreach (var row in numbers)
             {
-                Assert.That(row.ShowButtons, Is.False, $"the {row.Header} row kept its buttons after the switch");
+                Assert.That(row.ShowButtons, Is.False, $"the {row.Header} row still has its buttons after the switch");
             }
         });
     }
@@ -424,7 +482,7 @@ public class CanvasChromeThemeTests
             TreeLoop.Flush(window);
         }
 
-        var numbers = new List<NumericProperty>();
+        var numbers = new List<NumericDefinition>();
         Numbers(Piece<CanvasInspector>(canvas), numbers);
 
         Assert.That(numbers, Is.Not.Empty, "the panel has no number rows at all");
@@ -611,7 +669,7 @@ public class CanvasChromeThemeTests
         var set = new CanvasSectionSet { For = "Image" };
 
         set.Sections.Add(new PropertySection { Header = "Mine", IsExpanded = true });
-        set.Sections[0].Properties.Add(new StringProperty
+        set.Sections[0].Properties.Add(new StringDefinition
         {
             Header = "Note",
             Binding = new Adamantium.UI.Core.Data.Binding("Label")
@@ -696,7 +754,7 @@ public class CanvasChromeThemeTests
         var sections = new CanvasInspectorSections();
         var set = new CanvasSectionSet { For = kind };
         set.Sections.Add(new PropertySection { Header = header, IsExpanded = true });
-        set.Sections[0].Properties.Add(new StringProperty
+        set.Sections[0].Properties.Add(new StringDefinition
         {
             Header = "Note",
             Binding = new Adamantium.UI.Core.Data.Binding("Label")
@@ -832,7 +890,7 @@ public class CanvasChromeThemeTests
             {
                 foreach (var definition in section.Properties)
                 {
-                    if (definition is ImageSourceProperty) return true;
+                    if (definition is ImageSourceDefinition) return true;
                 }
             }
         }
@@ -934,7 +992,7 @@ public class CanvasChromeThemeTests
         }
     }
 
-    private static void Numbers(IUIComponent within, List<NumericProperty> into)
+    private static void Numbers(IUIComponent within, List<NumericDefinition> into)
     {
         if (within is PropertyGrid grid)
         {
@@ -950,9 +1008,9 @@ public class CanvasChromeThemeTests
         }
     }
 
-    private static void Numbers(PropertyDefinition definition, List<NumericProperty> into)
+    private static void Numbers(PropertyDefinition definition, List<NumericDefinition> into)
     {
-        if (definition is NumericProperty number) into.Add(number);
+        if (definition is NumericDefinition number) into.Add(number);
 
         foreach (var child in definition.Children) Numbers(child, into);
     }
@@ -1132,7 +1190,7 @@ public class CanvasChromeThemeTests
         // children to look through.
         foreach (var row in Rows<PropertyRow>(canvas))
         {
-            if (row.Definition is CompositeProperty && (row.Definition.Header as string) == "Zoom") zoom = row.Definition;
+            if (row.Definition is CompositeDefinition && (row.Definition.Header as string) == "Zoom") zoom = row.Definition;
         }
 
         var under = new List<string>();
@@ -1172,7 +1230,7 @@ public class CanvasChromeThemeTests
 
         foreach (var row in Rows<PropertyRow>(canvas))
         {
-            if (row.Definition is SolidColorBrushProperty && row.Definition.Header is string header) rows[header] = row;
+            if (row.Definition is SolidColorBrushDefinition && row.Definition.Header is string header) rows[header] = row;
         }
 
         Assert.That(rows.Keys, Does.Contain("Stroke").And.Contain("Fill"),
@@ -1222,7 +1280,7 @@ public class CanvasChromeThemeTests
 
         foreach (var row in Rows<PropertyRow>(canvas))
         {
-            if (row.Definition is SolidColorBrushProperty && (row.Definition.Header as string) == "Fill") fill = row;
+            if (row.Definition is SolidColorBrushDefinition && (row.Definition.Header as string) == "Fill") fill = row;
         }
 
         Assert.That(fill, Is.Not.Null, $"{theme}: no fill line for a selection of shapes");
@@ -1239,8 +1297,8 @@ public class CanvasChromeThemeTests
 
         Assert.Multiple(() =>
         {
-            Assert.That((one.Fill as SolidColorBrush)?.Color, Is.EqualTo(Colors.Red), $"{theme}: the first kept its own");
-            Assert.That((two.Fill as SolidColorBrush)?.Color, Is.EqualTo(Colors.Red), $"{theme}: the second kept its own");
+            Assert.That((one.Fill as SolidColorBrush)?.Color, Is.EqualTo(Colors.Red), $"{theme}: the first still has its own");
+            Assert.That((two.Fill as SolidColorBrush)?.Color, Is.EqualTo(Colors.Red), $"{theme}: the second still has its own");
         });
     }
 
@@ -1271,7 +1329,7 @@ public class CanvasChromeThemeTests
         foreach (var row in Rows<PropertyRow>(canvas))
         {
             seen.Add(row.Definition?.Header?.ToString() ?? "?");
-            if (row.Definition is SolidColorBrushProperty && (row.Definition.Header as string) == "Fill") fill = row;
+            if (row.Definition is SolidColorBrushDefinition && (row.Definition.Header as string) == "Fill") fill = row;
         }
 
         Assert.That(fill, Is.Not.Null,
@@ -1309,7 +1367,7 @@ public class CanvasChromeThemeTests
 
         foreach (var row in Rows<PropertyRow>(canvas))
         {
-            if (row.Definition is SolidColorBrushProperty && (row.Definition.Header as string) == "Fill") fill = row;
+            if (row.Definition is SolidColorBrushDefinition && (row.Definition.Header as string) == "Fill") fill = row;
         }
 
         Assert.That(fill?.IsMixed, Is.False, "two shapes of one color were read as disagreeing");
@@ -1381,7 +1439,7 @@ public class CanvasChromeThemeTests
         });
     }
 
-    // WHERE HOME IS, and PUTTING IT BACK. A view kept by the bookmark is a written value like any other, so the line
+    // WHERE HOME IS, and PUTTING IT BACK. A view saved by the bookmark is a written value like any other, so the line
     // that shows it offers the same reset - which is the only way back to the world's origin at one to one short of
     // finding it by hand and keeping that.
     [Test]
@@ -1406,7 +1464,7 @@ public class CanvasChromeThemeTests
 
         foreach (var row in Rows<PropertyRow>(canvas))
         {
-            if (row.Definition is CompositeProperty && (row.Definition.Header as string) == "Home") home = row.Definition;
+            if (row.Definition is CompositeDefinition && (row.Definition.Header as string) == "Home") home = row.Definition;
         }
 
         Assert.That(home, Is.Not.Null, $"{theme}: the canvas page does not say where home is");
@@ -1422,7 +1480,7 @@ public class CanvasChromeThemeTests
         Assert.Multiple(() =>
         {
             Assert.That(rows["X"].Value, Is.EqualTo(640.0).Within(1), $"{theme}: the line is not reading home");
-            Assert.That(rows["X"].IsModified, Is.True, $"{theme}: the reset is not offered on a home that was kept");
+            Assert.That(rows["X"].IsModified, Is.True, $"{theme}: the reset is not offered on a home that was saved");
         });
 
         foreach (var row in rows.Values) row.ResetToDefault();
@@ -1437,21 +1495,21 @@ public class CanvasChromeThemeTests
         });
     }
 
-    // ...AND IN ONE PRESS, beside the button that kept it. Offered only when something was kept: with Home already
+    // ...AND IN ONE PRESS, beside the button that saved it. Offered only when something was saved: with Home already
     // meaning the origin there is nothing for it to do, and a button that does nothing is worse than no button.
     [Test]
-    public void GivingUpTheKeptViewIsOnePress()
+    public void GivingUpTheSavedViewIsOnePress()
     {
         var canvas = Built("Fluent");
 
-        Assert.That(canvas.KeepsHomeFace, Is.EqualTo(Visibility.Collapsed), "it offers to give up what nobody kept");
+        Assert.That(canvas.KeepsHomeFace, Is.EqualTo(Visibility.Collapsed), "it offers to give up what nobody saved");
 
         canvas.Scale = 2;
         canvas.CenterOn(new Vector2<double>(-900, 120));
         Settle(canvas);
         canvas.RememberView();
 
-        Assert.That(canvas.KeepsHomeFace, Is.EqualTo(Visibility.Visible), "a kept view is not offered back");
+        Assert.That(canvas.KeepsHomeFace, Is.EqualTo(Visibility.Visible), "a saved view is not offered back");
 
         canvas.ForgetViewCommand.Execute(null);
 
@@ -1485,11 +1543,11 @@ public class CanvasChromeThemeTests
         canvas.Select(shape, false);
         Settle(window);
 
-        NumericProperty Thickness()
+        NumericDefinition Thickness()
         {
             foreach (var row in Rows<PropertyRow>(canvas))
             {
-                if (row.Definition is NumericProperty number && (number.Header as string) == "Thickness") return number;
+                if (row.Definition is NumericDefinition number && (number.Header as string) == "Thickness") return number;
             }
 
             return null;

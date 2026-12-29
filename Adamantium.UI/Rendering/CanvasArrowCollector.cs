@@ -7,7 +7,6 @@ using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.FX;
 using Adamantium.UI.Rendering.Payloads;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.Rendering;
 
@@ -46,12 +45,12 @@ internal sealed class CanvasArrowCollector : SdfBatchCollector<CanvasArrowItem>
         if (p.Brush is not CanvasArrowBrush arrow) return false;
 
         // A pen would be a border round the arrow, which is not a thing an arrow has - its own thickness is the shape.
-        return p.Pen == null && arrow.Thickness > 0;
+        return p.Pen == null && !p.IsOutlineAlone && arrow.Thickness > 0;
     }
 
     public bool CanBatch(RectanglePayload p) => WantsBatch(p);
 
-    public bool TryAdd(RectanglePayload p, Matrix4x4F world, double opacity, Rect2D scissor, Rect logicalBounds,
+    public bool TryAdd(RectanglePayload p, Matrix4x4F world, double opacity, Rectangle<int> scissor, Rect logicalBounds,
         int transformSlot = 0, int fadeSlot = -1, int clipSlot = -1)
     {
         EnsureCpuCapacity(Count + 1);

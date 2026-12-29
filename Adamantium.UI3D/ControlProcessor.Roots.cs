@@ -4,8 +4,8 @@ using Adamantium.Graphics.Core;
 using Adamantium.Mathematics;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Graphics;
+using Adamantium.UI.EntityServices;
 using Adamantium.UI.Rendering;
-using Adamantium.Vulkan.Core;
 using Serilog;
 
 namespace Adamantium.UI3D;
@@ -24,7 +24,6 @@ public sealed partial class ControlProcessor
     // The overlay's children, as the roots they are. The trees' thread's.
     private readonly List<UIRoot3D> _roots = [];
     private readonly List<ShownRoot> _shownRoots = [];
-    private readonly Rect2D _keptScissor = new() { Offset = new Offset2D(), Extent = new Extent2D() };
     // Of the overlay's instance once the overlay claims them.
     private RenderDirtyScope _rootMarks = new();
     // Where this frame sees the shown roots' entities' points.
@@ -34,7 +33,9 @@ public sealed partial class ControlProcessor
     private IUniverseUI _ui;
     // Hands the output's mouse to the roots, given with the instance.
     private SceneControlsInput _input;
-    // What the roots' trees are built with and kept in: drawn against the scene's depth.
+    // Which kinds of root are shown, given with the instance; none, every root is.
+    private UIRoot3DKinds _kinds;
+    // What the roots' trees are built with and stored in: drawn against the scene's depth.
     private RenderUnitFactory _rootUnits;
     private RenderCache _rootDrawing;
     private volatile bool _drawsRoots;
@@ -42,6 +43,8 @@ public sealed partial class ControlProcessor
     private RenderDirtyScope _popupMarks = new();
     private PopupDrawing _popupDrawing;
     private volatile bool _drawsPopups;
+    // The pictures of the roots' elements - a drag's ghost -, recorded and drawn in this frame's pass before rendering.
+    private VisualRenderer _snapshots;
 
     // The instance of the UI the universe was given as it was made (WithUI), taken as the processor is attached.
     private void TakeUniverseUI()
@@ -55,6 +58,7 @@ public sealed partial class ControlProcessor
         {
             _ui = ui;
             EntityWorld.Satellites.TryGet(out _input);
+            EntityWorld.Satellites.TryGet(out _kinds);
             return;
         }
 
@@ -70,11 +74,15 @@ public sealed partial class ControlProcessor
         _rootMarks.MarkStructural();
         _popupDrawing = new PopupDrawing(new RenderUnitFactory(GraphicsDevice, new ResourceFactory(GraphicsDeviceService),
             UIDepthTest.Scene), _popupMarks);
+        _snapshots = new VisualRenderer(GraphicsDeviceService, new ResourceFactory(GraphicsDeviceService));
+        if (_overlay != null)
+        {
+            _overlay.Snapshots = _snapshots;
+        }
     }
 
     private void DisposeRootResources()
     {
-        _rootDrawing?.DisposeUnits();
         _rootDrawing?.DisposeDeviceResources();
         _rootUnits?.Dispose();
         _rootDrawing = null;
@@ -83,6 +91,8 @@ public sealed partial class ControlProcessor
         _popupDrawing?.Dispose();
         _popupDrawing = null;
         _drawsPopups = false;
+        _snapshots?.Dispose();
+        _snapshots = null;
     }
 
     // The roots let go of, on the universe's thread - they can stand in another drawing - and the marks with them: attached
@@ -119,6 +129,11 @@ public sealed partial class ControlProcessor
             if (ReferenceEquals(_overlay, overlay))
             {
                 _overlay = null;
+                foreach (var root in _roots)
+                {
+                    root.Output = null;
+                }
+
                 _roots.Clear();
             }
 
@@ -158,6 +173,9 @@ public sealed partial class ControlProcessor
             try
             {
                 LayOut(camera, ui);
+                // Outside the render pass, on the thread the trees live on: a picture asked for is taken in this frame.
+                _snapshots?.RecordPendingSnapshots();
+                _snapshots?.DrawPendingSnapshots();
             }
             finally
             {
@@ -184,7 +202,8 @@ public sealed partial class ControlProcessor
         var viewProjection = camera.ViewProjectionMatrix;
         foreach (var root in scene.Components.Of<UIRoot3D>())
         {
-            if (root.Owner is not { } owner || !IsShown(owner))
+            // A root of a kind switched off is not of the view: it leaves the overlay, and the pointer, with it.
+            if (root.Anchor is not { } owner || !IsShown(owner) || _kinds?.IsShown(root.Kind) == false)
             {
                 continue;
             }
@@ -205,7 +224,7 @@ public sealed partial class ControlProcessor
     private void LayOut(Camera camera, IUniverseUI ui)
     {
         var drawing = _rootDrawing;
-        var shows = drawing != null && Gather(ui);
+        var shows = drawing != null && Gather(ui, camera);
         if (drawing == null || _overlay == null)
         {
             _drawsRoots = false;
@@ -214,6 +233,7 @@ public sealed partial class ControlProcessor
 
         // Laid out even with nothing in it: a theme swap waits for the layout of what it restyles to settle.
         var scale = camera.PixelsPerPoint;
+        _overlay.RenderScale = scale;
         _overlay.UpdateLayout(camera.Width / scale, camera.Height / scale);
         if (!shows)
         {
@@ -223,8 +243,9 @@ public sealed partial class ControlProcessor
         }
 
         Stand(scale, camera);
-        // Where the plates stand now is where their popups are kept inside the camera's view.
+        // Where the plates stand now is where their popups are fitted inside the camera's view.
         _overlay.LayoutPopups();
+        _overlay.FollowCaret();
         // The roots moved under a still mouse: what it is over decided anew, as a window does after its layout.
         ui.UIContext.Pointers.RefreshPointerOver(_overlay);
         drawing.RecordFrame(_overlay);
@@ -240,13 +261,50 @@ public sealed partial class ControlProcessor
             return;
         }
 
-        var roots = _overlay.PopupRoots;
-        popups.Record(ui.UIContext, roots, PopupDrawing.InPaintOrder(roots), scale, _overlay.GetProjectionMatrix());
+        var roots = new List<IUIComponent>();
+        var painted = new List<IUIComponent>();
+        foreach (var plate in _overlay.PlatesBackToFront)
+        {
+            PaintOver(plate, roots, painted);
+        }
+
+        popups.Record(ui.UIContext, roots, painted, scale, _overlay.GetProjectionMatrix());
         _drawsPopups = roots.Count > 0;
     }
 
-    // The overlay's children made the view's roots: those gone taken out, the new put in; whether there are any.
-    private bool Gather(IUniverseUI ui)
+    // What is drawn over a plate, as a window draws it over its content: the decorations of its controls, then its
+    // popups, each followed by the decorations of what it holds.
+    private static void PaintOver(UIRoot3D plate, List<IUIComponent> roots, List<IUIComponent> painted)
+    {
+        var popups = plate.PopupLayer.Roots;
+        var adorners = plate.AdornerLayer.Adorners;
+        foreach (var adorner in adorners)
+        {
+            if (!popups.Any(popup => PopupRenderProcessor.AdornsSomethingIn(adorner, popup)))
+            {
+                roots.Add(adorner);
+                AdornerRenderProcessor.Collect(adorner, painted);
+            }
+        }
+
+        foreach (var popup in popups)
+        {
+            roots.Add(popup);
+            RenderCache.FlattenInPaintOrder(popup, painted);
+            foreach (var adorner in adorners)
+            {
+                if (PopupRenderProcessor.AdornsSomethingIn(adorner, popup))
+                {
+                    roots.Add(adorner);
+                    AdornerRenderProcessor.Collect(adorner, painted);
+                }
+            }
+        }
+    }
+
+    // The overlay's children made the view's roots: those gone taken out, the new put in, each told its view and how far
+    // its point is from the view's camera; whether there are any.
+    private bool Gather(IUniverseUI ui, Camera camera)
     {
         _inView.Clear();
         foreach (var point in _points)
@@ -268,7 +326,7 @@ public sealed partial class ControlProcessor
             }
 
             // A root of the universe's instance: the trees under it take its dispatcher.
-            _overlay = new SceneOverlay { UIContext = ui.UIContext };
+            _overlay = new SceneOverlay { UIContext = ui.UIContext, Snapshots = _snapshots };
             _overlay.ClaimRenderScope(_rootMarks);
             ui.Show(_overlay);
             _input?.Show(_overlay, Window);
@@ -281,6 +339,10 @@ public sealed partial class ControlProcessor
             {
                 _overlay.Children.Remove(root);
                 _roots.RemoveAt(index);
+                if (ReferenceEquals(root.Output, Window))
+                {
+                    root.Output = null;
+                }
             }
         }
 
@@ -289,6 +351,20 @@ public sealed partial class ControlProcessor
         {
             _overlay.Children.Add(root);
             _roots.Add(root);
+        }
+
+        var right = camera.Right.As<float>();
+        var viewProjection = camera.ViewProjectionMatrix;
+        foreach (var root in _roots)
+        {
+            root.Output = Window;
+            if (root.Anchor is { } owner)
+            {
+                root.CameraDistance = (owner.Transform.WorldPosition - camera.WorldPosition).Length();
+                var inRender = owner.Transform.WorldPosition.OffsetFrom(camera.WorldPosition) + root.Offset;
+                root.PointsPerMeter = ScreenPlacement.PixelsPerMeter(inRender, right, viewProjection, camera.Width,
+                    camera.Height) / camera.PixelsPerPoint;
+            }
         }
 
         return _roots.Count > 0;
@@ -332,10 +408,13 @@ public sealed partial class ControlProcessor
                 continue;
             }
 
-            var size = root.DesiredSize;
+            // The root itself, its margin apart: that only moves it off its point, and is no part of what stands there.
+            var size = root.Bounds.Size;
+            var margin = root.EffectiveMargin;
             var place = ScreenPlacement.Against(pixel,
                 new SizeF((float)size.Width * scale, (float)size.Height * scale), root.HorizontalAlignment,
-                root.VerticalAlignment).InPoints(scale);
+                root.VerticalAlignment, new Thickness(margin.Left * scale, margin.Top * scale, margin.Right * scale,
+                    margin.Bottom * scale)).InPoints(scale);
             // Short of the nearest the projection keeps: what a tree draws a little in front of itself - its text - is not
             // clipped.
             var depth = MathF.Min(point.Depth, NearestDepth);
@@ -372,9 +451,10 @@ public sealed partial class ControlProcessor
         out float depth)
     {
         depth = 0;
-        var canvas = root.DesiredSize;
+        var canvas = root.Bounds.Size;
+        var margin = root.EffectiveMargin;
         var size = root.WorldSize;
-        if (canvas.Width <= 0 || canvas.Height <= 0 || root.Owner is not { } owner)
+        if (canvas.Width <= 0 || canvas.Height <= 0 || root.Anchor is not { } owner)
         {
             return null;
         }
@@ -385,8 +465,8 @@ public sealed partial class ControlProcessor
             return null;
         }
 
-        var pivot = new Vector2<double>(Along(root.HorizontalAlignment, canvas.Width),
-            AlongDown(root.VerticalAlignment, canvas.Height));
+        var pivot = new Vector2<double>(Along(root.HorizontalAlignment, canvas.Width, margin),
+            AlongDown(root.VerticalAlignment, canvas.Height, margin));
         // Facing the camera, its canvas lies in the screen's plane, as near or far as its entity; else turned as it stands.
         Matrix4x4<double> turn;
         if (root.FacesCamera)
@@ -402,10 +482,10 @@ public sealed partial class ControlProcessor
             return null;
         }
 
-        var metresPerPoint = size.X / canvas.Width;
-        var tall = size.Y > 0 ? size.Y / canvas.Height : metresPerPoint;
+        var metersPerPoint = size.X / canvas.Width;
+        var tall = size.Y > 0 ? size.Y / canvas.Height : metersPerPoint;
         var toWorld = Matrix4x4.CreateTranslation<double>(-pivot.X, -pivot.Y, 0) *
-                      Matrix4x4.CreateScale<double>(metresPerPoint, tall, metresPerPoint) * turn *
+                      Matrix4x4.CreateScale<double>(metersPerPoint, tall, metersPerPoint) * turn *
                       Matrix4x4.CreateTranslation<double>(at.X, at.Y, at.Z);
         var toClip = toWorld * camera.ViewProjectionMatrix.As<double>();
         if (NearestSeen(toClip, canvas) is not { } nearest)
@@ -434,7 +514,7 @@ public sealed partial class ControlProcessor
     // entity, as worked out for the camera this frame - none for an entity scaled to nothing, which has no turn to give.
     private static Matrix4x4<double>? TurnInWorld(UIRoot3D root, CameraBase camera)
     {
-        if (root.Owner is not { } owner)
+        if (root.Anchor is not { } owner)
         {
             return OwnTurn(root);
         }
@@ -512,22 +592,25 @@ public sealed partial class ControlProcessor
         return behind || left || right || above || below || !double.IsFinite(nearest.W) ? null : nearest;
     }
 
-    // Where along its width the alignment puts the point it stands at.
-    private static double Along(HorizontalAlignment alignment, double width) => alignment switch
+    // Where along its width the alignment puts the point it stands at, its margin keeping it off the point.
+    private static double Along(HorizontalAlignment alignment, double width, Thickness margin) => alignment switch
     {
-        HorizontalAlignment.Left => 0,
-        HorizontalAlignment.Right => width,
-        _ => width / 2
+        HorizontalAlignment.Left => width + margin.Right,
+        HorizontalAlignment.Right => -margin.Left,
+        _ => (width - margin.Left + margin.Right) / 2
     };
 
     // Where down its height the alignment puts the point it stands at: stretched, its bottom, standing above the point as
     // a plate does (ScreenPlacement.Against).
-    private static double AlongDown(VerticalAlignment alignment, double height) => alignment switch
+    private static double AlongDown(VerticalAlignment alignment, double height, Thickness margin) => alignment switch
     {
-        VerticalAlignment.Top => 0,
-        VerticalAlignment.Center => height / 2,
-        _ => height
+        VerticalAlignment.Bottom => -margin.Top,
+        VerticalAlignment.Center => (height - margin.Top + margin.Bottom) / 2,
+        _ => height + margin.Bottom
     };
+
+    /// <summary>The nearest depth a plate stands at in the overlay's <paramref name="projection"/>.</summary>
+    internal static double NearestDepthIn(Matrix4x4F projection) => MoveInDepthTo(NearestDepth, projection);
 
     // The move in depth that lands on a depth: the projection gives a point z * M33 + M43.
     private static double MoveInDepthTo(float depth, Matrix4x4F projection) =>
@@ -575,36 +658,36 @@ public sealed partial class ControlProcessor
 
         var device = GraphicsDevice;
         var scissor = device.CurrentScissors[0];
-        _keptScissor.Offset.X = scissor.Offset.X;
-        _keptScissor.Offset.Y = scissor.Offset.Y;
-        _keptScissor.Extent.Width = scissor.Extent.Width;
-        _keptScissor.Extent.Height = scissor.Extent.Height;
         var depthTest = device.DepthTestEnabled;
         var depthWrite = device.DepthWriteEnable;
         var depthCompare = device.DepthCompareFunction;
         var blend = device.ColorBlendEnabled;
         var blendEquation = device.ColorBlendEquation;
         var colorWrite = device.ColorComponentFlags;
+        var topology = device.PrimitiveTopology;
+        var restart = device.PrimitiveRestartEnable;
         try
         {
             // For the draws that set no depth state of their own.
             DepthTesting.Apply(device, UIDepthTest.Scene);
-            drawing.Render(device, _keptScissor);
+            drawing.Render(device, scissor);
             // Over the plates, each in its plate's plane.
             if (_drawsPopups && _popupDrawing is { } popups)
             {
-                popups.Render(device, _keptScissor);
+                popups.Render(device, scissor);
             }
         }
         finally
         {
-            device.SetScissors(_keptScissor);
+            device.SetScissors(scissor);
             device.DepthTestEnabled = depthTest;
             device.DepthWriteEnable = depthWrite;
             device.DepthCompareFunction = depthCompare;
             device.ColorBlendEnabled = blend;
             device.ColorBlendEquation = blendEquation;
             device.ColorComponentFlags = colorWrite;
+            device.PrimitiveTopology = topology;
+            device.PrimitiveRestartEnable = restart;
         }
     }
 }

@@ -19,7 +19,7 @@ namespace Adamantium.UI.Sandbox.Tests;
 
 /// <summary>
 /// The designer builds a tree for every full preview and lets the last one go. Every view the sandbox ships, shown and
-/// then let go the way the designer does it, is collected - none is kept by the theme, the resources, the render marks
+/// then let go the way the designer does it, is collected - none is held by the theme, the resources, the render marks
 /// or the animation clock.
 /// </summary>
 [TestFixture]
@@ -52,14 +52,17 @@ public class SandboxViewsReleaseTests
             }
         }
 
-        for (var i = 0; i < 3; i++)
+        // A picture still decoding in the background holds its Image, and the tree with it, until the decode is done.
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        do
         {
             GC.Collect();
             GC.WaitForPendingFinalizers();
         }
+        while (shown.Any(view => view.Root.IsAlive) && waited.Elapsed < TimeSpan.FromSeconds(10));
 
         Assert.That(shown.Count, Is.GreaterThan(50), "the sweep reached the views");
-        Assert.That(shown.Where(view => view.Root.IsAlive).Select(view => view.Name), Is.Empty, "kept after being let go");
+        Assert.That(shown.Where(view => view.Root.IsAlive).Select(view => view.Name), Is.Empty, "alive after being let go");
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]

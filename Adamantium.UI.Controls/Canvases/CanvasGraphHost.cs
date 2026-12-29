@@ -72,7 +72,7 @@ internal sealed partial class CanvasGraphHost
 
         _socketKinds = kinds;
 
-        // WHAT PAINTS A PIN is made from that table and kept out of sight: the application says which word means which
+        // WHAT PAINTS A PIN is made from that table and stays out of sight: the application says which word means which
         // color, and how a pin ends up wearing it is nobody else's business. Put INTO the binding that paints, which is
         // the only way a converter is ever used - nothing here calls it.
         _paint = kinds == null ? null : new SocketKindToLookConverter(kinds);
@@ -211,6 +211,7 @@ internal sealed partial class CanvasGraphHost
         var added = new List<ICanvasItem>();
         var placed = new List<ICanvasNode>();
         var standing = false;
+        HashSet<ICanvasItem> held = null;
         foreach (var entry in models)
         {
             if (entry is not ICanvasNode model || Place(model) is not { } item) continue;
@@ -218,7 +219,7 @@ internal sealed partial class CanvasGraphHost
             placed.Add(model);
 
             // Put back by an undo, an item may stand on the plane already: not a second time.
-            if (_scene.Holds(item)) standing = true;
+            if (Stands(item, ref held)) standing = true;
             else added.Add(item);
         }
 
@@ -366,7 +367,7 @@ internal sealed partial class CanvasGraphHost
         using (new OwnChange(this)) _scene.Add(item);
     }
 
-    // The line for a wire both of whose ends are on the plane, kept with it - or null for one already drawn, or not
+    // The line for a wire both of whose ends are on the plane, stored with it - or null for one already drawn, or not
     // drawable yet.
     private ConnectionItem Wire(CanvasConnection wire)
     {
@@ -393,7 +394,7 @@ internal sealed partial class CanvasGraphHost
     }
 
     // The container's pin standing for the model's socket, found by WHERE the socket sits in the model's own list: the
-    // two lists are made together and kept in step, so the n-th socket is the n-th pin.
+    // two lists are made together and stay in step, so the n-th socket is the n-th pin.
     private static CanvasNodePin Pin(ElementItem item, ICanvasNode model, ICanvasSocket socket, bool input)
     {
         if (item.Element is not CanvasNode node || socket == null) return null;
@@ -475,7 +476,8 @@ internal sealed partial class CanvasGraphHost
 
         // Brought back by an undo, its item may stand on the plane already, and the lines of its wires with it: those
         // are heard of at once, as anything drawn is, before its wires are drawn - so none is drawn twice.
-        if (_scene.Holds(item)) HearLines();
+        HashSet<ICanvasItem> held = null;
+        if (Stands(item, ref held)) HearLines();
         else using (new OwnChange(this)) _scene.Add(item);
 
         PutWiresOf(model);
@@ -596,6 +598,19 @@ internal sealed partial class CanvasGraphHost
         // ITS MARK and ITS COLOR, from the catalog - the kind's, like what a node of it is made of.
         node.Icon = KindOf(model.Kind)?.Icon;
         Dress(model, node);
+
+        // ONE WAY: what is wrong with the node is the application's judgment, which the canvas only shows. Bound, so a
+        // problem said in words follows the language as well as the graph.
+        node.SetBinding(CanvasNode.ProblemProperty, new Adamantium.UI.Core.Data.Binding(nameof(ICanvasNode.Problem))
+        {
+            Source = model,
+            Mode = Adamantium.UI.Core.Data.BindingMode.OneWay
+        });
+        node.SetBinding(CanvasNode.BadgeProperty, new Adamantium.UI.Core.Data.Binding(nameof(ICanvasNode.Badge))
+        {
+            Source = model,
+            Mode = Adamantium.UI.Core.Data.BindingMode.OneWay
+        });
 
         return node;
     }
@@ -756,6 +771,14 @@ internal sealed partial class CanvasGraphHost
                 {
                     Source = sockets[i],
                     Mode = Adamantium.UI.Core.Data.BindingMode.TwoWay
+                });
+
+            // WHERE THE NODE'S PROBLEM LIES, if it lies here: the application's word, only shown.
+            pins[i].SetBinding(CanvasNodePin.IsAtFaultProperty,
+                new Adamantium.UI.Core.Data.Binding(nameof(ICanvasSocket.IsAtFault))
+                {
+                    Source = sockets[i],
+                    Mode = Adamantium.UI.Core.Data.BindingMode.OneWay
                 });
 
             // ...and WHAT IT LOOKS LIKE, read off what flows through it. Bound to the kind rather than set once, so a
@@ -946,7 +969,7 @@ internal sealed partial class CanvasGraphHost
     }
 
     // The lines of a node's wires, let go of: those on its sockets now and on those just taken from it - or, told only
-    // that the list was reset, every line reaching the node - each kept by its wire, for its look.
+    // that the list was reset, every line reaching the node - each remembered by its wire, for its look.
     private HashSet<ICanvasItem> ForgetLinesOf(ICanvasNode model, NotifyCollectionChangedEventArgs e,
         Dictionary<CanvasConnection, ConnectionItem> was)
     {
@@ -1057,7 +1080,8 @@ internal sealed partial class CanvasGraphHost
     }
 
     // WHAT THE PLANE HOLDS IS WHAT THE GRAPH HOLDS. A node or a frame deleted on the plane leaves the application's
-    // collection, and one an undo put back joins it again - otherwise the graph keeps, saves and runs what nobody sees.
+    // collection, and one an undo put back - or a copy pasted - joins it - otherwise the graph keeps, saves and runs what
+    // nobody sees.
     private void Members()
     {
         if (_scene == null) return;
@@ -1077,10 +1101,13 @@ internal sealed partial class CanvasGraphHost
             var back = new List<ICanvasNode>();
             foreach (var item in held)
             {
-                if (item is ElementItem { Model: ICanvasNode model } && ReferenceEquals(SceneItems.Of(_scene, model), item))
-                {
-                    back.Add(model);
-                }
+                if (item is not ElementItem { Model: ICanvasNode model }) continue;
+
+                // A COPY PUT DOWN carries a node the graph never had: the item it came on is that node's from now on.
+                var known = SceneItems.Of(_scene, model);
+                if (known == null) SceneItems.Keep(_scene, model, item);
+
+                if (known == null || ReferenceEquals(known, item)) back.Add(model);
             }
 
             // Asked again for each: putting one back hears the scene, which may already have put back the rest.
@@ -1092,6 +1119,12 @@ internal sealed partial class CanvasGraphHost
 
         FrameMembers(held);
     }
+
+    // Whether the item stands on the plane already: in the scene's own list, or in a group of it - a copied group's nodes,
+    // a group of nodes put back by an undo. Added to the list again, one would stand on the plane twice. What the plane
+    // holds is walked once for all the items asked about, and only when the list does not hold one.
+    private bool Stands(ICanvasItem item, ref HashSet<ICanvasItem> held) =>
+        _scene.Holds(item) || (held ??= Held()).Contains(item);
 
     // Everything on the plane, inside groups too: a group's children leave the scene's own list when it is made.
     private HashSet<ICanvasItem> Held()

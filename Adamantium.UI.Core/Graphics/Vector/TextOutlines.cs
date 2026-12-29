@@ -10,8 +10,9 @@ namespace Adamantium.UI.Core.Graphics.Vector;
 /// - stretched, turned and slanted.</summary>
 internal static class TextOutlines
 {
-    /// <summary>What a stretch of text is filled with: its own color, or the text's brush.</summary>
-    public static Brush Paint(Color? own, Brush text) => own is { } color ? new SolidColorBrush(color) : text;
+    /// <summary>What a stretch of text is filled with: its own brush or color, or the text's brush.</summary>
+    public static Brush Paint(Brush paint, Color? own, Brush text) =>
+        paint ?? (own is { } color ? new SolidColorBrush(color) : text);
 
     /// <summary>Draws <paramref name="outlines"/> into <paramref name="session"/> by the writer's own
     /// <paramref name="figures"/>: each in its own color or the text's brush, thickened where it is bold.</summary>
@@ -20,7 +21,7 @@ internal static class TextOutlines
     {
         foreach (var outline in outlines)
         {
-            var fill = Paint(outline.Color, text);
+            var fill = Paint(outline.Paint, outline.Color, text);
             if (!paints(fill))
             {
                 continue;
@@ -71,15 +72,16 @@ internal static class TextOutlines
         return true;
     }
 
-    /// <summary>The outlines of <paramref name="glyphs"/>, a path for each stretch in one font, one color and one
-    /// thickening - fonts wind their outlines either way, and two of them in one path would cancel where they overlap;
-    /// glyphs without outlines are left out.</summary>
-    public static List<TextOutline> Of(IReadOnlyList<TextGlyph> glyphs)
+    /// <summary>The outlines of <paramref name="glyphs"/>, a path for each stretch in one font and size, one paint and
+    /// one thickening - fonts wind their outlines either way, and two of them in one path would cancel where they
+    /// overlap; glyphs without outlines are left out. A brush spans <paramref name="box"/>, or each path's ink.</summary>
+    public static List<TextOutline> Of(IReadOnlyList<TextGlyph> glyphs, Rect? box = null)
     {
         var outlines = new List<TextOutline>();
         PathCurveBuilder builder = null;
         IFont font = null;
         Color? color = null;
+        Brush paint = null;
         var thickening = 0.0;
         foreach (var glyph in glyphs)
         {
@@ -89,31 +91,42 @@ internal static class TextOutlines
                 continue;
             }
 
+            var size = Math.Round(glyph.Size, 2);
             if (builder == null || !ReferenceEquals(glyph.Font, font) || glyph.Color != color ||
-                glyph.Thickening != thickening)
+                glyph.Thickening != thickening || !ReferenceEquals(glyph.Paint, paint) || builder.LetterSize != size)
             {
-                Close(builder, color, thickening, outlines);
-                builder = new PathCurveBuilder();
+                Close();
+                builder = new PathCurveBuilder { LetterSize = size };
                 font = glyph.Font;
                 color = glyph.Color;
+                paint = glyph.Paint;
                 thickening = glyph.Thickening;
             }
 
             Trace(builder, drawn, glyph.Place);
         }
 
-        Close(builder, color, thickening, outlines);
+        Close();
         return outlines;
+
+        void Close()
+        {
+            if (builder != null)
+            {
+                outlines.Add(new TextOutline(new CurveGeometry(builder.Build(0, null, FillRule.NonZero), box), color,
+                    thickening, paint));
+            }
+        }
     }
 
-    /// <summary>The box of the outlines of the glyphs in the text's brush, for one gradient or tile across the whole text
-    /// however many fonts and sizes it is set in; null for none.</summary>
-    public static Rect? InkOf(IReadOnlyList<TextGlyph> glyphs)
+    /// <summary>The box of the outlines of the glyphs in <paramref name="paint"/>, or in the text's brush for null: one
+    /// gradient or tile goes across all of them, however many fonts and sizes they are set in; null for none.</summary>
+    public static Rect? InkOf(IReadOnlyList<TextGlyph> glyphs, Brush paint = null)
     {
         Rect? whole = null;
         foreach (var glyph in glyphs)
         {
-            if (glyph.Color == null && glyph.Ink is { } ink)
+            if (glyph.Color == null && ReferenceEquals(glyph.Paint, paint) && glyph.Ink is { } ink)
             {
                 whole = whole is { } sofar ? Union(sofar, ink) : ink;
             }
@@ -149,15 +162,6 @@ internal static class TextOutlines
         }
 
         Vector2<double> At(Vector2<double> point) => Vector2.Transform(point, place);
-    }
-
-    private static void Close(PathCurveBuilder builder, Color? color, double thickening,
-        List<TextOutline> outlines)
-    {
-        if (builder != null)
-        {
-            outlines.Add(new TextOutline(new CurveGeometry(builder.Build(0, null, FillRule.NonZero)), color, thickening));
-        }
     }
 
     private static Rect Union(Rect one, Rect other)

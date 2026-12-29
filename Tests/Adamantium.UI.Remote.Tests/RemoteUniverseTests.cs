@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Adamantium.Graphics.Core;
+using Adamantium.Imaging;
 using Adamantium.Mathematics;
 using Adamantium.Multiverse;
 using Adamantium.Multiverse.Input;
@@ -11,7 +12,6 @@ using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.RoutedEvents;
 using Adamantium.UI.Extensions;
-using Adamantium.Vulkan.Core;
 using NUnit.Framework;
 
 namespace Adamantium.UI.Remote.Tests;
@@ -29,6 +29,7 @@ public class RemoteUniverseTests
     private RecordingHost _host;
     private UniverseViewerConnection _served;
     private RemoteUniverse _universe;
+    private ChangingDeviceService _deviceService;
 
     [SetUp]
     public void Connect()
@@ -44,7 +45,8 @@ public class RemoteUniverseTests
         var pipeName = "adamantium-remote-universe-" + Guid.NewGuid().ToString("N");
         using var connecting = new CancellationTokenSource(Patience);
         var accepting = UniverseViewerConnection.AcceptAsync(pipeName, _host, connecting.Token);
-        _universe = new RemoteUniverse(Gpu);
+        _deviceService = new ChangingDeviceService();
+        _universe = new RemoteUniverse(_deviceService, Gpu);
         _universe.ShowIn(_panel);
         _universe.Attach(UniverseHostConnection.ConnectAsync(pipeName, _universe.Viewer, connecting.Token)
             .GetAwaiter().GetResult());
@@ -413,6 +415,51 @@ public class RemoteUniverseTests
         });
     }
 
+    // The panel's import goes with the viewer's device, which the host's process does not hear of.
+    [Test]
+    public void TheViewersDeviceMadeAgain_ANewSurfaceIsAskedFor_AndBoundInThePanel()
+    {
+        _served.Viewer.ShowSurface(SurfaceInMemory("first"));
+        Assert.That(SpinWait.SpinUntil(() => _panel.Source != null, Patience), Is.True, "bound");
+
+        _deviceService.ChangeDevice();
+        var asked = SpinWait.SpinUntil(() => _host.NewSurfacesAsked == 1, Patience);
+        _served.Viewer.ShowSurface(SurfaceInMemory("second"));
+        var bound = SpinWait.SpinUntil(() => _panel.Source?.MemoryPath == "second", Patience);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(asked, Is.True, "a new surface asked for");
+            Assert.That(bound, Is.True, "the new one bound");
+        });
+    }
+
+    // Shown nowhere, it asks once it is shown.
+    [Test]
+    public void TheViewersDeviceMadeAgain_ShownNowhere_NothingIsAskedFor()
+    {
+        _served.Viewer.ShowSurface(SurfaceInMemory("frames"));
+        Assert.That(SpinWait.SpinUntil(() => _panel.Source != null, Patience), Is.True, "bound");
+
+        _universe.ShowIn(null);
+        _deviceService.ChangeDevice();
+
+        Assert.That(SpinWait.SpinUntil(() => _host.NewSurfacesAsked > 0, TimeSpan.FromMilliseconds(300)), Is.False);
+    }
+
+    [Test]
+    public void LetGoOf_ItWatchesTheDeviceNoMore()
+    {
+        var watched = _deviceService.IsWatched;
+        _universe.Dispose();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(watched, Is.True, "while it lives");
+            Assert.That(_deviceService.IsWatched, Is.False, "let go of");
+        });
+    }
+
     // The right button held as the universe leaves the panel: its release never reaches a listener gone, so it is sent.
     [Test]
     public void AButtonHeldAsThePanelIsLeft_IsLetGoOnTheHost()
@@ -507,6 +554,80 @@ public class RemoteUniverseTests
     }
 
     [Test]
+    public void ACompositionOnThePanel_ReachesTheHostWithTheKeys()
+    {
+        _panel.RaiseEvent(new TextCompositionEventArgs("ni", 2) { RoutedEvent = Keyboard.TextCompositionChangedEvent });
+
+        var composition = Take(_host.Keys, "the composition");
+        Assert.Multiple(() =>
+        {
+            Assert.That(composition.InputType, Is.EqualTo(InputType.CompositionChanged));
+            Assert.That(composition.Text, Is.EqualTo("ni"));
+            Assert.That(composition.CursorPosition, Is.EqualTo(2));
+        });
+    }
+
+    // The caret of the universe's focused text, told in the surface's pixels, is where the panel's window puts the
+    // input method's windows - in its points, at the panel.
+    [Test]
+    public void TheCaretTheUniverseTells_ReachesThePanelsWindow_WhileThePanelHasTheKeyboard()
+    {
+        _window.SetValue(WindowBase.IsActiveProperty, true);
+        _panel.Focus();
+        var scale = (float)_window.DpiScale.X;
+        var at = _panel.TranslatePoint(new Vector2<double>(0, 0), _window);
+
+        _served.Viewer.ShowInputMethodCaret(new Rectangle<float>(20 * scale, 10 * scale, 2 * scale, 18 * scale));
+        var shown = SpinWait.SpinUntil(() => _window.InputMethodCaret.Height > 0, Patience);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(shown, Is.True, "told the window");
+            Assert.That(_window.InputMethodCaret.X, Is.EqualTo(at.X + 20).Within(0.01));
+            Assert.That(_window.InputMethodCaret.Y, Is.EqualTo(at.Y + 10).Within(0.01));
+            Assert.That(_window.InputMethodCaret.Height, Is.EqualTo(18).Within(0.01));
+        });
+    }
+
+    [Test]
+    public void ThePasswordSwitchTheUniverseTells_TurnsThePanelsWindowsInputMethodOff_AndBackOn()
+    {
+        var window = PanelInRecordingWindow(TreeLoop.Context);
+        var panel = (RenderTargetPanel)window.Content;
+        _universe.ShowIn(panel);
+        window.SetValue(WindowBase.IsActiveProperty, true);
+        panel.Focus();
+
+        _served.Viewer.EnableInputMethod(false);
+        var off = Take(window.InputMethodSwitches, "turned off");
+        _served.Viewer.EnableInputMethod(true);
+        var on = Take(window.InputMethodSwitches, "turned back on");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(off, Is.False);
+            Assert.That(on, Is.True);
+        });
+    }
+
+    // The host gone while a password field of its universe had the focus: nothing turns it back on but the panel.
+    [Test]
+    public void TheHostGone_WithItsInputMethodOff_TurnsThePanelsWindowsBackOn()
+    {
+        var window = PanelInRecordingWindow(TreeLoop.Context);
+        var panel = (RenderTargetPanel)window.Content;
+        _universe.ShowIn(panel);
+        window.SetValue(WindowBase.IsActiveProperty, true);
+        panel.Focus();
+        _served.Viewer.EnableInputMethod(false);
+        Take(window.InputMethodSwitches, "turned off");
+
+        _served.Dispose();
+
+        Assert.That(Take(window.InputMethodSwitches, "turned back on"), Is.True);
+    }
+
+    [Test]
     public void ThePointerTheGameHolds_IsHeldByTheWindow_AndLetGoOfWhereItWasTaken()
     {
         var window = PanelInRecordingWindow();
@@ -571,18 +692,18 @@ public class RemoteUniverseTests
     {
         Width = 4,
         Height = 4,
-        Format = Format.B8G8R8A8_UNORM,
+        Format = PixelFormat.B8G8R8A8_UNORM,
         HandleType = SharedHandleType.HostMemory,
         Buffers = [new RemoteSurfaceBuffer(0, 64, 0, 0, 4096, 64)],
         MemoryPath = path
     };
 
-    // A panel filling a window that writes down how it holds the mouse.
-    private static RecordingWindow PanelInRecordingWindow()
+    // A panel filling a window that writes down how it holds the mouse; in a context, its panel can take the focus.
+    private static RecordingWindow PanelInRecordingWindow(IUIContext context = null)
     {
         var panel = new RenderTargetPanel { Background = Brushes.Gray };
         var window = new RecordingWindow { Width = 400, Height = 300, Content = panel };
-        window.AttachContextAndInitialize(null);
+        window.AttachContextAndInitialize(context);
         for (var i = 0; i < 5; i++)
         {
             WindowExtension.UpdateTree(window);

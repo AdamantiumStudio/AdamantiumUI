@@ -81,7 +81,7 @@ public class ImageGroundTests
         });
     }
 
-    // THE PICTURE PUT ASIDE. Switched off, the file and everything set about laying it out are kept - it is simply not
+    // THE PICTURE PUT ASIDE. Switched off, the file and everything set about laying it out remain - it is simply not
     // painted - and what is left is the ground. The two switches must not fight: a ground told "only while there is no
     // picture" has to count a switched-off one as none, or turning the foreground off would leave a blank element,
     // which is a switch that undoes itself.
@@ -132,7 +132,7 @@ public class ImageGroundTests
             Assert.That(drawn.Rectangles, Has.Count.EqualTo(1), "a picture that failed to load shows nothing at all");
         });
 
-        // The failure is KEPT rather than swallowed: something has to be able to tell "did not load" from "still
+        // The failure is STORED rather than swallowed: something has to be able to tell "did not load" from "still
         // coming" without watching the clock.
         var waited = (image.Source as BitmapImage)?.LoadTask;
 

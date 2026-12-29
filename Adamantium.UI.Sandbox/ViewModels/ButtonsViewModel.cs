@@ -70,8 +70,8 @@ public partial class ButtonsViewModel : TabPageViewModel
     [Bindable] private ColorOption _selectedColor;
 
     // Drop-down and split buttons: each list's items are keys the view says in words; a pick runs the item command, the
-    // body of a split button its own command. A bullet kind picked is kept and turned on; the body of the toggle split
-    // button turns the kept kind on and off. What ran last is shown beside them.
+    // body of a split button its own command. A bullet kind picked stays and is turned on; the body of the toggle split
+    // button turns the picked kind on and off. What ran last is shown beside them.
     public string[] ExportFormats { get; } = ["Pdf", "Png", "Svg"];
 
     public string[] PasteKinds { get; } = ["PasteKeep", "PasteText"];

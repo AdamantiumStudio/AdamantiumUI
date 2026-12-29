@@ -4,7 +4,7 @@ using System.Text;
 
 namespace Adamantium.UI.Core.Diagnostics;
 
-/// <summary>The draw-pass frames that ran long, kept in MEMORY while <see cref="Enabled"/>. The diagnostics overlay dumps
+/// <summary>The draw-pass frames that ran long, held in MEMORY while <see cref="Enabled"/>. The diagnostics overlay dumps
 /// them once a second - recording costs one list add, so the trace cannot become the thing it measures (a per-frame file
 /// append already did that once).</summary>
 public static class FrameTrace
@@ -45,7 +45,7 @@ public static class FrameTrace
         if (!Enabled) return;
 
         // A ring is the wrong shape for a RARE event: at 450 fps it holds a few seconds, so a hand-made incident (hover,
-        // a dropdown) is pushed out while the tester is still typing "done". Frames that ran LONG are kept separately and
+        // a dropdown) is pushed out while the tester is still typing "done". Frames that ran LONG are stored separately and
         // never evicted. Filtered by COST, not by path: an empty adorner layer walks every single frame at 0.03 ms and
         // filled the whole list with itself in seconds, evicting the room for what was being hunted.
         if (drawMs > 3.0)

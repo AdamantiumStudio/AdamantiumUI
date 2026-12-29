@@ -238,9 +238,9 @@ public class DrawingBrushTests
     }
 
     // The raster remembers who asked for a bake so a repainted palette can redraw them - but only for as long as they
-    // live: a page thrown away must not be kept for the sake of a repaint it will never show.
+    // live: a page thrown away must not be held for the sake of a repaint it will never show.
     [Test]
-    public void AnElementThatAskedForABake_IsNotKeptByTheRaster()
+    public void AnElementThatAskedForABake_IsNotHeldByTheRaster()
     {
         var gone = AskedForABakeThenDropped();
 

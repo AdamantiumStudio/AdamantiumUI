@@ -90,7 +90,7 @@ float Sat(float3 c)
     return max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
 }
 
-// The color with its largest component s, its smallest 0 and its middle one kept in proportion between them.
+// The color with its largest component s, its smallest 0 and its middle one held in proportion between them.
 float3 SetSat(float3 c, float s)
 {
     float n = min(c.r, min(c.g, c.b));

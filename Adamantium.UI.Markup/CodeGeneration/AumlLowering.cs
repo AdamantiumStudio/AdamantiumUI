@@ -78,6 +78,7 @@ public class AumlLowering
     {
         _templateStack.Push(templateVar);
         _anchors.Push(null);
+        _partOwners.Push(templateVar);
     }
 
     private void PopTemplate()
@@ -86,9 +87,15 @@ public class AumlLowering
         {
             _templateStack.Pop();
             _anchors.Pop();
+            _partOwners.Pop();
         }
     }
     private string CurrentTemplate => _templateStack.Count > 0 ? _templateStack.Peek() : null;
+
+    // The template whose parts the elements made here are. None inside a per-target builder: that runs for each target
+    // long after the template was built, and what it makes is the target's, not the template's.
+    private readonly Stack<string> _partOwners = new();
+    private string PartOwner => _partOwners.Count > 0 ? _partOwners.Peek() : null;
 
     public void PushTypeContext(IResolvedType resolvedType)
     {
@@ -147,6 +154,7 @@ public class AumlLowering
 
         string elementName = string.Empty;
         bool isRoot = _rootIsThis && element == Metadata.RootNode;
+        var key = KeyOf(element);
 
         if (isRoot)
         {
@@ -171,6 +179,18 @@ public class AumlLowering
                 && EntityType is not (EntityType.ResourceDictionary or EntityType.StyleSet or EntityType.Theme
                                       or EntityType.ThemeVariant);
 
+            // x:Shared="False" on a KEYED entry: the dictionary stores a FACTORY, not the object, so each ask builds its
+            // own. Emitted before the element is constructed - once its statements are out there is nothing to wrap, and
+            // the object made here would be built for nothing.
+            if (isResource && key != null && (IsPerTarget(element) || IsPerTargetType(element)))
+            {
+                var factoryName = GenerateNextElementName("shared");
+                _writer.Add(new DeclareStep(factoryName, EmitPerTargetValue(element, false, diagnostics)));
+                _writer.Add(Invoke(null, "Add", key, Variable(factoryName)));
+                _writer.Close();
+                return Variable(factoryName);
+            }
+
             // A value-type element with text content (<Color x:Key="X">#33FFFFFF</Color>) is parsed from that text, so it
             // can be a keyed resource.
             var valueText = typeInfo is { TypeKind: ResolvedTypeKind.Struct or ResolvedTypeKind.Enum }
@@ -190,6 +210,12 @@ public class AumlLowering
             {
                 _writer.Add(new DeclareStep(elementName, new NewValue(Type(typeInfo)), hasBackingField));
                 EmitDesignSource(elementName, element);
+                // Every element a template builds is one of its parts, wherever it ends up: the content of a tab not
+                // selected yet is outside the visual tree when the template is applied, and still the template's.
+                if (PartOwner != null && typeInfo.IsAssignableTo(FundamentalComponentTypeName))
+                {
+                    _writer.Add(Invoke(Variable(PartOwner), "AddPart", Variable(elementName)));
+                }
                 // Carry the x:Name at runtime too, so {Binding ..., ElementName=X} resolves it by walking the tree (a view
                 // exposes named elements as fields; Name is what an ElementName binding matches on). Only for types that
                 // HAVE a Name property - a named non-UI object (e.g. a Transform an animation targets) does not.
@@ -207,19 +233,6 @@ public class AumlLowering
             {
                 _writer.Add(Invoke(Type(NameScopeFqn), "Register", VariableValue.This, Unescaped(named), Variable(elementName)));
             }
-        }
-
-        var key = KeyOf(element);
-
-        // x:Shared="False" on a KEYED entry: the dictionary stores a FACTORY, not the object, so each ask builds its own.
-        // Emitted here, before the element is constructed - once its statements are out there is nothing to wrap.
-        if (isResource && key != null && (IsPerTarget(element) || IsPerTargetType(element)))
-        {
-            var factoryName = GenerateNextElementName("shared");
-            _writer.Add(new DeclareStep(factoryName, EmitPerTargetValue(element, false, diagnostics)));
-            _writer.Add(Invoke(null, "Add", key, Variable(factoryName)));
-            _writer.Close();
-            return Variable(factoryName);
         }
 
         PushTypeContext(typeInfo);
@@ -320,7 +333,7 @@ public class AumlLowering
                     }
                     else
                     {
-                        _writer.Add(EmitSetBinding(isRoot ? "this" : CurrentParent, propRef, localizedVar));
+                        AddSetBinding(isRoot ? "this" : CurrentParent, propRef, localizedVar, typeInfo, diagnostics);
                     }
 
                     continue;
@@ -588,8 +601,7 @@ public class AumlLowering
                             else
                             {
                                 // Ordinary property: establish a live binding on it.
-                                var bindingTarget = isRoot ? "this" : CurrentParent;
-                                _writer.Add(EmitSetBinding(bindingTarget, propRef, bindingVar));
+                                AddSetBinding(isRoot ? "this" : CurrentParent, propRef, bindingVar, typeInfo, diagnostics);
                             }
                             break;
                         }
@@ -708,8 +720,7 @@ public class AumlLowering
                             }
                             else
                             {
-                                var bindingTarget = isRoot ? "this" : CurrentParent;
-                                _writer.Add(EmitSetBinding(bindingTarget, propRef, bindingVar));
+                                AddSetBinding(isRoot ? "this" : CurrentParent, propRef, bindingVar, typeInfo, diagnostics);
                             }
                             continue;
                         }
@@ -979,7 +990,9 @@ public class AumlLowering
 
         _writer.BlankLine();
         _writer.Open(new FunctionStep(Type("object"), builder));
+        _partOwners.Push(null);
         var built = ProcessNestedValue(value, diagnostics, isResource);
+        _partOwners.Pop();
         _writer.Add(new ReturnStep(built));
         _writer.Close();
         _writer.BlankLine();
@@ -1207,6 +1220,7 @@ public class AumlLowering
     private const string MarkupItemAttributeName = "Adamantium.UI.Core.MarkupItemAttribute";
 
     private const string DataTemplateTypeName = "Adamantium.UI.Core.Templates.DataTemplate";
+    private const string FundamentalComponentTypeName = "Adamantium.UI.Core.FundamentalUIComponent";
 
     private IResolvedType ResolveTypeArgument(IAumlAstValueNode value) =>
         value is AumlAstTypeReferenceValueNode typeValue
@@ -1278,7 +1292,7 @@ public class AumlLowering
                 return EmitExtension(extension, type, diagnostics, isResource);
             }
 
-            // A converter is what its ProvideObject gives. Given only constants it is made once for its place and kept
+            // A converter is what its ProvideObject gives. Given only constants it is made once for its place and held
             // for every build of it - a template's thousandth copy makes none; given anything else, once per build.
             if (!IsConstant(extension))
             {
@@ -1312,7 +1326,7 @@ public class AumlLowering
     private static CastValue Provided(IResolvedType type, BuildValue extension, BuildValue context = null) =>
         new(Type(type), new CallValue(extension, "ProvideObject", context ?? NullValue.Instance));
 
-    // What an extension written on an element's property gives it: a converter as any converter is, kept for its place;
+    // What an extension written on an element's property gives it: a converter as any converter is, held for its place;
     // any other made at each build and asked by its ProvideObject, told the element and the property, the answer seen as
     // the property's type.
     private BuildValue ProvidedFor(AumlAstMarkupExtensionNode extension, BuildValue target, string property,
@@ -1342,7 +1356,9 @@ public class AumlLowering
 
         foreach (var arg in extension.Arguments)
         {
-            EmitExtensionArgument(created, extension.TypeReference.Name, arg.Name, arg.Value, diagnostics, isResource);
+            // {Twice 21}: an argument without a name is the default property's.
+            var argument = string.IsNullOrEmpty(arg.Name) ? type.DefaultProperty().Name : arg.Name;
+            EmitExtensionArgument(created, extension.TypeReference.Name, argument, arg.Value, diagnostics, isResource);
         }
 
         return created;
@@ -1392,6 +1408,18 @@ public class AumlLowering
         return CurrentTemplate != null
             ? Invoke(Variable(bindingTarget), "SetBinding", property, binding, Priority("Template"))
             : Invoke(Variable(bindingTarget), "SetBinding", property, binding);
+    }
+
+    private void AddSetBinding(string bindingTarget, AumlAstPropertyReference propRef, BuildValue binding, IResolvedType type,
+        IDiagnosticSink diagnostics)
+    {
+        if (IsPlainProperty(type, propRef))
+        {
+            diagnostics.ReportError(Metadata.ClassName, MarkupMessages.BindingOnPlainProperty(type.Name, propRef.Name), propRef);
+            return;
+        }
+
+        _writer.Add(EmitSetBinding(bindingTarget, propRef, binding));
     }
 
     private static string Qualified(string fullTypeName) => $"global::{fullTypeName}";

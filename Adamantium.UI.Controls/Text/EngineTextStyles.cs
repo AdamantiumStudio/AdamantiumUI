@@ -81,10 +81,12 @@ internal sealed class EngineTextStyles(IUIComponent scope, HeldBrushes brushes)
             return;
         }
 
+        var foreground = SetsItself(text, UIComponent.ForegroundProperty) ? text.Foreground : null;
         attributed.Apply(0, length, new TextAttributes
         {
             FontSize = SetsItself(text, UIComponent.FontSizeProperty) ? text.FontSize : null,
-            Foreground = SetsItself(text, UIComponent.ForegroundProperty) ? (text.Foreground as SolidColorBrush)?.Color : null,
+            Foreground = (foreground as SolidColorBrush)?.Color,
+            Paint = foreground.AsTextPaint(),
         });
         if (characterStyle != null)
         {

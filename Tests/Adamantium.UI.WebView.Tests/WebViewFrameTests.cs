@@ -7,6 +7,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Adamantium.Graphics;
 using Adamantium.Graphics.Core;
+using Adamantium.Graphics.Metal;
 using Adamantium.Mathematics;
 using Adamantium.Multiverse;
 using Adamantium.UI.Core;
@@ -49,7 +50,12 @@ public partial class WebViewFrameTests
         loop = new CefTestThread();
         loop.Run(() =>
         {
-            devices = new GraphicsDeviceService(new GraphicsDeviceFactory(), false, GraphicsSettings.CreateDefault());
+            devices = new GraphicsDeviceService(false, GraphicsSettings.CreateDefault());
+            if (TestContext.Parameters.Get("Backend", "") == "Metal")
+            {
+                devices.GraphicsDeviceFactory = GraphicsDeviceFactory.Create().WithMetalBackend().Build();
+            }
+
             devices.CreateMainDevice("WebViewFrameTests");
             options = new WebViewOptions
             {
@@ -67,7 +73,7 @@ public partial class WebViewFrameTests
         loop?.Run(() =>
         {
             engine?.Dispose();
-            devices?.MainGraphicsDevice?.DeviceWaitIdle();
+            devices?.MainGraphicsDevice?.WaitIdle();
             devices?.MainGraphicsDevice?.FlushRetiredAfterIdle();
             devices?.MainGraphicsDevice?.Dispose();
         });
@@ -130,7 +136,7 @@ public partial class WebViewFrameTests
         });
     }
 
-    // Started ahead, Chromium is kept up by a blank page shown nowhere; the first browser shows its page, and the blank
+    // Started ahead, Chromium is alive on a blank page shown nowhere; the first browser shows its page, and the blank
     // page goes with nothing left behind.
     [Test]
     public void StartedAhead_TheFirstBrowserShowsItsPage_AndTheBlankPageGoes()
@@ -567,7 +573,7 @@ public partial class WebViewFrameTests
     {
         byte[] before = null, after = null;
         SharedSurfaceDescriptor shownBefore = null, shownAfter = null;
-        var titleKept = false;
+        var titleStayed = false;
         var pathTaken = path;
         loop.Run(() =>
         {
@@ -576,7 +582,7 @@ public partial class WebViewFrameTests
             var consumer = new FrameConsumer(devices);
             try
             {
-                browser.Create("data:text/html,<title>Kept</title><html style='background:%23ff0000'></html>", Width,
+                browser.Create("data:text/html,<title>Stays</title><html style='background:%23ff0000'></html>", Width,
                     Height, 1, IntPtr.Zero);
                 // The path is chosen on CEF's thread with the device, before the surfaces are shown.
                 Pump(() => view.Shown != null, TimeSpan.FromSeconds(30));
@@ -587,7 +593,7 @@ public partial class WebViewFrameTests
                 }
 
                 // A slow device's first frame may still be the white before the page's background.
-                Pump(() => view.Title == "Kept" && IsRed(consumer.Center()), TimeSpan.FromSeconds(30), view, consumer);
+                Pump(() => view.Title == "Stays" && IsRed(consumer.Center()), TimeSpan.FromSeconds(30), view, consumer);
                 consumer.Take(view.Shown);
                 before = consumer.Center();
                 shownBefore = view.Shown;
@@ -601,7 +607,7 @@ public partial class WebViewFrameTests
                 consumer.Take(view.Shown);
                 after = consumer.Center();
                 shownAfter = view.Shown;
-                titleKept = view.Title == "Kept";
+                titleStayed = view.Title == "Stays";
             }
             finally
             {
@@ -621,8 +627,70 @@ public partial class WebViewFrameTests
             Assert.That(before, Is.EqualTo(new byte[] { 0, 0, 255, 255 }), "red before, as BGRA");
             Assert.That(shownAfter, Is.Not.Null.And.Not.SameAs(shownBefore), "new surfaces on the new device");
             Assert.That(after, Is.EqualTo(new byte[] { 0, 0, 255, 255 }), "red again after");
-            Assert.That(titleKept, Is.True, "the same page");
+            Assert.That(titleStayed, Is.True, "the same page");
         });
+    }
+
+    // The back end changed on a Mac with a page open: Vulkan takes no IOSurface, and the browser made in its place draws
+    // into memory.
+    [Test]
+    public void APageOnMetal_IsMadeAgain_WhenTheDeviceBecomesOneOfVulkan()
+    {
+        if (!new MetalBackend().RunsOnThisPlatform)
+        {
+            Assert.Ignore("No Metal 4 here.");
+        }
+
+        var used = devices.GraphicsDeviceFactory;
+        var paths = new List<WebViewFramePath>();
+        byte[] after = null;
+        loop.Run(() =>
+        {
+            var view = new RecordingBrowserView();
+            var next = new RecordingBrowserView();
+            ChangeBackend(GraphicsDeviceFactory.Create().WithMetalBackend().Build());
+            var browser = engine.CreateBrowser(true, view);
+            WebViewBrowser another = null;
+            FrameConsumer consumer = null;
+            try
+            {
+                browser.Create(RedPage, Width, Height, 1, IntPtr.Zero);
+                Pump(() => view.Frames > 0, TimeSpan.FromSeconds(30));
+                paths.Add(browser.FramePath);
+
+                ChangeBackend(GraphicsDeviceFactory.Create().WithVulkanBackend().Build());
+                Pump(() => view.Refused, TimeSpan.FromSeconds(10));
+
+                another = engine.CreateBrowser(true, next);
+                another.Create(RedPage, Width, Height, 1, IntPtr.Zero);
+                consumer = new FrameConsumer(devices);
+                Pump(() => IsRed(consumer.Center()), TimeSpan.FromSeconds(30), next, consumer);
+                paths.Add(another.FramePath);
+                after = consumer.Center();
+            }
+            finally
+            {
+                browser.Dispose();
+                another?.Dispose();
+                Pump(() => false, TimeSpan.FromMilliseconds(300));
+                consumer?.Dispose();
+                ChangeBackend(used);
+            }
+
+            Assert.That(view.Refused, Is.True, "the first browser is told its texture is not taken");
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(paths, Is.EqualTo(new[] { WebViewFramePath.SharedTexture, WebViewFramePath.PixelBuffer }));
+            Assert.That(after, Is.EqualTo(new byte[] { 0, 0, 255, 255 }), "red, as BGRA");
+        });
+
+        void ChangeBackend(IGraphicsDeviceFactory factory)
+        {
+            devices.GraphicsDeviceFactory = factory;
+            devices.ChangeOrCreateMainDevice("WebViewFrameTests", true);
+        }
     }
 
     // An address asked for before the browser is made is gone to once it is.
@@ -1915,10 +1983,10 @@ public partial class WebViewFrameTests
         });
     }
 
-    // A site asking where the device is asks the view once: the answer is kept, the site gets it unasked next time, and
+    // A site asking where the device is asks the view once: the answer stays, the site gets it unasked next time, and
     // once taken back it is asked again. Needs the network: example.org is a site, a data address is none.
     [Test]
-    public void APermissionAnswered_IsKeptForTheSite_UntilTakenBack()
+    public void APermissionAnswered_IsSavedForTheSite_UntilTakenBack()
     {
         const string site = "https://example.org";
         const string ask = "navigator.geolocation.getCurrentPosition(() => document.title = 'where', " +
@@ -1926,7 +1994,7 @@ public partial class WebViewFrameTests
         WebPermission? asked = null;
         string askedSite = null, refused = null, refusedAgain = null;
         int askedFirst = 0, askedSecond = 0, askedAfterForgetting = 0, askedAfterRefusing = 0;
-        bool kept = false, forgotten = false;
+        bool saved = false, forgotten = false;
         loop.Run(() => ShowPage(WebViewFramePath.PixelBuffer, site + "/", (browser, view) =>
         {
             Pump(() => view.Title == "Example Domain", TimeSpan.FromSeconds(15));
@@ -1943,7 +2011,7 @@ public partial class WebViewFrameTests
             view.Permissions[0].Decide(false);
             Pump(() => view.Title.StartsWith("error"), TimeSpan.FromSeconds(5));
             refused = view.Title;
-            kept = engine.SitePermissions.Any(p => p.Site == site && p.Permission == WebPermission.Geolocation && !p.IsAllowed);
+            saved = engine.SitePermissions.Any(p => p.Site == site && p.Permission == WebPermission.Geolocation && !p.IsAllowed);
 
             Await(browser.EvaluateAsync("document.title = 'again', 1"));
             Await(browser.EvaluateAsync(ask));
@@ -1956,7 +2024,7 @@ public partial class WebViewFrameTests
             Await(browser.EvaluateAsync(ask));
             Pump(() => view.Permissions.Count > 1, TimeSpan.FromSeconds(5));
             askedAfterForgetting = view.Permissions.Count;
-            // Refused by nobody's answer - the view model let it be: kept nowhere, Chromium included.
+            // Refused by nobody's answer - the view model let it be: saved nowhere, Chromium included.
             view.Permissions.LastOrDefault()?.Answer(false);
             Pump(() => false, TimeSpan.FromMilliseconds(300));
             Await(browser.EvaluateAsync(ask));
@@ -1970,9 +2038,9 @@ public partial class WebViewFrameTests
             Assert.That(askedFirst, Is.EqualTo(1), "asked of the view");
             Assert.That((asked, askedSite), Is.EqualTo(((WebPermission?)WebPermission.Geolocation, site)));
             Assert.That(refused, Is.EqualTo("error 1"), "PERMISSION_DENIED");
-            Assert.That(kept, Is.True, "the answer is kept for the site");
+            Assert.That(saved, Is.True, "the answer is saved for the site");
             Assert.That(askedSecond, Is.EqualTo(1), "not asked again");
-            Assert.That(refusedAgain, Is.EqualTo("error 1"), "the kept answer is given");
+            Assert.That(refusedAgain, Is.EqualTo("error 1"), "the saved answer is given");
             Assert.That(forgotten, Is.True);
             Assert.That(askedAfterForgetting, Is.EqualTo(2), "taken back, asked again");
             Assert.That(askedAfterRefusing, Is.EqualTo(3), "refused unanswered, asked again");

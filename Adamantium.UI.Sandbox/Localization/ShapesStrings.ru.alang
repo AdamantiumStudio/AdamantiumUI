@@ -49,6 +49,7 @@
     <Phrase Key="Fill" Text="Заливка — без неё остаётся только контур, как у кольцевого индикатора"/>
 
     <Phrase Key="Border" Text="Рамка — толщина на каждую сторону, радиус на каждый угол, всё рисует один экземпляр SDF:"/>
+    <Phrase Key="InPenBrush" Text="Кистью пера:"/>
     <Phrase Key="FlatSwatch" Text="Плоский образец:"/>
     <Phrase Key="Alpha" Text="Альфа"/>
     <Phrase Key="Sides" Text="Стороны"/>
@@ -107,6 +108,7 @@
     <Phrase Key="RadialGradient" Text="Радиальный градиент"/>
     <Phrase Key="Pattern" Text="Узор"/>
     <Phrase Key="Noise" Text="Шум"/>
+    <Phrase Key="Fractal" Text="Фрактал"/>
     <Phrase Key="Image" Text="Картинка"/>
     <Phrase Key="Bounds" Text="По рамке фигуры"/>
     <Phrase Key="Along" Text="Вдоль линии"/>

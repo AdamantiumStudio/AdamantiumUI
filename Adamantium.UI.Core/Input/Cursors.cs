@@ -42,6 +42,12 @@ public static class Cursors
     /// <summary>Drag feedback for a LINK.</summary>
     public static Cursor DragLink { get; } = new(CursorType.DragLink);
 
+    public static Cursor DragMove { get; } = new(CursorType.DragMove);
+
+    public static Cursor Grab { get; } = new(CursorType.Grab);
+
+    public static Cursor Grabbing { get; } = new(CursorType.Grabbing);
+
     /// <summary>The shared description for a standard shape - the way to turn a <see cref="CursorType"/> that arrived as
     /// DATA (a setting, a view-model's choice) into a cursor without allocating one per read. Null for
     /// <see cref="CursorType.Custom"/>: that one names a FILE, not a shape, so there is nothing shared to hand back -
@@ -65,6 +71,9 @@ public static class Cursors
         CursorType.Wait => Wait,
         CursorType.DragCopy => DragCopy,
         CursorType.DragLink => DragLink,
+        CursorType.DragMove => DragMove,
+        CursorType.Grab => Grab,
+        CursorType.Grabbing => Grabbing,
         _ => null,
     };
 }

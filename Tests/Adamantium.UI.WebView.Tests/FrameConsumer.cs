@@ -34,7 +34,7 @@ internal sealed class FrameConsumer : IDisposable
             descriptor = shown;
         }
 
-        taken.LatchCopy(device);
+        taken.CopyNewestFrame(device);
     }
 
     /// <summary>The middle pixel of the last frame taken, as BGRA; null before the first.</summary>
@@ -44,13 +44,13 @@ internal sealed class FrameConsumer : IDisposable
     /// first.</summary>
     public byte[] PixelAt(int x, int y)
     {
-        if (taken?.LatchedCopy == null)
+        if (taken?.FrameCopy == null)
         {
             return null;
         }
 
         device.DeviceWaitIdle();
-        using var image = taken.LatchedCopy.ToImage();
+        using var image = taken.FrameCopy.ToImage();
         var pixel = new byte[4];
         Marshal.Copy(image.DataPointer + (int)((y * descriptor.Width + x) * 4), pixel, 0, 4);
         return pixel;

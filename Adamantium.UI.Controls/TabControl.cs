@@ -29,10 +29,10 @@ public class TabControl : Selector
         typeof(object), typeof(TabControl), new PropertyMetadata(null));
 
     public static readonly AdamantiumProperty ContentTemplateProperty = AdamantiumProperty.Register(nameof(ContentTemplate),
-        typeof(DataTemplate), typeof(TabControl), new PropertyMetadata(null));
+        typeof(DataTemplate), typeof(TabControl), new PropertyMetadata(null, OnContentTemplateChanged));
 
     public static readonly AdamantiumProperty ContentTemplateSelectorProperty = AdamantiumProperty.Register(nameof(ContentTemplateSelector),
-        typeof(DataTemplateSelector), typeof(TabControl), new PropertyMetadata(null));
+        typeof(DataTemplateSelector), typeof(TabControl), new PropertyMetadata(null, OnContentTemplateChanged));
 
     public static readonly AdamantiumProperty SelectedContentTemplateProperty = AdamantiumProperty.Register(
         nameof(SelectedContentTemplate), typeof(DataTemplate), typeof(TabControl), new PropertyMetadata(null));
@@ -271,7 +271,7 @@ public class TabControl : Selector
     private readonly HashSet<object> _openOrderSet = new();
     private bool _evicting;
 
-    // Reconciled rather than journalled: a bound collection reports a Reset that names nothing.
+    // Reconciled rather than journaled: a bound collection reports a Reset that names nothing.
     private void SyncOpenOrder()
     {
         var open = OpenTabs();
@@ -543,12 +543,12 @@ public class TabControl : Selector
         var pending = TakePendingSelectionIndex();
 
         // The selected tab still there keeps the selection wherever it now stands: one inserted before it moved its
-        // index, and keeping the index selected its neighbour.
-        var kept = SelectedItem != null ? IndexOfItem(SelectedItem) : -1;
+        // index, and keeping the index selected its neighbor.
+        var standing = SelectedItem != null ? IndexOfItem(SelectedItem) : -1;
 
         var index = Items.Count == 0 ? -1
             : pending >= 0 ? pending
-            : kept >= 0 ? kept
+            : standing >= 0 ? standing
             : SelectedIndex < 0 ? (RequiresSelection ? 0 : -1)
             : SelectedIndex >= Items.Count ? Items.Count - 1
             : SelectedIndex;
@@ -693,23 +693,40 @@ public class TabControl : Selector
         SelectedContent = tab != null ? tab.Content : item;
         if (!ReferenceEquals(previous, tab)) previous?.ShowPage(this, false);
 
-        // Nothing chosen, no page: the template is the chosen tab's, so there is none to build.
-        var chosen = item != null;
-        SelectedContentTemplate = chosen ? tab?.ContentTemplate ?? ContentTemplate : null;
-        SelectedContentTemplateSelector = chosen ? tab?.ContentTemplateSelector ?? ContentTemplateSelector : null;
+        ChooseSelectedTemplate();
         SyncSelectedTabBusy();
     }
 
+    // Nothing chosen, no page: the template is the chosen tab's, so there is none to build.
+    internal void ChooseSelectedTemplate()
+    {
+        var item = SelectedItem;
+        var tab = item as TabItem;
+        var chosen = item != null;
+        SelectedContentTemplate = chosen ? tab?.ContentTemplate ?? ContentTemplate : null;
+        SelectedContentTemplateSelector = chosen ? tab?.ContentTemplateSelector ?? ContentTemplateSelector : null;
+    }
+
+    // A template set after a tab was chosen - a style's, applied once the tabs had arrived - reaches the shown page.
+    private static void OnContentTemplateChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+    {
+        ((TabControl)component).ChooseSelectedTemplate();
+    }
+
+    // A CURRENT value: a tab picked by hand must not mask what SelectedIndex is bound to.
     internal void SelectTab(TabItem container)
     {
         var index = IndexOfTab(container);
-        if (index >= 0) SelectedIndex = index;
+        if (index >= 0) SetCurrentValue(SelectedIndexProperty, index);
     }
 
     private IUIComponent _contentHost;
     private TabItem _enterFrom;
     private IUIComponent _enterReplacing;
     private int _enterTries;
+    private bool _focusClosedAway;
+    private bool _ringClosedAway;
+    private object _focusedItem;
 
     internal void EnterTab(TabItem container)
     {
@@ -750,6 +767,27 @@ public class TabControl : Selector
 
         if (KeyboardNavigation.MoveInto(_contentHost))
             _enterFrom = null;
+    }
+
+    private void TakeFocusOfClosed()
+    {
+        if (!_focusClosedAway) return;
+
+        // Something else took the keyboard meanwhile, or no tab is left to take it.
+        if (UIContext?.Focus.Focused is IUIComponent { IsAttachedToVisualTree: true } || SelectedIndex < 0)
+        {
+            _focusClosedAway = false;
+            _focusedItem = null;
+            return;
+        }
+
+        // The headers are built anew: back to the one that had it, where another was closed.
+        var index = _focusedItem == null ? -1 : Items.IndexOf(_focusedItem);
+        if (ContainerOfTab(index < 0 ? SelectedIndex : index) is not IInputComponent { IsAttachedToVisualTree: true } chosen) return;
+
+        _focusClosedAway = false;
+        _focusedItem = null;
+        FocusManager.Return(chosen, _ringClosedAway);
     }
 
     /// <summary>Both rows: a strip's containers are realized by the two lists in its template, not by its own generator.</summary>
@@ -955,8 +993,9 @@ public class TabControl : Selector
         CancelDrag(tab);
     }
 
-    // Without the reorder: the tab is not ours any more.
-    private void CancelDrag(TabItem tab)
+    /// <summary>Ends the drag without the reorder: the tab went off to a window of its own, or the system took the
+    /// pointer that carried it.</summary>
+    internal void CancelDrag(TabItem tab)
     {
         _dragged = null;
         HoldInStrip(null);
@@ -1051,7 +1090,7 @@ public class TabControl : Selector
         }
     }
 
-    /// <summary>Ends a <see cref="CarryIn"/>: kept, the tab settles into the gap it opened; not kept, the strip closes the
+    /// <summary>Ends a <see cref="CarryIn"/>: staying, the tab settles into the gap it opened; leaving, the strip closes the
     /// gap and selects what it had before - the caller then takes the item out again. Nothing when no carry runs.</summary>
     public void EndCarryIn(bool keep)
     {
@@ -1459,7 +1498,7 @@ public class TabControl : Selector
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         base.OnDetachedFromVisualTree(e);
-        // A tab outliving this control - kept by id, moved elsewhere - must not keep it alive.
+        // A tab outliving this control - held by id, moved elsewhere - must not keep it alive.
         _detached = true;
         FollowBusyOf(null);
 
@@ -1478,6 +1517,7 @@ public class TabControl : Selector
         PlaceIndicator();
         ScrollSelectedIntoView();
         EnterSelectedContent();
+        TakeFocusOfClosed();
     }
 
     protected override Size<double> ArrangeOverride(Size<double> finalSize)
@@ -1891,7 +1931,7 @@ public class TabControl : Selector
     internal virtual void SelectOverflowRow(int index)
     {
         if (index < 0 || index >= Items.Count) return;
-        SelectedIndex = index;
+        SetCurrentValue(SelectedIndexProperty, index);
     }
 
     private bool _fillingOverflow;
@@ -1966,7 +2006,7 @@ public class TabControl : Selector
     public event EventHandler<TabCloseRequestedEventArgs> TabCloseRequested;
 
     /// <summary>Closes the tab of <paramref name="item"/> the way its close button does: <see cref="TabCloseRequested"/>,
-    /// which may cancel; then the tab is taken out, the selection going to its neighbour, and
+    /// which may cancel; then the tab is taken out, the selection going to its neighbor, and
     /// <see cref="CloseTabCommand"/> is told. For a key that closes a tab, or a page that closes itself.</summary>
     public void CloseTab(object item)
     {
@@ -2017,6 +2057,10 @@ public class TabControl : Selector
         TabCloseRequested?.Invoke(this, args);
         if (args.Cancel) return;
 
+        _focusClosedAway = IsKeyboardFocusWithin;
+        var focused = (UIContext?.Focus.Focused as IUIComponent)?.GetSelfAndVisualAncestors().OfType<TabItem>().FirstOrDefault();
+        _focusedItem = focused == null || ReferenceEquals(focused, tab) ? null : ItemAt(IndexOfTab(focused));
+        _ringClosedAway = UIContext?.Focus.IsFocusVisible == true;
         TakeOutClosed(tab, index, args.Item);
         TellClosed(args.Item);
     }
@@ -2044,7 +2088,7 @@ public class TabControl : Selector
         var closed = Items[index];
         Items.RemoveAt(index);
 
-        // Closed for good, with the page it holds - only taken out, the tab kept its page alive and following the theme.
+        // Closed for good, with the page it holds - only taken out, the tab held its page alive and following the theme.
         if (closed is UIComponent { IsDiscarded: false } element) DiscardedVisuals.PublishSubtree(element);
     }
 

@@ -434,7 +434,7 @@ public class DataGridTests
         grid.ItemsSource = new List<Row> { root, after };
         Relayout(grid, width: 400);
         Assume.That(grid.BeginEdit(1, 0), Is.True);
-        grid.CellFor(1, 0).EditedValue = "kept";
+        grid.CellFor(1, 0).EditedValue = "edited";
 
         grid.Expand(root);
         Relayout(grid, width: 400);
@@ -443,7 +443,7 @@ public class DataGridTests
         {
             Assert.That(grid.EditingRow, Is.EqualTo(3), "the edit moved with its row");
             Assert.That(grid.CommitEdit(), Is.True);
-            Assert.That(after.Name, Is.EqualTo("kept"));
+            Assert.That(after.Name, Is.EqualTo("edited"));
             Assert.That(root.Children.Select(child => child.Name), Is.EqualTo(new[] { "A", "B" }), "no child written into");
         });
     }
@@ -763,7 +763,7 @@ public class DataGridTests
     }
 
     // A flat list nests nothing: its first column keeps no expander strip and draws at its own edge, like the others -
-    // an icon column of a list stays centred in its width.
+    // an icon column of a list stays centered in its width.
     [Test]
     public void AFlatList_KeepsNoExpanderStrip_ATreeDoes()
     {
@@ -904,7 +904,7 @@ public class DataGridTests
         var record = ((List<Row>)grid.ItemsSource)[0];
         Relayout(grid, width: 400);
         Assume.That(grid.BeginEdit(0, 0), Is.True);
-        grid.CellFor(0, 0).EditedValue = "kept";
+        grid.CellFor(0, 0).EditedValue = "edited";
 
         grid.HorizontalOffset = 10000;
         Relayout(grid, width: 400);
@@ -914,7 +914,7 @@ public class DataGridTests
         {
             Assert.That(row.CellAt(0), Is.Not.Null);
             Assert.That(grid.CommitEdit(), Is.True);
-            Assert.That(record.Name, Is.EqualTo("kept"));
+            Assert.That(record.Name, Is.EqualTo("edited"));
         });
     }
 
@@ -1410,7 +1410,7 @@ public class DataGridTests
         {
             Assert.That(first, Is.EqualTo(new object[] { records[0], records[2] }));
             Assert.That(grid.SelectedItems, Is.SameAs(picked), "once asked for, the same collection");
-            Assert.That(picked, Is.EqualTo(new object[] { records[3] }), "kept in step with the selection");
+            Assert.That(picked, Is.EqualTo(new object[] { records[3] }), "in step with the selection");
         });
     }
 
@@ -1571,7 +1571,7 @@ public class DataGridTests
         return (grid, rows);
     }
 
-    // A mouse press inside the row's first cell, the pointer kept there for the release.
+    // A mouse press inside the row's first cell, the pointer staying there for the release.
     private static void PressRow(DataGridRow row)
     {
         TreeLoop.Context.Pointers.SetExternalMousePosition(row, new PixelPoint(50, 10));
@@ -2067,7 +2067,7 @@ public class DataGridTests
     {
         var column = new DataGridTextColumn { Binding = new Binding("Name"), Width = new GridLength(100) };
         var grid = Grid(column);
-        grid.ItemsSource = new List<Row> { new() { Name = "kept" }, new() { Name = "  " } };
+        grid.ItemsSource = new List<Row> { new() { Name = "edited" }, new() { Name = "  " } };
         column.ValidationRule = new NoBlanks();
 
         Relayout(grid);
@@ -2341,7 +2341,7 @@ public class DataGridTests
     }
 
     // The same, for an item that reports its errors and nothing else: the row's release asked only whether it was still
-    // following value changes, so an item that never had any kept the row - and the page - alive.
+    // following value changes, so an item that never had any held the row - and the page - in memory.
     [Test]
     public void ADroppedRow_LetsGoOfAnItemThatOnlyReportsErrors()
     {
@@ -2468,7 +2468,7 @@ public class DataGridTests
         Assert.That(Names(grid), Is.EqualTo(new[] { "B", "A" }));
     }
 
-    // A match nobody can reach is not a match: an ancestor that fails the filter is kept as a signpost to one that passes.
+    // A match nobody can reach is not a match: an ancestor that fails the filter stays as a signpost to one that passes.
     [Test]
     public void Filtering_KeepsTheAncestorsOfAMatch()
     {
@@ -2688,14 +2688,14 @@ public class DataGridTests
         var (grid, items) = EditableGrid();
         var saved = grid.CaptureColumnState();
         grid.BeginEdit(0, 0);
-        grid.CellFor(0, 0).EditedValue = "kept";
+        grid.CellFor(0, 0).EditedValue = "edited";
 
         grid.RestoreColumnState(saved);
 
         Assert.Multiple(() =>
         {
             Assert.That(grid.IsEditing, Is.False);
-            Assert.That(items[0].Name, Is.EqualTo("kept"));
+            Assert.That(items[0].Name, Is.EqualTo("edited"));
         });
     }
 
@@ -3262,7 +3262,7 @@ public class DataGridTests
             // An OVERRIDE while the drag runs: the carried header spends it over something else, and a per-element
             // cursor is only ever applied for the element the pointer is actually on - set on the strip, it appeared
             // only once the button came back up.
-            Assert.That(TreeLoop.Context.CursorState.Override, Is.EqualTo(Cursors.SizeAll), "the pointer says a column is being carried");
+            Assert.That(TreeLoop.Context.CursorState.Override, Is.EqualTo(Cursors.DragMove), "the pointer says a column is being carried");
             Assert.That(HeaderOf(headers, 0).IsDragging, Is.True, "the header says it is being carried");
             Assert.That(mark, Is.Not.Null, "and a mark stands where the column would land");
             Assert.That(mark.Visibility, Is.EqualTo(Visibility.Visible));
@@ -3423,7 +3423,7 @@ public class DataGridTests
         Assert.Multiple(() =>
         {
             Assert.That(grid.Columns[2], Is.SameAs(second), "the column moved");
-            Assert.That(grid.ExpanderColumn, Is.SameAs(second), "and kept the expander");
+            Assert.That(grid.ExpanderColumn, Is.SameAs(second), "and still has the expander");
             Assert.That(grid.ExpanderColumnIndex, Is.EqualTo(2));
         });
 
@@ -3702,7 +3702,7 @@ public class DataGridTests
         });
     }
 
-    // The same two modifiers the cells answer to, for the same reason: a person who has learnt them over the data does
+    // The same two modifiers the cells answer to, for the same reason: a person who has learned them over the data does
     // not learn them again over the strip.
     [Test]
     public void ShiftStretchesTheStrip_CtrlAddsAnotherRow()
@@ -3818,8 +3818,12 @@ public class DataGridTests
         var grid = NumberedGrid();
         var row = grid.ItemContainerGenerator.ContainerFromIndex(0) as DataGridRow;
 
+        // The strip that has just appeared moved the columns: the rows are laid out by it, as the LayoutManager would.
+        Relayout(grid, row);
+
         var before = MeasurableUIComponent.TotalMeasureCores;
-        row.Arrange(new Rect(0, 0, 260, 28));
+        row.InvalidateArrange();
+        row.Arrange(row.Bounds);
 
         Assert.That(MeasurableUIComponent.TotalMeasureCores - before, Is.Zero,
             "a width asked for during arrange is a width the next measure cannot cache");
@@ -4296,7 +4300,7 @@ public class DataGridTests
         Assert.That(grid.ShowSearchPanel, Is.True, "nothing was left masking the binding");
     }
 
-    // Everything, as ONE rectangle: the selection is kept as ranges, and a range per row would buy ten thousand of them
+    // Everything, as ONE rectangle: the selection is held as ranges, and a range per row would buy ten thousand of them
     // for one keystroke.
     [Test]
     public void CtrlA_TakesTheWholeTable_AsOneRectangle()
@@ -4484,7 +4488,7 @@ public class DataGridTests
         });
     }
 
-    // Zero is the honest way to say no to a history: nothing is kept AND nothing is recorded, rather than a list
+    // Zero is the honest way to say no to a history: nothing is stored AND nothing is recorded, rather than a list
     // nobody can reach.
     [Test]
     public void ALimitOfZero_RecordsNothingAtAll()
@@ -5601,7 +5605,7 @@ public class DataGridTests
     }
 
     // A column gone from the strip takes its cell with it: only taken out, the cell went on following the theme and the
-    // language, and a table whose columns came and went kept every cell it had ever made.
+    // language, and a table whose columns came and went held every cell it had ever made.
     [Test]
     public void TheFooterStrip_DiscardsTheCellOfAColumnGone()
     {
@@ -6175,6 +6179,67 @@ public class DataGridTests
         Assert.That(grid.ActiveRow, Is.EqualTo(0), "closed, not stepped out - it was open");
     }
 
+    private static TreeDataGrid Family()
+    {
+        var parent = new Row { Name = "Parent" };
+        parent.Children.Add(new Row { Name = "Child" });
+        var grid = Grid(new DataGridTextColumn { Binding = new Binding("Name"), Width = new GridLength(100) },
+            new DataGridTextColumn { Binding = new Binding("Note"), Width = new GridLength(100) });
+        grid.ChildrenPath = "Children";
+        grid.ItemsSource = new List<Row> { parent };
+        return grid;
+    }
+
+    [Test]
+    public void SidewaysInTheExpandersColumn_OpensABranch_ThenWalks_AndClosesIt()
+    {
+        var grid = Family();
+        grid.SelectCell(0, 0);
+
+        grid.Walk(Key.RightArrow);
+        var opened = (grid.Rows.Count, grid.ActiveColumn);
+        grid.Walk(Key.RightArrow);
+        var walked = (grid.Rows.Count, grid.ActiveColumn);
+        grid.Walk(Key.LeftArrow);
+        var back = (grid.Rows.Count, grid.ActiveColumn);
+        grid.Walk(Key.LeftArrow);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(opened, Is.EqualTo((2, 0)), "opened, standing where it was");
+            Assert.That(walked, Is.EqualTo((2, 1)), "open already: on to the next column");
+            Assert.That(back, Is.EqualTo((2, 0)), "from another column, back to the first");
+            Assert.That(grid.Rows.Count, Is.EqualTo(1), "and closed");
+        });
+    }
+
+    [Test]
+    public void SidewaysWithShift_TakesCells_AndOpensNothing()
+    {
+        var grid = Family();
+        grid.SelectCell(0, 0);
+
+        grid.Walk(Key.RightArrow, extend: true);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(grid.Rows.Count, Is.EqualTo(1));
+            Assert.That(grid.SelectedCells.Contains(0, 1), Is.True);
+        });
+    }
+
+    [Test]
+    public void WhereWholeRowsAreTaken_SidewaysOpensABranch_FromAnyColumn()
+    {
+        var grid = Family();
+        grid.SelectionUnit = DataGridSelectionUnit.FullRow;
+        grid.SelectCell(0, 1);
+
+        grid.Walk(Key.RightArrow);
+
+        Assert.That(grid.Rows.Count, Is.EqualTo(2));
+    }
+
     // Shift is how a block is built, and a caption crossing it must not cost the block already taken.
     [Test]
     public void ExtendingOverACaption_KeepsTheBlock()
@@ -6564,7 +6629,7 @@ public class DataGridTests
     }
 
     // It REPLACES what the cell held: typing over a value is how a value is replaced everywhere else, and an editor
-    // that kept the old one and appended would spell nonsense.
+    // that left the old one there and appended would spell nonsense.
     [Test]
     public void WhatWasTyped_ReplacesWhatTheCellHeld()
     {
@@ -6612,7 +6677,7 @@ public class DataGridTests
     }
 
     // OUTSIDE the list, which is the whole point of it being a strip: the table keeps exactly the rows its source has,
-    // so nothing has to be kept out of the sort, the filters, the totals, the file or the clipboard.
+    // so nothing has to be left out of the sort, the filters, the totals, the file or the clipboard.
     [Test]
     public void TheEmptyRowStrip_AddsNoRowAndNoRecord()
     {
@@ -6885,7 +6950,7 @@ public class DataGridTests
         Assert.Multiple(() =>
         {
             Assert.That(items.Count, Is.EqualTo(3), "the commit is what makes the record");
-            Assert.That(items[2].Name, Is.EqualTo("picked"), "and it kept what was chosen");
+            Assert.That(items[2].Name, Is.EqualTo("picked"), "and it has what was chosen");
         });
     }
 
@@ -6954,11 +7019,11 @@ public class DataGridTests
     {
         var (grid, items) = EditableGrid();
         grid.BeginEdit(0, 0);
-        grid.CellFor(0, 0).EditedValue = "kept";
+        grid.CellFor(0, 0).EditedValue = "edited";
 
         grid.FinishEditOnFocusLoss();
 
-        Assert.That(items[0].Name, Is.EqualTo("kept"));
+        Assert.That(items[0].Name, Is.EqualTo("edited"));
     }
 
     // A field of the strip shows NONE of the column's display template. Over a record that does not exist it draws a
@@ -7048,14 +7113,14 @@ public class DataGridTests
         var strip = EmptyRow(grid);
 
         strip.Begin(0);
-        strip.CellAt(0).EditedValue = "kept";
+        strip.CellAt(0).EditedValue = "edited";
 
         Assert.That(grid.StepCell(1), Is.True);
 
         Assert.Multiple(() =>
         {
             Assert.That(strip.CellAt(1).IsEditing, Is.True, "the next field is the one open");
-            Assert.That(strip.CellAt(0).Content, Is.EqualTo("kept"));
+            Assert.That(strip.CellAt(0).Content, Is.EqualTo("edited"));
         });
 
         Assert.That(grid.StepCell(-1), Is.True);

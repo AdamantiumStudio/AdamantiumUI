@@ -8,6 +8,7 @@ public enum StrokeBrushKind
     RadialGradient,
     Pattern,
     Noise,
+    Fractal,
     Image,
     AtlasLayer,
 }

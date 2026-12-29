@@ -1,6 +1,6 @@
 using System;
-using Adamantium.MacOS.Foundation;
-using Adamantium.MacOS.ObjectiveC;
+using Adamantium.Apple.Foundation;
+using Adamantium.Apple.ObjectiveC;
 
 namespace Adamantium.UI.Platforms.MacOS;
 

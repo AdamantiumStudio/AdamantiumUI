@@ -5,7 +5,6 @@ using System.Runtime.InteropServices;
 using Adamantium.Graphics;
 using Adamantium.Graphics.Core;
 using Adamantium.Mathematics;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.Rendering;
 
@@ -41,7 +40,7 @@ internal sealed class TransformTable
     private readonly Dictionary<Guid, int> _slotByNode = new();   // motion node (component RenderId) -> slot
     private readonly Dictionary<(Guid Owner, int Key), int> _opacitySlotByOwner = new();   // fade root (RenderId, shared key or -1) -> opacity slot
 
-    // The element's OWN opacity, kept apart from the composed value the shader reads: re-composing a subtree needs both,
+    // The element's OWN opacity, separate from the composed value the shader reads: re-composing a subtree needs both,
     // and the slot record has room for one.
     private float[] _ownAlpha = NewOwnAlpha(InitialCapacity);
 
@@ -482,7 +481,7 @@ internal sealed class TransformTable
     public bool TryGetSlot(Guid nodeId, out int slot) => _slotByNode.TryGetValue(nodeId, out slot);
 
     /// <summary>What each slot is held for right now and by whom, for the frame verifier: matrices, opacities and clips
-    /// share one table and one free list, so an index kept past its release reads a stranger's record.</summary>
+    /// share one table and one free list, so an index used past its release reads a stranger's record.</summary>
     internal Dictionary<int, (SlotUse Use, Guid Owner)> DescribeSlots()
     {
         var uses = _describedSlots;

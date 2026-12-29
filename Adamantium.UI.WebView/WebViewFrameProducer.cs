@@ -72,11 +72,12 @@ internal sealed unsafe class WebViewFrameProducer : IDisposable
         }
 
         var surface = ring.SurfaceAt(slot);
-        var copied = OperatingSystem.IsWindows()
-            ? surface.CopyFrom(device, texture.Handle, SharedHandleType.D3D11Texture, (uint)texture.Width,
-                (uint)texture.Height, [region], frame + 1)
-            : surface.CopyFrom(device, texture.Planes, texture.Modifier, (uint)texture.Width, (uint)texture.Height,
-                [region], frame + 1);
+        var copied = OperatingSystem.IsLinux()
+            ? surface.CopyFrom(device, texture.Planes, texture.Modifier, (uint)texture.Width, (uint)texture.Height,
+                [region], frame + 1)
+            : surface.CopyFrom(device, texture.Handle,
+                OperatingSystem.IsWindows() ? SharedHandleType.D3D11Texture : SharedHandleType.IOSurface,
+                (uint)texture.Width, (uint)texture.Height, [region], frame + 1);
         if (copied)
         {
             frame++;

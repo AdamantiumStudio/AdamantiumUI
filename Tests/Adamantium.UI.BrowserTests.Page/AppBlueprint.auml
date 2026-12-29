@@ -1,0 +1,3 @@
+<ApplicationBlueprint xmlns="http://adamantium/ui"
+                      xmlns:x="http://adamantium/ui/xaml/extensions"
+                      StartupWindow="ButtonsWindow" StartupTheme="Fluent" StartupThemeVariant="Dark"/>

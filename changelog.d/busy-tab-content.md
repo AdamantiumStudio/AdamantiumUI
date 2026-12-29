@@ -7,5 +7,5 @@
 
 ### Fixed
 
-- `UniverseService.CreateUniverseAsync` cancelled while the universe was being made no longer leaks it. The universe is
+- `UniverseService.CreateUniverseAsync` canceled while the universe was being made no longer leaks it. The universe is
   retired and shut down with the others, rather than left running with no one to remove it.

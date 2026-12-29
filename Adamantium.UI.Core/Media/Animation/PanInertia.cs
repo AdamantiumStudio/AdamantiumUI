@@ -12,6 +12,11 @@ namespace Adamantium.UI.Core.Media.Animation;
 /// </summary>
 public sealed class PanInertia
 {
+    /// <summary>The <see cref="Friction"/> of a flicked list: as those of iOS, which slow by 0.998 a millisecond.</summary>
+    internal const double ListFriction = 2.0;
+
+    // In seconds.
+    private const double SlowestWayIn = 0.25;
     private const double SettledDistance = 0.5;
     private const double StuckDistance = 0.01;
 
@@ -103,8 +108,8 @@ public sealed class PanInertia
         if (_hasLastMove && timestamp != _lastTimestamp)
         {
             var seconds = unchecked(timestamp - _lastTimestamp) / 1000.0;
-            _trackedVelocity = _trackedVelocity * Flick.KeptOfLast +
-                               (current - _lastPosition) * (1.0 / seconds) * (1 - Flick.KeptOfLast);
+            _trackedVelocity = _trackedVelocity * Flick.WeightOfLast +
+                               (current - _lastPosition) * (1.0 / seconds) * (1 - Flick.WeightOfLast);
         }
 
         _hasLastMove = true;
@@ -198,6 +203,9 @@ public sealed class PanInertia
             return true;
         }
 
+        // The loop's clock counts whole milliseconds, so without a limit most ticks bring no time: nothing to judge by.
+        if (seconds <= 0) return false;
+
         if (_target is null && Edges is { } edges)
         {
             if (!FlickWithin(edges, seconds)) return false;
@@ -226,12 +234,10 @@ public sealed class PanInertia
 
         _apply(next);
         var after = _read();
-        var moved = (after - before).Length();
-
-        var done = _target is { } goal
-            ? (goal - after).Length() < SettledDistance || moved < StuckDistance
-            : _velocity.Length() < MinFlickSpeed || moved < StuckDistance;
-        if (!done)
+        var arrived = _target is { } goal
+            ? (goal - after).Length() < SettledDistance
+            : _velocity.Length() < MinFlickSpeed;
+        if (!arrived && !IsHeld(before, next, after))
         {
             return false;
         }
@@ -240,6 +246,17 @@ public sealed class PanInertia
         _registered = false;
         _settled?.Invoke();
         return true;
+    }
+
+    // Whether the owner took the step along neither axis, which ends the motion.
+    private static bool IsHeld(Vector2<double> before, Vector2<double> wanted, Vector2<double> after) =>
+        !Moved(before.X, wanted.X, after.X) && !Moved(before.Y, wanted.Y, after.Y);
+
+    // A step merely short counts as well: a loop without a limit makes thousands of them a second.
+    private static bool Moved(double before, double wanted, double after)
+    {
+        var step = Math.Abs(wanted - before);
+        return step > 0 && Math.Abs(after - before) >= Math.Min(StuckDistance, step / 2);
     }
 
     private bool FlickWithin(Func<Vector2<double>, Vector2<double>> edges, double seconds)
@@ -262,9 +279,7 @@ public sealed class PanInertia
             var next = new Vector2<double>(x, y);
             _apply(next);
 
-            // The owner would not move it: a step that does not move ends the motion, as without edges.
-            var stuck = (_read() - position).Length() < StuckDistance && (next - position).Length() >= StuckDistance;
-            return stuck || xDone && yDone;
+            return IsHeld(position, next, _read()) || xDone && yDone;
         }
         catch
         {
@@ -282,7 +297,7 @@ public sealed class PanInertia
 
         var past = position - edge;
 
-        // A throw back in glides as inside while it can still reach the edge; the spring's own way back does not.
+        // A throw back in glides as inside while it soon reaches the edge; the spring's own way back does not.
         thrownIn = thrownIn && ThrownIn(past, velocity);
 
         if (past == 0 || thrownIn)
@@ -315,8 +330,10 @@ public sealed class PanInertia
         return (edge + left, rest, false);
     }
 
+    // Fast enough to glide to the edge within SlowestWayIn; a slower one would crawl there, and is the spring's.
     private bool ThrownIn(double past, double velocity) =>
-        past != 0 && Math.Sign(velocity) != Math.Sign(past) && Math.Abs(velocity) / Friction >= Math.Abs(past);
+        past != 0 && Math.Sign(velocity) != Math.Sign(past) &&
+        Math.Abs(velocity) * (1 - Math.Exp(-Friction * SlowestWayIn)) >= Math.Abs(past) * Friction;
 
     private double Cap(double velocity, double farthest)
     {

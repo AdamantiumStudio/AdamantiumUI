@@ -52,7 +52,7 @@ public class Polyline : CurveBase
 
     protected override void OnRender(IDrawingContext context)
     {
-        // FRESH geometry each render (see CubicBezierCurve): the render cache compares geometry by reference, so a
+        // FRESH geometry each render: the render cache compares geometry by reference, so a
         // reused instance mutated in place is never seen as changed - a Points/Samples change would not rebuild the stroke.
         var geometry = new StreamGeometry { IsClosed = false };
         var streamContext = geometry.Open();

@@ -30,7 +30,7 @@ internal sealed class XpsPictures(IXpsOMObjectFactory factory) : IDisposable
     /// </summary>
     public Picture Of(ImageSource source, int frame, Color tint, Vector4<float> adjust)
     {
-        if (PicturePixels.BitmapOf(source, frame) is not { } bitmap)
+        if (ImagePixels.BitmapOf(source, frame) is not { } bitmap)
         {
             return null;
         }
@@ -41,7 +41,7 @@ internal sealed class XpsPictures(IXpsOMObjectFactory factory) : IDisposable
             return picture;
         }
 
-        var rgba = PicturePixels.RgbaOf(bitmap);
+        var rgba = ImagePixels.RgbaOf(bitmap);
         if (rgba == null)
         {
             return null;
@@ -49,7 +49,7 @@ internal sealed class XpsPictures(IXpsOMObjectFactory factory) : IDisposable
 
         if (tint != Colors.White || adjust != default)
         {
-            PicturePixels.Recolor(rgba, tint, adjust);
+            ImagePixels.Recolor(rgba, tint, adjust);
         }
 
         var width = (int)bitmap.PixelWidth;

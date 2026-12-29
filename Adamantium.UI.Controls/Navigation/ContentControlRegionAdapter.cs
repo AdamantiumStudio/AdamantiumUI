@@ -45,14 +45,14 @@ public sealed class ContentControlRegionAdapter : IRegionAdapter
         var viewKey = region.CurrentViewKey;
         if (ReferenceEquals(viewModel, shown.ViewModel) && string.Equals(viewKey, shown.ViewKey, StringComparison.Ordinal)) return;
 
-        // Leaving: a view that asked to be kept is handed to the framework's store, which parks it - so the detach that
+        // Leaving: a view that asked to stay is handed to the framework's store, which parks it - so the detach that
         // follows reads as "coming back" and the renderer keeps what it built. Anything else is dropped, as before. The
         // view here is the CONTENT itself (a resolved view element), so the presenter cannot keep it for us - whoever
         // supplied it has to.
         if (shown.ViewModel != null && content.Content is IUIComponent leaving && ParkedVisuals.ShouldKeep(leaving)
-            && ParkedVisuals.Of(content) is { } kept)
+            && ParkedVisuals.Of(content) is { } store)
         {
-            kept.Keep(content, ParkKey(shown.ViewModel, shown.ViewKey), leaving);
+            store.Keep(content, ParkKey(shown.ViewModel, shown.ViewKey), leaving);
         }
 
         shown.ViewModel = viewModel;

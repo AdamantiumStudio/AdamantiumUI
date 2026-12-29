@@ -127,7 +127,7 @@
                     <TextBlock Classes="TemplateDemo" Text="Aa Bb Cc"/>
                 </StackPanel>
                 <StackPanel Orientation="Vertical" Margin="0,0,32,0">
-                    <TextBlock Text="{Localize ResourcesStrings.TemplatesKept}" Margin="0,0,0,6"/>
+                    <TextBlock Text="{Localize ResourcesStrings.TemplatesPlain}" Margin="0,0,0,6"/>
                     <ContentControl Content="Aa Bb Cc">
                         <ContentControl.ContentTemplate>
                             <DataTemplate>

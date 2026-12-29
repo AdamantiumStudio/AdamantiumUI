@@ -127,7 +127,7 @@ public partial class DragDropDemoViewModel : TabPageViewModel
     // "export" items below can be dragged OUT into one - both through the same commands an in-app drop uses.
     [Bindable] private ObservableCollection<Models.DroppedEntry> _dropped = new();
 
-    // Pictures dropped INTO the app, kept as the encoded bytes they arrived as - the view turns them into something
+    // Pictures dropped INTO the app, stored as the encoded bytes they arrived as - the view turns them into something
     // showable through a converter. A file drop counts too: Explorer hands over PATHS, never a bitmap, so a dragged
     // .png from a folder would otherwise be a picture the demo could not show.
     [Bindable] private ObservableCollection<Models.DroppedPicture> _droppedPictures = new();
@@ -161,7 +161,7 @@ public partial class DragDropDemoViewModel : TabPageViewModel
         }
     }
 
-    // One entry per dropped thing, kept with where it came from; the view says it.
+    // One entry per dropped thing, stored with where it came from; the view says it.
     private static IEnumerable<Models.DroppedEntry> Describe(DragDropEventArgs e)
     {
         if (e.Data?.Get(DataFormats.Files) is string[] files && files.Length > 0)
@@ -214,7 +214,7 @@ public partial class DragDropDemoViewModel : TabPageViewModel
     private static bool IsPictureFile(string file) =>
         PictureExtensions.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase);
 
-    // Anything picture-shaped in the drop, kept as bytes. Two sources, because the two are genuinely different drags:
+    // Anything picture-shaped in the drop, as bytes. Two sources, because the two are genuinely different drags:
     // a browser or another app hands over the picture itself; Explorer only ever hands over file PATHS.
     private void CollectPictures(DragDropEventArgs e)
     {

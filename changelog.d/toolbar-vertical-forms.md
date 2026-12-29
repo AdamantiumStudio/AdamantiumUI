@@ -24,7 +24,7 @@
   trays of its own, without reaching into its template. The tray says where a bar would land and puts it there
   (`ShowDropPlace`, `HideDropPlace`, `DropBar`).
 - The room between bars and between rows is the tray's (`ToolBarTray.BarSpacing`, `BandSpacing`, theme metrics), only
-  between neighbours; bars have no margin of their own, so a bar alone down the side stands in the middle of its tray.
+  between neighbors; bars have no margin of their own, so a bar alone down the side stands in the middle of its tray.
 - A contextual bar down the side shows its `ContextualHeader` under its grip, turned to read top to bottom, as a folded
   pane's tab reads; it showed only its color there before.
 

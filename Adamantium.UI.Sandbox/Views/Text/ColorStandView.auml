@@ -48,5 +48,132 @@
                        Margin="24,0,0,0"
                        Text="&#xF0100;&#xF0101;&#xF0200;&#xF0203;"/>
         </StackPanel>
+
+        <!-- A brush goes across all the letters it fills, as over any other shape. -->
+        <TextBlock Text="{Localize TextStrings.BrushesTitle}"
+                   Margin="0,20,0,6"/>
+        <WrapPanel AutomationProperties.AutomationId="BrushedWords"
+                   Orientation="Horizontal"
+                   FontSize="52"
+                   FontWeight="Bold">
+            <TextBlock Text="Linear" Margin="0,0,24,0">
+                <TextBlock.Foreground>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                        <GradientStop Color="#F6C177" Offset="0"/>
+                        <GradientStop Color="#EB6F92" Offset="0.5"/>
+                        <GradientStop Color="#9CCFD8" Offset="1"/>
+                    </LinearGradientBrush>
+                </TextBlock.Foreground>
+            </TextBlock>
+            <TextBlock Text="Radial" Margin="0,0,24,0">
+                <TextBlock.Foreground>
+                    <RadialGradientBrush>
+                        <GradientStop Color="#FDE68A" Offset="0"/>
+                        <GradientStop Color="#DC2626" Offset="1"/>
+                    </RadialGradientBrush>
+                </TextBlock.Foreground>
+            </TextBlock>
+            <TextBlock Text="Conic" Margin="0,0,24,0">
+                <TextBlock.Foreground>
+                    <ConicGradientBrush>
+                        <GradientStop Color="#22D3EE" Offset="0"/>
+                        <GradientStop Color="#A855F7" Offset="0.5"/>
+                        <GradientStop Color="#22D3EE" Offset="1"/>
+                    </ConicGradientBrush>
+                </TextBlock.Foreground>
+            </TextBlock>
+            <TextBlock Text="Pattern" Margin="0,0,24,0">
+                <TextBlock.Foreground>
+                    <PatternBrush Pattern="Stripes" CellSize="6" Color1="#F472B6" Color2="#38BDF8"/>
+                </TextBlock.Foreground>
+            </TextBlock>
+            <TextBlock Text="Noise" Margin="0,0,24,0">
+                <TextBlock.Foreground>
+                    <NoiseBrush NoiseType="Turbulence" Scale="24" Octaves="6" Animate="true" FlowSpeed="0.5"
+                                Color1="#B91C1C" Color2="#FDE047"/>
+                </TextBlock.Foreground>
+            </TextBlock>
+            <TextBlock Text="Picture" Margin="0,0,24,0">
+                <TextBlock.Foreground>
+                    <ImageBrush Source="Content/SandboxContent/Textures/ColoredImage.jpg" Stretch="UniformToFill"/>
+                </TextBlock.Foreground>
+            </TextBlock>
+            <TextBlock Text="Fractal" Margin="0,0,24,0">
+                <TextBlock.Foreground>
+                    <FractalBrush Fractal="Julia" C="-0.8,0.156" Zoom="3" Iterations="120" Animate="true"
+                                  Color1="#7C3AED" Color2="#FDE68A"/>
+                </TextBlock.Foreground>
+            </TextBlock>
+            <TextBlock Text="Acrylic" Margin="0,0,24,0">
+                <TextBlock.Foreground>
+                    <MaterialBrush Material="Acrylic" TintColor="#FF7DD3FC" TintOpacity="0.6" BlurAmount="18"/>
+                </TextBlock.Foreground>
+            </TextBlock>
+        </WrapPanel>
+
+        <TextBlock Text="{Localize TextStrings.BrushLooksTitle}"
+                   Margin="0,20,0,6"/>
+        <WrapPanel AutomationProperties.AutomationId="BrushedLooks"
+                   Orientation="Horizontal">
+            <TextBlock Text="Glow 🚀" FontSize="52" FontWeight="Bold" Margin="0,0,32,40">
+                <TextBlock.Foreground>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#FFFFFF" Offset="0"/>
+                        <GradientStop Color="#EB6F92" Offset="1"/>
+                    </LinearGradientBrush>
+                </TextBlock.Foreground>
+                <TextBlock.TextGlow>
+                    <TextGlow Color="#90EB6F92" Radius="5"/>
+                </TextBlock.TextGlow>
+                <TextBlock.TextReflection>
+                    <TextReflection Opacity="0.5" Size="0.7"/>
+                </TextBlock.TextReflection>
+            </TextBlock>
+            <TextBlock FontSize="28" Margin="0,8,32,0">
+                One
+                <Run Text="bright" FontWeight="Bold" TextDecorations="Underline">
+                    <Run.Foreground>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                            <GradientStop Color="#34D399" Offset="0"/>
+                            <GradientStop Color="#FBBF24" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Run.Foreground>
+                </Run>
+                word
+            </TextBlock>
+            <TextBlock Text="Turned" FontSize="44" FontWeight="Bold" Margin="0,8,32,0">
+                <TextBlock.Foreground>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                        <GradientStop Color="#60A5FA" Offset="0"/>
+                        <GradientStop Color="#F472B6" Offset="1"/>
+                    </LinearGradientBrush>
+                </TextBlock.Foreground>
+                <TextBlock.TextEffects>
+                    <TextEffect PositionStart="1" PositionCount="4">
+                        <TextEffect.Transform>
+                            <Transform RotationAngle="-15" TranslateY="4"/>
+                        </TextEffect.Transform>
+                    </TextEffect>
+                </TextBlock.TextEffects>
+            </TextBlock>
+            <TextOnPath Text="Along a path in a gradient" FontSize="24" FontWeight="Bold" Margin="0,0,32,0"
+                        Data="M 10,80 C 60,10 110,10 180,60 S 290,110 340,40">
+                <TextOnPath.Foreground>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                        <GradientStop Color="#F97316" Offset="0"/>
+                        <GradientStop Color="#8B5CF6" Offset="1"/>
+                    </LinearGradientBrush>
+                </TextOnPath.Foreground>
+            </TextOnPath>
+            <TextBox AutomationProperties.AutomationId="BrushedTextBox" Text="Typed in a gradient" FontSize="22"
+                     Width="280" VerticalAlignment="Center">
+                <TextBox.Foreground>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                        <GradientStop Color="#22C55E" Offset="0"/>
+                        <GradientStop Color="#0EA5E9" Offset="1"/>
+                    </LinearGradientBrush>
+                </TextBox.Foreground>
+            </TextBox>
+        </WrapPanel>
     </StackPanel>
 </View>

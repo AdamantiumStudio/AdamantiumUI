@@ -9,6 +9,7 @@ using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Resources;
+using Adamantium.UI.Input;
 using Adamantium.UI.Themes.FluentTheme;
 using NUnit.Framework;
 
@@ -60,9 +61,9 @@ public class InstanceFollowsTests
     {
         // Elements of two instances painting with one brush, in no tree: what a sweep is for.
         var shared = new SolidColorBrush(Colors.Teal);
-        var firstInstance = IUIContext.Create(new UIDispatcher(), null, null);
+        var firstInstance = IUIContext.Create(new UIDispatcher(), null, null, new DragSession());
         var first = new Border { UIContext = firstInstance, Background = shared };
-        var second = new Border { UIContext = IUIContext.Create(new UIDispatcher(), null, null), Background = shared };
+        var second = new Border { UIContext = IUIContext.Create(new UIDispatcher(), null, null, new DragSession()), Background = shared };
         var owned = (shared.IsOwnedBy(first), shared.IsOwnedBy(second));
 
         Brush.SweepEveryBrush(firstInstance);
@@ -82,21 +83,20 @@ public class InstanceFollowsTests
         var border = new Border { Background = Brushes.Red };
         root.Add(border);
 
-        Brushes.Red.Color = Colors.Blue;
-
         Assert.Multiple(() =>
         {
+            Assert.That(() => Brushes.Red.Color = Colors.Blue, Throws.InvalidOperationException, "a frozen brush refuses it");
             Assert.That(Brushes.Red.IsFrozen, Is.True);
             Assert.That(Brushes.Red.Color, Is.EqualTo(Colors.Red), "no instance repaints what every instance shows");
-            Assert.That(Brushes.Red.IsOwnedBy(border), Is.False, "nothing to tell its owners, so none are kept");
+            Assert.That(Brushes.Red.IsOwnedBy(border), Is.False, "nothing to tell its owners, so none are recorded");
         });
     }
 
     [Test]
-    public void AnElementFollowingTheOs_IsKeptByItsOwnInstance_FromTheMomentItJoins()
+    public void AnElementFollowingTheOs_IsHeldByItsOwnInstance_FromTheMomentItJoins()
     {
-        var firstRoot = new Rendering.TestRoot { UIContext = IUIContext.Create(new UIDispatcher(), null, null) };
-        var secondRoot = new Rendering.TestRoot { UIContext = IUIContext.Create(new UIDispatcher(), null, null) };
+        var firstRoot = new Rendering.TestRoot { UIContext = IUIContext.Create(new UIDispatcher(), null, null, new DragSession()) };
+        var secondRoot = new Rendering.TestRoot { UIContext = IUIContext.Create(new UIDispatcher(), null, null, new DragSession()) };
         var inFirst = new Border();
         firstRoot.Add(inFirst);
         ThemeContext.SetVariant(inFirst, ThemeVariant.System);
@@ -106,7 +106,7 @@ public class InstanceFollowsTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(Holds(firstRoot.UIContext, inFirst), Is.True, "kept by its instance");
+            Assert.That(Holds(firstRoot.UIContext, inFirst), Is.True, "held by its instance");
             Assert.That(Holds(secondRoot.UIContext, inFirst), Is.False, "not by the other");
             Assert.That(Holds(secondRoot.UIContext, joinsLater), Is.True, "one that asked before joining, once joined");
         });
@@ -115,7 +115,7 @@ public class InstanceFollowsTests
     [Test]
     public void ATheme_ChangesOnItsInstancesLoop_WhoeverAsks()
     {
-        var context = IUIContext.Create(new UIDispatcher(), null, null);
+        var context = IUIContext.Create(new UIDispatcher(), null, null, new DragSession());
         var resources = new ResourceManager { Dispatcher = context.Dispatcher };
         var themes = new ThemeManager(resources, () => []);
         var fluent = new Fluent();
@@ -182,8 +182,8 @@ public class InstanceFollowsTests
         try
         {
             Languages.Current = "en";
-            var firstRoot = new Rendering.TestRoot { UIContext = IUIContext.Create(new UIDispatcher(), null, null) };
-            var secondRoot = new Rendering.TestRoot { UIContext = IUIContext.Create(new UIDispatcher(), null, null) };
+            var firstRoot = new Rendering.TestRoot { UIContext = IUIContext.Create(new UIDispatcher(), null, null, new DragSession()) };
+            var secondRoot = new Rendering.TestRoot { UIContext = IUIContext.Create(new UIDispatcher(), null, null, new DragSession()) };
             var text = new TextBlock();
             firstRoot.Add(text);
             var binding = text.SetBinding(TextBlock.TextProperty,
@@ -210,9 +210,9 @@ public class InstanceFollowsTests
     }
 
     [Test]
-    public void AnElementFollowingTheOs_IsKeptOnce_HoweverOftenItComesBack()
+    public void AnElementFollowingTheOs_IsHeldOnce_HoweverOftenItComesBack()
     {
-        var root = new Rendering.TestRoot { UIContext = IUIContext.Create(new UIDispatcher(), null, null) };
+        var root = new Rendering.TestRoot { UIContext = IUIContext.Create(new UIDispatcher(), null, null, new DragSession()) };
         var holder = new Border();
         root.Add(holder);
         var border = new Border();

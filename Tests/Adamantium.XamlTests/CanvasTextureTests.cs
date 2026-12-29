@@ -186,7 +186,7 @@ public class CanvasTextureTests
 
         row.Owner.ValueChanged += (_, _) => reported++;
 
-        ((ImageSourceProperty)row.Definition).Pick(Bark);
+        ((ImageSourceDefinition)row.Definition).Pick(Bark);
 
         Assert.Multiple(() =>
         {
@@ -204,7 +204,7 @@ public class CanvasTextureTests
         var item = Placed(canvas, new Rect(20, 20, 200, 150));
         Settle(window);
 
-        ((ImageSourceProperty)Row(canvas, "Source").Definition).Pick(Bark);
+        ((ImageSourceDefinition)Row(canvas, "Source").Definition).Pick(Bark);
 
         var source = (item.Tiled?.Source as Adamantium.UI.Core.Media.Imaging.BitmapImage)?.UriSource;
         Assert.Multiple(() =>
@@ -381,7 +381,7 @@ public class CanvasTextureTests
     {
         foreach (var row in Rows(within).ToList())
         {
-            if (row.Definition is CompositeProperty composite) composite.IsExpanded = true;
+            if (row.Definition is CompositeDefinition composite) composite.IsExpanded = true;
         }
 
         foreach (var row in Rows(within).ToList()) row.Owner?.Rebuild();

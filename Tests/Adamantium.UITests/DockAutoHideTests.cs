@@ -277,7 +277,7 @@ public class DockAutoHideTests
         });
     }
 
-    /// <summary>Pinning is what docks it, from EITHER folded state - a revealed panel is one press from being kept open,
+    /// <summary>Pinning is what docks it, from EITHER folded state - a revealed panel is one press from staying open,
     /// and that press is the pin.</summary>
     [Test]
     public void PinningARevealedGroup_DocksIt()

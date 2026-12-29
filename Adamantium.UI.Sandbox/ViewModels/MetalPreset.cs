@@ -3,7 +3,7 @@ using Adamantium.UI.Core.Media;
 
 namespace Adamantium.UI.Sandbox.ViewModels;
 
-/// <summary>A named metal, as the numbers that actually distinguish one from another. Steel, aluminium, chrome, gold
+/// <summary>A named metal, as the numbers that actually distinguish one from another. Steel, aluminum, chrome, gold
 /// and copper are ONE material in the engine - they differ in reflectance at normal incidence, in how polished they
 /// are, and in how coarse the grinding is - so they belong here, on the stand, rather than as five entries in
 /// <see cref="MaterialType"/> that would each mean "the same shader with other numbers".</summary>
@@ -35,7 +35,7 @@ public sealed class MetalPreset
     [
         new("Polished steel", new Color(196, 199, 202, 255), 0.08, 22),
         new("Brushed steel", new Color(190, 193, 197, 255), 0.30, 4),
-        new("Aluminium", new Color(232, 234, 236, 255), 0.16, 10),
+        new("Aluminum", new Color(232, 234, 236, 255), 0.16, 10),
         new("Chrome", new Color(214, 220, 225, 255), 0.03, 30),
         new("Gold", new Color(255, 200, 108, 255), 0.12, 24),
         new("Copper", new Color(245, 158, 118, 255), 0.14, 20)

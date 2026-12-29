@@ -13,9 +13,9 @@ public partial class WebView
 {
     private readonly HashSet<uint> touching = [];
     private readonly HashSet<Key> keysDown = [];
-    private readonly HashSet<Key> keysKeptByWindow = [];
+    private readonly HashSet<Key> keysTakenByWindow = [];
     private int clickCount = 1;
-    private bool characterKeptByWindow;
+    private bool characterTakenByWindow;
     private bool composing;
     private bool compositionShown;
     private bool releasingCapture;
@@ -245,7 +245,7 @@ public partial class WebView
             return;
         }
 
-        if (!keysKeptByWindow.Contains(e.Key) && !StaysWithTheWindow(e) && (FindsByKey(e) || PrintsByKey(e)))
+        if (!keysTakenByWindow.Contains(e.Key) && !StaysWithTheWindow(e) && (FindsByKey(e) || PrintsByKey(e)))
         {
             e.Handled = true;
             return;
@@ -257,14 +257,14 @@ public partial class WebView
             return;
         }
 
-        if (keysKeptByWindow.Contains(e.Key) || StaysWithTheWindow(e))
+        if (keysTakenByWindow.Contains(e.Key) || StaysWithTheWindow(e))
         {
-            keysKeptByWindow.Add(e.Key);
-            characterKeptByWindow = true;
+            keysTakenByWindow.Add(e.Key);
+            characterTakenByWindow = true;
             return;
         }
 
-        characterKeptByWindow = false;
+        characterTakenByWindow = false;
         keysDown.Add(e.Key);
         browser.SendKey(e.Key, e.PhysicalKey, e.Modifiers, false, e.IsRepeated);
         if (e.Key == Key.Enter)
@@ -278,7 +278,7 @@ public partial class WebView
     protected override void OnKeyUp(KeyEventArgs e)
     {
         base.OnKeyUp(e);
-        if (e.Handled || browser == null || keysKeptByWindow.Remove(e.Key) || !keysDown.Remove(e.Key))
+        if (e.Handled || browser == null || keysTakenByWindow.Remove(e.Key) || !keysDown.Remove(e.Key))
         {
             return;
         }
@@ -315,9 +315,9 @@ public partial class WebView
 
         composing = false;
         compositionShown = false;
-        characterKeptByWindow = false;
+        characterTakenByWindow = false;
         keysDown.Clear();
-        keysKeptByWindow.Clear();
+        keysTakenByWindow.Clear();
     }
 
     private void LetGoOf(Pointer pointer)
@@ -351,9 +351,9 @@ public partial class WebView
             return;
         }
 
-        if (characterKeptByWindow && !composing)
+        if (characterTakenByWindow && !composing)
         {
-            characterKeptByWindow = false;
+            characterTakenByWindow = false;
             return;
         }
 

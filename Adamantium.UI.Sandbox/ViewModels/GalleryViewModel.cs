@@ -1,3 +1,4 @@
+using System;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
@@ -38,10 +39,12 @@ public partial class GalleryViewModel
         new ScrollBarViewModel(),
         new ListsViewModel(),
         new MultiTouchViewModel(),
+        new CursorsViewModel(),
         new ShapesViewModel(),
         new LoadersViewModel(),
         new InfoBarViewModel(),
         new MarqueeViewModel(),
+        new ParticlesViewModel(),
         new AnimationsViewModel(),
         new SlidePanelViewModel(),
         new ImageViewModel(),
@@ -66,9 +69,6 @@ public partial class GalleryViewModel
 
     // What the field over the strip looks for in the tabs' titles; empty shows them all.
     [Bindable] private string _tabSearch;
-
-    // Drives the TabControl.TabStripPlacement from a DropDown (enum-bound) so the strip can move to any edge live.
-    [Bindable] private TabStripPlacement _tabPlacement = TabStripPlacement.Left;
 
     // Drives the TabControl.ContentTransition from a DropDown (enum-bound) so the tab-content slide mode switches live.
     [Bindable] private ContentTransition _slideMode = ContentTransition.SlideLeft;
@@ -109,8 +109,18 @@ public partial class GalleryViewModel
         Tabs.Insert(Tabs.IndexOf(Tabs.First(t => t is PrintingViewModel)) + 1, resolver.Resolve<PrintPageViewModel>());
         // The audio player's station catalog searches the Radio Browser service: from DI, where it stood, after Marquee.
         Tabs.Insert(Tabs.IndexOf(Tabs.First(t => t is MarqueeViewModel)) + 1, resolver.Resolve<AudioPlayerViewModel>());
-        Tabs.Add(resolver.Resolve<WebPageViewModel>());
-        Tabs.Add(resolver.Resolve<SceneViewModel>());
+        // Neither a page nor an iPad has a Chromium of the application's own.
+        if (!OperatingSystem.IsBrowser() && !OperatingSystem.IsIOS())
+        {
+            Tabs.Add(resolver.Resolve<WebPageViewModel>());
+        }
+
+        // The engine draws no scenes on WebGPU yet.
+        if (!OperatingSystem.IsBrowser())
+        {
+            Tabs.Add(resolver.Resolve<SceneViewModel>());
+        }
+
         SelectedTab = Tabs[2];
         FoundTabs = new CollectionView(Tabs) { Filter = tab => IsFound((TabPageViewModel)tab) };
 

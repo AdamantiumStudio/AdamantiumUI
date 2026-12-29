@@ -26,6 +26,8 @@ public class Waveform : RangeBase
     {
         AddStyleSetToThemes<Themes.WaveformStyleSet>();
         FocusableProperty.OverrideMetadata(typeof(Waveform), new PropertyMetadata(true));
+        ValueProperty.OverrideMetadata(typeof(Waveform),
+            new PropertyMetadata(0.0, PropertyMetadataOptions.BindsTwoWayByDefault));
     }
 
     public Waveform()
@@ -132,7 +134,7 @@ public class Waveform : RangeBase
         }
     }
 
-    /// <summary>The line where it is, two DIPs wide, kept within however narrow it is.</summary>
+    /// <summary>The line where it is, two DIPs wide, fitted within however narrow it is.</summary>
     internal static Rect CursorAt(double playedTo, double width, double height)
     {
         var lineWidth = Math.Min(2, width);
@@ -185,7 +187,7 @@ public class Waveform : RangeBase
     }
 
     // Bars of whole pixels, apart from each other: at a scale of 1.5 a bar of 1 DIP would fall on half pixels, and the
-    // neighbours run into each other.
+    // neighbors run into each other.
     private void DrawBars(IDrawingSession session, SoundWaveform peaks, double across, double high, double playedTo)
     {
         var width = Math.Max(this.SnapLength(Math.Max(0.1, BarWidth)), 0.1);
@@ -297,7 +299,7 @@ public class Waveform : RangeBase
         e.Handled = true;
     }
 
-    // User input, written as a current value: a two-way binding of the position stays. The value is kept within the
+    // User input, written as a current value: a two-way binding of the position stays. The value is held within the
     // limits by RangeBase.
     internal void GoTo(double value)
     {

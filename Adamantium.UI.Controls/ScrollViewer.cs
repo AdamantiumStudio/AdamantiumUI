@@ -6,6 +6,7 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Input;
+using Adamantium.UI.Core.Media.Animation;
 using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Controls;
@@ -50,6 +51,14 @@ public class ScrollViewer : ContentControl, IScrollViewer
     public static bool GetScrollChaining(AdamantiumComponent e) => e.GetValue<bool>(ScrollChainingProperty);
     public static void SetScrollChaining(AdamantiumComponent e, bool value) => e.SetValue(ScrollChainingProperty, value);
 
+    public static readonly AdamantiumProperty FollowsEndProperty = AdamantiumProperty.RegisterAttached(
+        nameof(FollowsEnd), typeof(bool), typeof(AdamantiumComponent), new PropertyMetadata(false, OnFollowsEndChanged));
+
+    public static bool GetFollowsEnd(AdamantiumComponent e) => e.GetValue<bool>(FollowsEndProperty);
+
+    /// <summary>Has what is scrolled to its end stay there as it grows - a chat, a log - until it is scrolled back.</summary>
+    public static void SetFollowsEnd(AdamantiumComponent e, bool value) => e.SetValue(FollowsEndProperty, value);
+
     // True while both bars show, so a theme can treat the corner where they cross; read-only, since it reports what the
     // metrics produced.
     public static readonly AdamantiumProperty IsScrollBarCornerOccupiedProperty =
@@ -89,7 +98,7 @@ public class ScrollViewer : ContentControl, IScrollViewer
 
     // Changing bar visibility at runtime (e.g. a TextBox toggling wrap) must re-push the CanScroll flags onto the
     // presenter - Disabled means "don't scroll this axis" (measure the content to the viewport so it wraps/fits), any
-    // other value means "scrollable". Without this the presenter kept the flags captured once in OnApplyTemplate.
+    // other value means "scrollable". Without this the presenter stayed on the flags captured once in OnApplyTemplate.
     private static void OnScrollBarVisibilityChanged(AdamantiumComponent d, AdamantiumPropertyChangedEventArgs e)
     {
         if (d is not ScrollViewer sv || sv._presenter == null) return;
@@ -122,7 +131,7 @@ public class ScrollViewer : ContentControl, IScrollViewer
 
     public static readonly AdamantiumProperty InertiaFrictionProperty = AdamantiumProperty.Register(
         nameof(InertiaFriction), typeof(double), typeof(ScrollViewer),
-        new PropertyMetadata(6.0, OnInertiaSettingChanged));
+        new PropertyMetadata(PanInertia.ListFriction, OnInertiaSettingChanged));
 
     public static readonly AdamantiumProperty InertiaSmoothRateProperty = AdamantiumProperty.Register(
         nameof(InertiaSmoothRate), typeof(double), typeof(ScrollViewer),
@@ -233,6 +242,17 @@ public class ScrollViewer : ContentControl, IScrollViewer
         if (d is ScrollViewer sv && sv._presenter != null) sv._presenter.IsMiddleButtonPanEnabled = sv.IsMiddleButtonPanEnabled;
     }
 
+    public bool FollowsEnd
+    {
+        get => GetValue<bool>(FollowsEndProperty);
+        set => SetValue(FollowsEndProperty, value);
+    }
+
+    private static void OnFollowsEndChanged(AdamantiumComponent d, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (d is ScrollViewer sv && sv._presenter != null) sv._presenter.FollowsEnd = sv.FollowsEnd;
+    }
+
     /// <summary>When true, scrolling is delegated to a virtualizing panel inside the content (item scrolling) rather
     /// than pixel-translating the whole content. Set by item controls whose panel virtualizes.</summary>
     public bool CanContentScroll
@@ -253,7 +273,8 @@ public class ScrollViewer : ContentControl, IScrollViewer
         set => SetValue(IsInertiaEnabledProperty, value);
     }
 
-    /// <summary>Flick velocity decay per second - higher stops a fling sooner (coasts less). Default 6.</summary>
+    /// <summary>Flick velocity decay per second - higher stops a fling sooner (coasts less). Default 2, as the
+    /// lists of iOS.</summary>
     public double InertiaFriction
     {
         get => GetValue<double>(InertiaFrictionProperty);
@@ -324,6 +345,7 @@ public class ScrollViewer : ContentControl, IScrollViewer
             _presenter.IsTouchScrollEnabled = IsTouchScrollEnabled;
             _presenter.IsMiddleButtonPanEnabled = IsMiddleButtonPanEnabled;
             _presenter.CanContentScroll = CanContentScroll;
+            _presenter.FollowsEnd = FollowsEnd;
             PushInertiaSettings();
             _presenter.ScrollMetricsChanged += OnScrollMetricsChanged;
         }
@@ -447,18 +469,33 @@ public class ScrollViewer : ContentControl, IScrollViewer
     public event EventHandler ScrollChanged;
 
     /// <summary>Scroll the minimum amount so <paramref name="rect"/> (in CONTENT coordinates) is fully inside the viewport
-    /// - the caret-follow primitive for a TextBox hosting its surface here. No-op until the presenter exists.</summary>
+    /// - the caret-follow primitive for a TextBox hosting its surface here. One larger than the viewport that already
+    /// fills it stays as it is. No-op until the presenter exists.</summary>
     public void BringIntoView(Rect rect)
     {
         if (_presenter == null) return;
         var off = _presenter.Offset;
         var vp = _presenter.Viewport;
-        double x = off.X, y = off.Y;
-        if (rect.X < x) x = rect.X;
-        else if (rect.Right > x + vp.Width) x = rect.Right - vp.Width;
-        if (rect.Y < y) y = rect.Y;
-        else if (rect.Bottom > y + vp.Height) y = rect.Bottom - vp.Height;
-        if (x != off.X || y != off.Y) _presenter.SetOffset(new Vector2<double>(x, y));
+        var shown = new Vector2<double>(
+            ComputeOffset(rect.X, rect.Right, off.X, vp.Width), ComputeOffset(rect.Y, rect.Bottom, off.Y, vp.Height));
+        if (shown != off) _presenter.SetOffset(shown);
+    }
+
+    // Filling the viewport, it cannot be shown any better: aligned to an edge, it would go to the other one next time.
+    private static double ComputeOffset(double start, double end, double offset, double viewport)
+    {
+        var fillsViewport = start <= offset && end >= offset + viewport;
+        if (fillsViewport)
+        {
+            return offset;
+        }
+
+        if (start < offset)
+        {
+            return start;
+        }
+
+        return end > offset + viewport ? end - viewport : offset;
     }
 
     /// <summary>Scroll so a descendant element becomes visible. Its bounds are projected from its own local space into the

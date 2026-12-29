@@ -23,7 +23,6 @@ public class DiagnosticsOverlayBehavior : Behavior<TextBlock>
 
     private const double RefreshSeconds = 0.25;   // rewrite the text ~4x/sec - readable, and cheap (no per-frame raster)
 
-    private IDisposable _fenceWait;
     private long _lastMeasure, _lastArrange, _lastBindings, _lastPresented;
     private double _windowElapsed, _windowMaxLayoutMs;
     private double _sumLayout, _sumBuild, _sumProc, _sumDraw, _sumProcs;   // per-frame sums -> averages over the window
@@ -59,8 +58,8 @@ public class DiagnosticsOverlayBehavior : Behavior<TextBlock>
     private int _second;   // index in the appended history
     private double _windowMaxRecord, _windowMaxApply;
 
-    // The same three the plate now names, kept for the FILE as well: a dump that says the build cost nothing and stops
-    // there leaves the frame unaccounted for, which is exactly where this measurement kept ending up. Maxima for the
+    // The same three the plate now names, for the FILE as well: a dump that says the build cost nothing and stops
+    // there leaves the frame unaccounted for, which is exactly where this measurement always ended up. Maxima for the
     // two waits (a spike is one frame and an average hides it) and the SUM for the collector, because what a second
     // lost to it is the whole question.
     private double _windowMaxWait, _windowMaxPresent, _windowGcMs;
@@ -81,7 +80,7 @@ public class DiagnosticsOverlayBehavior : Behavior<TextBlock>
 
     // WHO entered or left the drawn set over the last second. Every one of these is a structural change, and a
     // structural change is the one thing that can still cost a walk of the whole window - so when a spike is reproduced
-    // by hand, this is what names it. Same shape as the layout counters beside it: reset per dump, busiest second kept.
+    // by hand, this is what names it. Same shape as the layout counters beside it: reset per dump, busiest second held.
     private readonly System.Collections.Generic.Dictionary<string, int> _churn = new();
     private int _peakChurn;
 
@@ -138,7 +137,7 @@ public class DiagnosticsOverlayBehavior : Behavior<TextBlock>
 
     protected override void OnAttached(TextBlock target)
     {
-        // Statistics of the running loop: the designer has no loop to measure, and this ticker kept its preview streaming
+        // Statistics of the running loop: the designer has no loop to measure, and this ticker had its preview streaming
         // full-size frames for as long as the page was open.
         if (Adamantium.UI.Core.Design.IsDesignMode)
         {
@@ -173,7 +172,6 @@ public class DiagnosticsOverlayBehavior : Behavior<TextBlock>
         }
 
         _ticking = true;
-        _fenceWait ??= Adamantium.Graphics.GraphicsDevice.MeasureFenceWait();
         _lastSample = System.Diagnostics.Stopwatch.GetTimestamp();
         _idleShown = false;
         _quietRefreshes = 0;
@@ -193,8 +191,6 @@ public class DiagnosticsOverlayBehavior : Behavior<TextBlock>
         }
 
         _ticking = false;
-        _fenceWait?.Dispose();
-        _fenceWait = null;
         _diagnostics.CycleFinished -= OnCycleFinished;
         _refresh.Tick -= OnRefresh;
         _refresh.Stop();
@@ -296,12 +292,12 @@ public class DiagnosticsOverlayBehavior : Behavior<TextBlock>
         _sumProc   += RuntimeStats.LastRenderProcMs;
         _sumDraw   += RuntimeStats.LastRenderDrawMs;
         _sumProcs  += RuntimeStats.LastProcessorsMs;
-        _sumWait   += Adamantium.Graphics.GraphicsDevice.LastFenceWaitMs;
+        _sumWait   += RuntimeStats.LastFenceWaitMs;
         _sumPresent += RuntimeStats.LastPresentMs;
         if (RuntimeStats.LastRecordMs > _windowMaxRecord) _windowMaxRecord = RuntimeStats.LastRecordMs;
         if (RuntimeStats.LastApplyMs > _windowMaxApply) _windowMaxApply = RuntimeStats.LastApplyMs;
-        if (Adamantium.Graphics.GraphicsDevice.LastFenceWaitMs > _windowMaxWait)
-            _windowMaxWait = Adamantium.Graphics.GraphicsDevice.LastFenceWaitMs;
+        if (RuntimeStats.LastFenceWaitMs > _windowMaxWait)
+            _windowMaxWait = RuntimeStats.LastFenceWaitMs;
         if (RuntimeStats.LastPresentMs > _windowMaxPresent) _windowMaxPresent = RuntimeStats.LastPresentMs;
         if (RuntimeStats.LastProcessorsMs > _windowMaxProcs) _windowMaxProcs = RuntimeStats.LastProcessorsMs;
         if (RuntimeStats.LastBeginDrawMs > _windowMaxBegin) _windowMaxBegin = RuntimeStats.LastBeginDrawMs;
@@ -403,12 +399,12 @@ public class DiagnosticsOverlayBehavior : Behavior<TextBlock>
             // The whole RING is deliberately NOT dumped. It was 723 KB rebuilt into one string and written to disk every
             // second, on a scene otherwise doing nothing - a large-object allocation and 700 KB of I/O per second, which
             // is the instrument becoming the thing it measures. It showed as a static tab whose frame time wandered
-            // between 0.9 and 2.2 ms. Only the LONG frames are kept, which is all anybody has ever read.
+            // between 0.9 and 2.2 ms. Only the LONG frames are written, which is all anybody has ever read.
             System.IO.File.WriteAllText(System.IO.Path.Combine(LogDirectory, "incidents.log"), FrameTrace.DumpIncidents());
 
             // WHO marked layout dirty over the last second, biggest first. Reset per dump, so a drag reads as "this is
             // what one second of dragging costs" rather than as a total that only ever grows - and the BUSIEST second so
-            // far is kept beside it, because the second worth reading is never the one that happens to be current when
+            // far is added beside it, because the second worth reading is never the one that happens to be current when
             // somebody looks.
             var layout = LayoutTrace.DumpCounts();
             var total = LayoutTrace.TotalCount();
@@ -432,7 +428,7 @@ public class DiagnosticsOverlayBehavior : Behavior<TextBlock>
             lock (_churn) _churn.Clear();
 
             // ...and what the BUILD spent itself on over the same second: which half, and whether the apply was building
-            // units from scratch or updating the ones it had. Peak-kept for the same reason.
+            // units from scratch or updating the ones it had. The peak is remembered for the same reason.
             var created = RuntimeStats.UnitsCreated - _lastCreated;
             var updated = RuntimeStats.UnitsUpdated - _lastUpdated;
             var commands = RuntimeStats.CommandsApplied - _lastCommands;

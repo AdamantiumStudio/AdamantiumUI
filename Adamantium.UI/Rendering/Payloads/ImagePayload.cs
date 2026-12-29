@@ -54,8 +54,8 @@ public class ImagePayload(Brush filter, ImageSource image, Rect destinationRect,
                || !Nullable.Equals(SourceUv, payload.SourceUv)
                // Gaining or losing a frame layer SWITCHES which texture is sampled - the frame array instead of the
                // single image - so the renderer has to be rebuilt. Only the layer's NUMBER is free to change; without
-               // this the first frame (drawn before playback starts, hence layer-less) kept its single texture forever
-               // and the animation stood still while the layer number kept advancing.
+               // this the first frame (drawn before playback starts, hence layer-less) had its single texture forever
+               // and the animation stood still while the layer number went on advancing.
                || FrameLayer.HasValue != payload.FrameLayer.HasValue
                || !Equals(Image, payload.Image);
     }

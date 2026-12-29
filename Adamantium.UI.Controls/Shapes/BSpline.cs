@@ -46,16 +46,15 @@ public class BSpline : Polyline
 
     protected override void OnRender(IDrawingContext context)
     {
-        // Samples fully controls curvature (count 2 -> straight chord). FRESH geometry (see CubicBezierCurve). A B-spline
-        // is a NON-rational NURBS: the general basis with all weights = 1 (null).
+        // FRESH geometry (see Polyline). A B-spline is a NON-rational NURBS: the general basis with all weights = 1.
         if (Points.Count < 2)
         {
             return;
         }
 
-        var dense = new List<Vector2<double>>();
-        MathHelper.Curves.AppendNurbs<double>([.. Points], [], ResolveDegree(), IsUniform, 256, dense);
-        var pts = ResampledEvenly(dense, Samples);
+        var controls = Points.ToArray();
+        var pts = Flattened((steps, points) =>
+            MathHelper.Curves.AppendNurbs<double>(controls, [], ResolveDegree(), IsUniform, steps, points));
         var geometry = new StreamGeometry { IsClosed = false };
         geometry.Open().BeginFigure(pts[0], false, false).PolylineLineTo(pts.Skip(1), true);
 

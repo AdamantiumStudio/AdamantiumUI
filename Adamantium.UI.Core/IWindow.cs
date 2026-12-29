@@ -68,7 +68,7 @@ public interface IWindow : IRootVisualComponent, IContentControl
     SizeToContent SizeToContent { get; set; }
 
     /// <summary>When true the OS frame is removed (WM_NCCALCSIZE reclaims the non-client area) and the window draws its
-    /// own chrome (title bar) - the modern borderless look. WS_THICKFRAME is kept so native resize borders, Aero Snap,
+    /// own chrome (title bar) - the modern borderless look. WS_THICKFRAME stays so native resize borders, Aero Snap,
     /// the drop shadow and maximize-to-work-area still work. Read by the platform worker.</summary>
     bool UseCustomChrome { get; }
 
@@ -162,11 +162,20 @@ public interface IWindow : IRootVisualComponent, IContentControl
     /// <summary>The refresh rate of the window's monitor in hertz, set by the platform; 0 when unknown.</summary>
     double DisplayRefreshRate { get; set; }
 
+    /// <summary>How many pixels of the window's monitor show one the window draws, set by the platform; below 1 where
+    /// the desktop is drawn larger than the monitor and shrunk to it (<see cref="ScreenInfo.PixelRatio"/>).</summary>
+    double DisplayPixelRatio { get; set; }
+
     /// <summary>The ONE draggable caption region (client DIP): the bounds of the title bar's drag-area element. A point
     /// inside it is HTCAPTION (native window drag + Aero Snap); everything else - commands, buttons - stays HTCLIENT and
     /// clickable. A TitleBar publishes this on layout; the platform worker reads it (a plain Rect, thread-safe) from the
     /// OS message thread. Empty = nothing draggable (custom chrome off, or no title bar).</summary>
     Rect CaptionDragRect { get; set; }
+
+    /// <summary>The room at the sides of the caption that the system's own buttons lie over, as those of an iPad do
+    /// over a window smaller than the screen: the caption lays nothing out there. Set by the platform; zero where the
+    /// system lays none.</summary>
+    Thickness SystemButtonsInset { get; set; }
 
     /// <summary>The resize grip's bounds in client DIPs, hit-tested as the bottom-right sizing corner; empty means no
     /// grip.</summary>
@@ -177,8 +186,8 @@ public interface IWindow : IRootVisualComponent, IContentControl
     Rect InputMethodCaret { get; set; }
 
     /// <summary>Turns the input method off while the window takes text that must not pass through it - a password,
-    /// which an input method would show in clear and may remember - and back on after. Kept until the native window
-    /// exists, so a field focused before it shows is covered too.</summary>
+    /// which an input method would show in clear and may remember - and back on after. Each off is matched by an on:
+    /// it is on again once every one that turned it off turned it back on. Remembered until the native window exists.</summary>
     void SetInputMethodEnabled(bool enabled);
 
     /// <summary>Per-window DPI scale (device pixels per DIP), separate X/Y (usually equal on desktop). 1,1 = 96 DPI /
@@ -218,6 +227,9 @@ public interface IWindow : IRootVisualComponent, IContentControl
 
     /// <summary>Raised after <see cref="DpiScale"/> changes (the window moved to a monitor with a different scale).</summary>
     event EventHandler<EventArgs> DpiChanged;
+
+    /// <summary>Raised after <see cref="DisplayPixelRatio"/> changes.</summary>
+    event EventHandler<EventArgs> DisplayPixelRatioChanged;
 
     event EventHandler<EventArgs> Closed;
 

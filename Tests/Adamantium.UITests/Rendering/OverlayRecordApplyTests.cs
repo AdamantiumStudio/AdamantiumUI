@@ -117,7 +117,24 @@ public class OverlayRecordApplyTests
         Assert.That(fill?.Color, Is.EqualTo(Colors.Blue));
     }
 
-    // The transforms a record composes are its own. Kept from one record to the next, every element a popup or an adorner
+    // The device was made again and the drawing with it: an open popup reads recorded, but by a drawing that is gone.
+    [Test]
+    public void WhatAnotherDrawingRecorded_IsDrawnByANewOne()
+    {
+        var control = AddControlAt(0);
+        _cache.RecordComponents([control], Matrix4x4F.Identity);
+        Apply();
+        _cache.DisposeDeviceResources();
+
+        _factory = new FakeRenderUnitFactory();
+        _cache = new RenderCache(new DrawingContext(), _factory);
+        _cache.RecordComponents([control], Matrix4x4F.Identity);
+        Apply();
+
+        Assert.That(LiveUnitOf(control), Is.Not.Null);
+    }
+
+    // The transforms a record composes are its own. Carried from one record to the next, every element a popup or an adorner
     // ever showed stayed in memory with all it referenced - a closed menu held the whole grid it was opened over.
     [Test]
     public void EachRecord_StartsAFrameOfItsOwn()
@@ -160,17 +177,17 @@ public class OverlayRecordApplyTests
     [Test]
     public void WhatTheNextRecordLeavesOut_IsNoLongerDrawn()
     {
-        var kept = AddControlAt(0);
+        var remaining = AddControlAt(0);
         var dropped = AddControlAt(100);
-        _cache.RecordComponents([kept, dropped], Matrix4x4F.Identity);
+        _cache.RecordComponents([remaining, dropped], Matrix4x4F.Identity);
         Apply();
 
-        _cache.RecordComponents([kept], Matrix4x4F.Identity);
+        _cache.RecordComponents([remaining], Matrix4x4F.Identity);
         Apply();
 
         Assert.Multiple(() =>
         {
-            Assert.That(LiveUnitOf(kept), Is.Not.Null);
+            Assert.That(LiveUnitOf(remaining), Is.Not.Null);
             Assert.That(LiveUnitOf(dropped), Is.Null);
         });
     }

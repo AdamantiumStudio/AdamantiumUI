@@ -1,6 +1,5 @@
 <View xmlns="http://adamantium/ui"
-      xmlns:x="http://adamantium/ui/xaml/extensions"
-      xmlns:conv="clr-namespace:Adamantium.UI.Sandbox.Converters">
+      xmlns:x="http://adamantium/ui/xaml/extensions">
     <!-- Navigated into the text tab's region under the key "Paragraph"; the DataContext is the tab's own view-model. -->
     <!-- Named styles, as InDesign's: a heading based on the body, and an emphasis. -->
     <ResourceContext.Resources>
@@ -191,24 +190,24 @@
                                  GroupName="LastLine"
                                  Content="{Localize TextStrings.AlignStart}"
                                  MarginRight="6"
-                                 IsChecked="{Binding LastLineAlignment, Converter={conv:EnumToBoolConverter}, ConverterParameter=Left, Mode=TwoWay}"/>
+                                 IsChecked="{Binding LastLineAlignment, Converter={EnumToBooleanConverter}, ConverterParameter=Left, Mode=TwoWay}"/>
                     <RadioButton AutomationProperties.AutomationId="LastLineCenterRadio"
                                  Classes="Toggle"
                                  GroupName="LastLine"
                                  Content="{Localize TextStrings.AlignCenter}"
                                  MarginRight="6"
-                                 IsChecked="{Binding LastLineAlignment, Converter={conv:EnumToBoolConverter}, ConverterParameter=Center, Mode=TwoWay}"/>
+                                 IsChecked="{Binding LastLineAlignment, Converter={EnumToBooleanConverter}, ConverterParameter=Center, Mode=TwoWay}"/>
                     <RadioButton AutomationProperties.AutomationId="LastLineEndRadio"
                                  Classes="Toggle"
                                  GroupName="LastLine"
                                  Content="{Localize TextStrings.AlignEnd}"
                                  MarginRight="6"
-                                 IsChecked="{Binding LastLineAlignment, Converter={conv:EnumToBoolConverter}, ConverterParameter=Right, Mode=TwoWay}"/>
+                                 IsChecked="{Binding LastLineAlignment, Converter={EnumToBooleanConverter}, ConverterParameter=Right, Mode=TwoWay}"/>
                     <RadioButton AutomationProperties.AutomationId="LastLineJustifyRadio"
                                  Classes="Toggle"
                                  GroupName="LastLine"
                                  Content="{Localize TextStrings.Justify}"
-                                 IsChecked="{Binding LastLineAlignment, Converter={conv:EnumToBoolConverter}, ConverterParameter=Justify, Mode=TwoWay}"/>
+                                 IsChecked="{Binding LastLineAlignment, Converter={EnumToBooleanConverter}, ConverterParameter=Justify, Mode=TwoWay}"/>
                 </StackPanel>
                 <!-- The settings go on the sample only, so the controls above keep their own spacing. -->
                 <Border Width="420"
@@ -243,24 +242,24 @@
                                  GroupName="SingleWord"
                                  Content="{Localize TextStrings.AlignStart}"
                                  MarginRight="6"
-                                 IsChecked="{Binding SingleWordJustification, Converter={conv:EnumToBoolConverter}, ConverterParameter=Left, Mode=TwoWay}"/>
+                                 IsChecked="{Binding SingleWordJustification, Converter={EnumToBooleanConverter}, ConverterParameter=Left, Mode=TwoWay}"/>
                     <RadioButton AutomationProperties.AutomationId="SingleWordCenterRadio"
                                  Classes="Toggle"
                                  GroupName="SingleWord"
                                  Content="{Localize TextStrings.AlignCenter}"
                                  MarginRight="6"
-                                 IsChecked="{Binding SingleWordJustification, Converter={conv:EnumToBoolConverter}, ConverterParameter=Center, Mode=TwoWay}"/>
+                                 IsChecked="{Binding SingleWordJustification, Converter={EnumToBooleanConverter}, ConverterParameter=Center, Mode=TwoWay}"/>
                     <RadioButton AutomationProperties.AutomationId="SingleWordEndRadio"
                                  Classes="Toggle"
                                  GroupName="SingleWord"
                                  Content="{Localize TextStrings.AlignEnd}"
                                  MarginRight="6"
-                                 IsChecked="{Binding SingleWordJustification, Converter={conv:EnumToBoolConverter}, ConverterParameter=Right, Mode=TwoWay}"/>
+                                 IsChecked="{Binding SingleWordJustification, Converter={EnumToBooleanConverter}, ConverterParameter=Right, Mode=TwoWay}"/>
                     <RadioButton AutomationProperties.AutomationId="SingleWordJustifyRadio"
                                  Classes="Toggle"
                                  GroupName="SingleWord"
                                  Content="{Localize TextStrings.Justify}"
-                                 IsChecked="{Binding SingleWordJustification, Converter={conv:EnumToBoolConverter}, ConverterParameter=Justify, Mode=TwoWay}"/>
+                                 IsChecked="{Binding SingleWordJustification, Converter={EnumToBooleanConverter}, ConverterParameter=Justify, Mode=TwoWay}"/>
                 </StackPanel>
                 <Border Width="300"
                         HorizontalAlignment="Left"
@@ -311,33 +310,33 @@
                          Content="{Localize TextStrings.HyphensNone}"
                          MarginRight="6"
                          MarginBottom="6"
-                         IsChecked="{Binding Hyphens, Converter={conv:EnumToBoolConverter}, ConverterParameter=None, Mode=TwoWay}"/>
+                         IsChecked="{Binding Hyphens, Converter={EnumToBooleanConverter}, ConverterParameter=None, Mode=TwoWay}"/>
             <RadioButton Classes="Toggle"
                          GroupName="Hyphens"
                          Content="{Localize TextStrings.HyphensManual}"
                          MarginRight="6"
                          MarginBottom="6"
-                         IsChecked="{Binding Hyphens, Converter={conv:EnumToBoolConverter}, ConverterParameter=Manual, Mode=TwoWay}"/>
+                         IsChecked="{Binding Hyphens, Converter={EnumToBooleanConverter}, ConverterParameter=Manual, Mode=TwoWay}"/>
             <RadioButton Classes="Toggle"
                          GroupName="Hyphens"
                          Content="{Localize TextStrings.HyphensAuto}"
                          MarginRight="24"
                          MarginBottom="6"
-                         IsChecked="{Binding Hyphens, Converter={conv:EnumToBoolConverter}, ConverterParameter=Auto, Mode=TwoWay}"/>
+                         IsChecked="{Binding Hyphens, Converter={EnumToBooleanConverter}, ConverterParameter=Auto, Mode=TwoWay}"/>
             <RadioButton AutomationProperties.AutomationId="GreedyRadio"
                          Classes="Toggle"
                          GroupName="LineBreaking"
                          Content="{Localize TextStrings.LineAtATime}"
                          MarginRight="6"
                          MarginBottom="6"
-                         IsChecked="{Binding LineBreaking, Converter={conv:EnumToBoolConverter}, ConverterParameter=Greedy, Mode=TwoWay}"/>
+                         IsChecked="{Binding LineBreaking, Converter={EnumToBooleanConverter}, ConverterParameter=Greedy, Mode=TwoWay}"/>
             <RadioButton AutomationProperties.AutomationId="ParagraphRadio"
                          Classes="Toggle"
                          GroupName="LineBreaking"
                          Content="{Localize TextStrings.WholeParagraph}"
                          MarginRight="6"
                          MarginBottom="6"
-                         IsChecked="{Binding LineBreaking, Converter={conv:EnumToBoolConverter}, ConverterParameter=Paragraph, Mode=TwoWay}"/>
+                         IsChecked="{Binding LineBreaking, Converter={EnumToBooleanConverter}, ConverterParameter=Paragraph, Mode=TwoWay}"/>
         </WrapPanel>
 
         <!-- One column per built-in language: each text names its language, which picks the patterns. A word with

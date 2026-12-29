@@ -6,7 +6,7 @@ using NUnit.Framework;
 namespace Adamantium.UITests;
 
 /// <summary>A scope whose surface is gone keeps no marks. An element that still names it - a context menu a style shares
-/// among windows, last shown in one that closed - kept everything marked in it alive, and through that the closed window.
+/// among windows, last shown in one that closed - held everything marked in it, and through that the closed window.
 /// </summary>
 [TestFixture]
 public class ForgottenScopeTests

@@ -327,13 +327,13 @@ public class PdfPageDrawingTests
     }
 
     [Test]
-    public void PreparingCancelled_StopsQuietly_AndLeavesThePathsToTheirDraw()
+    public void PreparingCanceled_StopsQuietly_AndLeavesThePathsToTheirDraw()
     {
         var (page, session) = Draw(new TestPdf(), "0 0 m 10 0 l 5 10 l h f");
-        using var cancelled = new System.Threading.CancellationTokenSource();
-        cancelled.Cancel();
+        using var canceled = new System.Threading.CancellationTokenSource();
+        canceled.Cancel();
 
-        Assert.DoesNotThrow(() => page.PrepareForDrawing(cancelled.Token));
+        Assert.DoesNotThrow(() => page.PrepareForDrawing(canceled.Token));
         Assert.That(session.All<DrawnGeometry>().Single().Geometry.IsProcessed, Is.False);
     }
 

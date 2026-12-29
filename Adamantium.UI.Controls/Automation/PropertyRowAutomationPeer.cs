@@ -2,12 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Adamantium.UI.Core.Automation;
+using Adamantium.UI.Core.Data;
 
 namespace Adamantium.UI.Controls.Automation;
 
 /// <summary>The peer of a <see cref="PropertyRow"/>: a property called by its name, whose value is written the way its
 /// editor writes it - converted to the property's type, to every object the row stands for. A true-or-false property
-/// is toggled, a composite one opens to its parts; its editor is its child.</summary>
+/// is toggled, a composite one opens to its parts; its editor is its child. Its id is the one written on its line, else
+/// the path its line is bound by: the same in every language.</summary>
 public class PropertyRowAutomationPeer : UIComponentAutomationPeer, IValueProvider, IToggleProvider, IExpandCollapseProvider,
     IScrollItemProvider
 {
@@ -19,6 +21,29 @@ public class PropertyRowAutomationPeer : UIComponentAutomationPeer, IValueProvid
     }
 
     public override AutomationControlType ControlType => AutomationControlType.DataItem;
+
+    public override string AutomationId
+    {
+        get
+        {
+            if (base.AutomationId is { Length: > 0 } own)
+            {
+                return own;
+            }
+
+            if (_row.Definition is not { } line)
+            {
+                return string.Empty;
+            }
+
+            if (AutomationProperties.GetAutomationId(line) is { Length: > 0 } written)
+            {
+                return written;
+            }
+
+            return line.Binding is Binding { Path.Path: { Length: > 0 } path } ? path : string.Empty;
+        }
+    }
 
     /// <summary>The value as its line reads it for automation - the invariant culture's text, a date or a length in
     /// the line's own form; empty while the objects disagree.</summary>

@@ -22,11 +22,6 @@ public sealed class ImageBrush : TileBrush
         get => GetValue<ImageSource>(SourceProperty);
         set
         {
-            if (IsFrozen)
-            {
-                return;
-            }
-
             SetValue(SourceProperty, value);
         }
     }

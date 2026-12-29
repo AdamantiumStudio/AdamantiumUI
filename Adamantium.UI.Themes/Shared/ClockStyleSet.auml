@@ -257,11 +257,24 @@
                                     <Grid ColumnDefinitions="*,Auto,Auto"
                                           ColumnSpacing="16">
                                         <TextBlock><Run Text="{Localize ClockStrings.Lap}"/><Run Text=" "/><Run Text="{Binding Number}"/></TextBlock>
-                                        <TextBlock Grid.Column="1"
-                                                   Text="{Binding TimeText}"/>
-                                        <TextBlock Grid.Column="2"
-                                                   Classes="ClockLapTotal"
-                                                   Text="{Binding TotalText}"/>
+                                        <!-- The unseen time and a little room give each column one width: a line
+                                             is as wide as its last figure reaches, and a 1 ends sooner than an 8. -->
+                                        <Grid Grid.Column="1">
+                                            <TextBlock Classes="ClockLapTime"
+                                                       Text="00:00:00.00"
+                                                       Margin="0,0,3,0"
+                                                       Visibility="Hidden"/>
+                                            <TextBlock Classes="ClockLapTime"
+                                                       Text="{Binding TimeText}"/>
+                                        </Grid>
+                                        <Grid Grid.Column="2">
+                                            <TextBlock Classes="ClockLapTime"
+                                                       Text="00:00:00.00"
+                                                       Margin="0,0,3,0"
+                                                       Visibility="Hidden"/>
+                                            <TextBlock Classes="ClockLapTime ClockLapTotal"
+                                                       Text="{Binding TotalText}"/>
+                                        </Grid>
                                     </Grid>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
@@ -303,6 +316,12 @@
     <Style Selector="ListBox.ClockLaps">
         <Setter Property="MaxHeight" Value="160"/>
         <Setter Property="Margin" Value="0,8,0,0"/>
+    </Style>
+
+    <!-- Figures of one width and no pairs drawn together: the times stand in columns, one under another. -->
+    <Style Selector="TextBlock.ClockLapTime">
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular"/>
+        <Setter Property="Kerning" Value="None"/>
     </Style>
 
     <Style Selector="TextBlock.ClockLapTotal">

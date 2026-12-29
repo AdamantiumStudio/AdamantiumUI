@@ -242,7 +242,7 @@ public sealed class AnimationManager
         }
     }
 
-    // One that throws is stopped, with what it composites, and its error logged; the others go on. Kept on, it would throw
+    // One that throws is stopped, with what it composites, and its error logged; the others go on. Left on, it would throw
     // again on every tick and stop each frame there.
     private static bool Advance(IRunningAnimation animation, double deltaSeconds)
     {

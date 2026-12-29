@@ -1,8 +1,8 @@
 using System;
 using System.Text;
+using Adamantium.Apple.Foundation;
+using Adamantium.Apple.ObjectiveC;
 using Adamantium.MacOS.AppKit;
-using Adamantium.MacOS.Foundation;
-using Adamantium.MacOS.ObjectiveC;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Platforms.MacOS;
 using NUnit.Framework;
@@ -47,6 +47,32 @@ public class MacOSDragDropTests
             Assert.That(read.Get(DataFormats.Text), Is.EqualTo("Привет"));
             Assert.That(read.Contains(DataFormats.Image), Is.False);
         });
+    }
+
+    [Test]
+    public void ABareString_GoesAsText()
+    {
+        Put(new DataPackage("Item 42"));
+
+        Assert.That(new MacOSClipboard(_pasteboard).Read().Get(DataFormats.Text), Is.EqualTo("Item 42"));
+    }
+
+    [Test]
+    public void SeveralStrings_GoAsLines()
+    {
+        Put(new DataPackage(new[] { "one", "two" }));
+
+        Assert.That(new MacOSClipboard(_pasteboard).Read().Get(DataFormats.Text), Is.EqualTo("one\ntwo"));
+    }
+
+    [Test]
+    public void TextByName_GoesBeforeABareString()
+    {
+        var sent = new DataPackage("Item 42");
+        sent.Set(DataFormats.Text, "named");
+        Put(sent);
+
+        Assert.That(new MacOSClipboard(_pasteboard).Read().Get(DataFormats.Text), Is.EqualTo("named"));
     }
 
     [Test]

@@ -1,4 +1,5 @@
 using Adamantium.UI.Controls.Buttons;
+using Adamantium.UI.Core;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
@@ -36,6 +37,20 @@ public class ButtonCommandTests
         second.CanRun = true;
 
         Assert.That(button.IsEnabled, Is.True, "and only to that one");
+    }
+
+    // A view model's command lives as long as the application: it held something of every button it ever had.
+    [Test]
+    public void ADiscardedButton_LetsGoOfItsCommand()
+    {
+        var command = new SwitchableCommand { CanRun = true };
+        var button = new Button { UIContext = TreeLoop.Context, Command = command };
+        Assume.That(command.IsListenedTo, Is.True);
+
+        DiscardedVisuals.Publish(new IFundamentalUIComponent[] { button });
+        TreeLoop.Discards.Drain(int.MaxValue);
+
+        Assert.That(command.IsListenedTo, Is.False);
     }
 
     /// <summary>The parameter is part of the question: a command that answers per-argument has to be re-asked when the

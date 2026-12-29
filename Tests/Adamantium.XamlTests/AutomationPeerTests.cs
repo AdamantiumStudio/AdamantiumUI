@@ -228,6 +228,35 @@ public class AutomationPeerTests
     }
 
     [Test]
+    public void ACommandInTheQuickAccessBar_IsFoundByItsId()
+    {
+        var window = new Window
+        {
+            Width = 800,
+            Height = 600,
+            ClientWidth = 800,
+            ClientHeight = 600,
+            Content = new RibbonQuickAccess
+            {
+                Placement = RibbonQuickAccessPlacement.BelowRibbon,
+                ItemsSource = new List<WindowCommand> { new() { AutomationId = "QuickSave", ToolTip = "Save" } }
+            }
+        };
+        for (var i = 0; i < 3; i++)
+        {
+            TreeLoop.Of(window);
+            window.ApplyCurrentTheme();
+            TreeLoop.Of(window);
+            Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
+            TreeLoop.Flush(window);
+        }
+
+        var found = Descendants(window.GetAutomationPeer()).Select(peer => $"{peer.ControlType} {peer.AutomationId}");
+
+        Assert.That(found, Does.Contain($"{AutomationControlType.Button} QuickSave"));
+    }
+
+    [Test]
     public void ACaptionCommand_IsFoundByItsId_AndCalledByItsLabel()
     {
         var window = new Window

@@ -1,7 +1,7 @@
 using System;
 using Adamantium.Graphics.Core;
 using Adamantium.UI.Rendering.Retained;
-using Adamantium.Vulkan.Core;
+using Adamantium.Mathematics;
 
 namespace Adamantium.UI.Rendering;
 
@@ -23,7 +23,7 @@ public partial class RenderCache
 
     internal RecordedReplay LastRecordedReplay { get; private set; }
 
-    private void ExecuteOpsRecorded(IGraphicsDevice device, Rect2D fullScissor)
+    private void ExecuteOpsRecorded(IGraphicsDevice device, Rectangle<int> fullScissor)
     {
         if (RecordedReplayDisabled || !device.SupportsRecordedCommands || !OpsRecordable())
         {
@@ -94,7 +94,7 @@ public partial class RenderCache
         LastRecordedReplay = RecordedReplay.Recorded;
     }
 
-    private void Issue(IGraphicsDevice device, Rect2D fullScissor)
+    private void Issue(IGraphicsDevice device, Rectangle<int> fullScissor)
     {
         ExecuteOps(device, fullScissor);
         LastRecordedReplay = RecordedReplay.Issued;

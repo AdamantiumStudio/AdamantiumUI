@@ -447,7 +447,7 @@
             AddedSphere="Added a sphere."
             AddedPlane="Added a plane."
             Extruded="Extruded the selected faces."
-            Bevelled="Bevelled the selected edges."
+            Beveled="Beveled the selected edges."
             Subdivided="Subdivided the mesh."
             Unwrapped="Unwrapped the UVs."
             NewMaterial="Created a new material."

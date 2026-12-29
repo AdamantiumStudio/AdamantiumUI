@@ -62,7 +62,10 @@ internal static class TileBrushLayout
                     break;
 
                 case Stretch.None:
-                    drawn = Fit(contentWidth * scaleX, contentHeight * scaleY, viewport.Width, viewport.Height, brush, natural: true);
+                    var naturalWidth = contentWidth * scaleX;
+                    var naturalHeight = contentHeight * scaleY;
+                    drawn = Fit(naturalWidth, naturalHeight, viewport.Width, viewport.Height, brush, natural: true);
+                    uv = Cut(uv, naturalWidth, naturalHeight, viewport.Width, viewport.Height, brush);
                     break;
             }
         }
@@ -252,6 +255,20 @@ internal static class TileBrushLayout
 
         var vertical = (float)(contentAspect / tileAspect);
         return new Vector4F(uv.X, uv.Y + uv.W * (float)OffsetY(brush.AlignmentY) * (1f - vertical), uv.Z, uv.W * vertical);
+    }
+
+    private static Vector4F Cut(Vector4F uv, double contentWidth, double contentHeight, double tileWidth,
+        double tileHeight, TileBrush brush)
+    {
+        // Drawn at its own size, what of the content reaches past the tile is cut off; the alignment says what stays.
+        var shownX = (float)Math.Min(1.0, tileWidth / contentWidth);
+        var shownY = (float)Math.Min(1.0, tileHeight / contentHeight);
+
+        return new Vector4F(
+            uv.X + uv.Z * (float)OffsetX(brush.AlignmentX) * (1f - shownX),
+            uv.Y + uv.W * (float)OffsetY(brush.AlignmentY) * (1f - shownY),
+            uv.Z * shownX,
+            uv.W * shownY);
     }
 
     // One tile's size in the same units the caller's box is in - what a bake has to be made at.

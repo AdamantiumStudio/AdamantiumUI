@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Controls.Automation;
+using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Controls;
@@ -46,7 +47,23 @@ public class ListBox : Selector
     /// <summary>Raised on the same gesture, for whoever would rather have an event than a command.</summary>
     public event EventHandler<ItemActivatedEventArgs> ItemActivated;
 
-    public ListBox() => AddHandler(PointerEvents.PointerPressedEvent, new PointerPressedEventHandler(OnPressed), handledEventsToo: true);
+    public ListBox()
+    {
+        AddHandler(PointerEvents.PointerPressedEvent, new PointerPressedEventHandler(OnPressed), handledEventsToo: true);
+        AddHandler(Keyboard.TextInputEvent, new TextInputEventHandler(OnTyped));
+    }
+
+    private void OnTyped(object sender, TextInputEventArgs e)
+    {
+        if (e.Handled || Items == null || Items.Count == 0 || !IsNearestList(e.OriginalSource as IUIComponent)) return;
+
+        var found = FindTyped(e.Text, SelectedIndex);
+        if (found < 0) return;
+
+        e.Handled = true;
+        SelectOnly(found);
+        if (SelectedIndex >= 0) ShowSelected(SelectedIndex);
+    }
 
     private void OnPressed(object sender, PointerPressedEventArgs e)
     {
@@ -102,6 +119,17 @@ public class ListBox : Selector
     {
         if (e.Handled || Items == null || Items.Count == 0) return;
 
+        // What is typed in inside a row keeps the keys that move through its text.
+        if (e.OriginalSource is not TextBoxBase && FarIndex(e.Key) is { } far)
+        {
+            e.Handled = true;
+            if (far < 0) return;
+
+            SelectOnly(far);
+            if (SelectedIndex >= 0) ShowSelected(SelectedIndex);
+            return;
+        }
+
         var direction = DirectionOf(e.Key);
         if (direction == null || ItemsHostPanel is not INavigablePanel host) return;
 
@@ -126,6 +154,18 @@ public class ListBox : Selector
         SelectOnly(index);
         if (SelectedIndex >= 0) ShowSelected(SelectedIndex);
     }
+
+    private int? FarIndex(Key key) => key switch
+    {
+        Key.Home => NearestSelectable(0, 1),
+        Key.End => NearestSelectable(Items.Count - 1, -1),
+        Key.PageUp => NearestSelectable(SelectedIndex < 0 ? 0 : PageAway(SelectedIndex, -1), 1),
+        Key.PageDown => NearestSelectable(SelectedIndex < 0 ? 0 : PageAway(SelectedIndex, 1), -1),
+        _ => null
+    };
+
+    private protected override bool IsSelectable(int index) =>
+        ItemContainerGenerator.Inspect(index, container => container is not ListBoxItem { IsEnabled: false });
 
     /// <summary>The item an arrow leads to. Normally the panel's answer, from the geometry of the row the selection is
     /// on - but a selection that has been SCROLLED AWAY FROM has no container to ask about, and answering "nowhere"
@@ -251,12 +291,12 @@ public class ListBox : Selector
             return;
         }
 
-        var kept = (SelectedItems?.Cast<object>() ?? _selectedSet).Where(item => IndexOfItem(item) >= 0).ToList();
+        var remaining = (SelectedItems?.Cast<object>() ?? _selectedSet).Where(item => IndexOfItem(item) >= 0).ToList();
         var primary = IndexOfItem(SelectedItem);
-        if (primary < 0 && kept.Count > 0) primary = IndexOfItem(kept[^1]);
-        if (kept.Count == _selectedSet.Count && primary == SelectedIndex) return;
+        if (primary < 0 && remaining.Count > 0) primary = IndexOfItem(remaining[^1]);
+        if (remaining.Count == _selectedSet.Count && primary == SelectedIndex) return;
 
-        ApplySelection(kept, primary, writeBoundList: true);
+        ApplySelection(remaining, primary, writeBoundList: true);
     }
 
     private static void OnSelectedItemsChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
@@ -290,7 +330,7 @@ public class ListBox : Selector
         var primary = chosen;
         SetSelectedProperties(ref primaryIndex, ref primary);
 
-        // The source answered with another, or none: that is the selection - the one there was, when it kept its own -
+        // The source answered with another, or none: that is the selection - the one there was, when it held its own -
         // and the bound list is told of it too, but not while it is telling of a change itself.
         if (!Equals(primary, chosen))
         {

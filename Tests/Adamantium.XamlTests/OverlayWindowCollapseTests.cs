@@ -95,6 +95,29 @@ public class OverlayWindowCollapseTests
     [TestCase("Fluent")]
     [TestCase("Graphite")]
     [TestCase("MacOs")]
+    public void AnIconOfPathData_IsDrawn_AndAnElementIsShownAsItIs(string theme)
+    {
+        Use(theme);
+        var drawn = Built(canCollapse: false);
+        drawn.Icon = "M2,2 L14,14";
+        Settle(drawn);
+        var element = new Rectangle { Width = 20, Height = 20 };
+        var holding = Built(canCollapse: false);
+        holding.Icon = element;
+        Settle(holding);
+
+        var icon = (IUIComponent)drawn.GetTemplateChild("PART_Icon");
+        Assert.Multiple(() =>
+        {
+            Assert.That(icon.GetVisualDescendants().OfType<Path>().Count(), Is.EqualTo(1));
+            Assert.That(icon.GetVisualDescendants().OfType<TextBlock>(), Is.Empty);
+            Assert.That(((IUIComponent)holding.GetTemplateChild("PART_Icon")).GetVisualDescendants(), Does.Contain(element));
+        });
+    }
+
+    [TestCase("Fluent")]
+    [TestCase("Graphite")]
+    [TestCase("MacOs")]
     public void ItsButtonCollapsesTheWindowToItsTitleBarAndBack(string theme)
     {
         Use(theme);

@@ -7,7 +7,6 @@ using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.FX;
 using Adamantium.UI.Rendering.Payloads;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.Rendering;
 
@@ -46,12 +45,12 @@ internal sealed class CanvasGridCollector : SdfBatchCollector<CanvasGridItem>
 
         // No pen and no corners: the grid is the GROUND an element stands on. A stroke or a rounded corner on it would
         // be chrome, and chrome belongs to whatever frames the canvas, drawn as itself.
-        return p.Pen == null;
+        return p.Pen == null && !p.IsOutlineAlone;
     }
 
     public bool CanBatch(RectanglePayload p) => WantsBatch(p);
 
-    public bool TryAdd(RectanglePayload p, Matrix4x4F world, double opacity, Rect2D scissor, Rect logicalBounds,
+    public bool TryAdd(RectanglePayload p, Matrix4x4F world, double opacity, Rectangle<int> scissor, Rect logicalBounds,
         int transformSlot = 0, int fadeSlot = -1, int clipSlot = -1)
     {
         EnsureCpuCapacity(Count + 1);
@@ -104,7 +103,7 @@ internal sealed class CanvasGridCollector : SdfBatchCollector<CanvasGridItem>
         item.AxisColor = Straight(grid.AxisColor, alpha);
 
         // THE AXES are the one thing that does want to know where the origin is - they ARE the origin - and they are
-        // the reason the offset cannot simply be dropped. Kept, but PENNED IN: past the element there is no fragment
+        // the reason the offset cannot simply be dropped. Left in, but PENNED IN: past the element there is no fragment
         // for an axis to cover, so a value beyond it says everything a larger one would and stays exact in a float.
         // Far from home the axes are off screen, which is the truth; near home the number is small and untouched.
         var reach = Math.Abs(dest.Width) + Math.Abs(dest.Height) + 64;

@@ -355,6 +355,23 @@ public class SourceThreadBindingTests
         });
     }
 
+    // A binding through objects reads again after a change told elsewhere; one made during that read still lands.
+    [Test]
+    public void AChangeMadeWhileTheBindingReadsAgain_ReachesTheTarget()
+    {
+        var model = new NameChangedWhileReadModel();
+        var target = new TextBlock();
+        var border = new Border { UIContext = _loop.UIContext, Child = target };
+        target.SetBinding("Text", new Binding("Settings.Name") { Source = model });
+
+        Told(() => model.Name = "B");
+        model.ChangeWhileRead(() => Told(() => model.Name = "C"));
+        _loop.UIContext.Bindings.Flush();
+        _loop.UIContext.Bindings.Flush();
+
+        Assert.That(target.Text, Is.EqualTo("C"));
+    }
+
     // A text block under a border that names the source's thread: the tree passes it down.
     private TextBlock Bound(object model, string path, ISourceThread thread)
     {

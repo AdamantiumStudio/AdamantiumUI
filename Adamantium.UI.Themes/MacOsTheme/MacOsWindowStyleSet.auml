@@ -32,6 +32,7 @@
                         <Grid RowDefinitions="Auto,*">
                             <TitleBar x:Name="PART_TitleBar" Grid.Row="0"
                                     Height="{TemplateBinding TitleBarHeight}"
+                                    Padding="{TemplateBinding SystemButtonsInset}"
                                     Background="{TemplateBinding InactiveTitleBarBackground}"
                                     Foreground="{TemplateBinding InactiveTitleBarForeground}"
                                     Title="{TemplateBinding Title}"
@@ -50,7 +51,7 @@
                                     HorizontalAlignment="Right" VerticalAlignment="Bottom"
                                     Width="26" Height="26" Visibility="Collapsed"/>
 
-                            <!-- The theme-swap scrim, kept as the Fluent window has it: the ENGINE owns the state
+                            <!-- The theme-swap scrim, the same as the Fluent window has it: the ENGINE owns the state
                                  (Window.IsThemeChanging) and a theme that dropped this would silently lose the only
                                  feedback a swap gives. The spinner's template is set INLINE on purpose - a re-templated
                                  spinner gets a new owner the compositor cannot drive, and it freezes mid-swap. -->
@@ -101,6 +102,9 @@
             <Setter TargetName="PART_TitleBar" Property="Visibility" Value="Collapsed"/>
             <Setter TargetName="PART_WindowOutline" Property="BorderThickness" Value="0"/>
             <Setter TargetName="PART_WindowBorder" Property="CornerRadius" Value="0"/>
+        </PropertyTrigger>
+        <PropertyTrigger Property="ShowWindowBorder" Value="false">
+            <Setter TargetName="PART_WindowOutline" Property="BorderThickness" Value="0"/>
         </PropertyTrigger>
         <PropertyTrigger Property="ResizeMode" Value="CanResizeWithGrip">
             <Setter TargetName="PART_ResizeGripper" Property="Visibility" Value="Visible"/>

@@ -12,6 +12,7 @@ public interface IDisplayPlatform
     /// <summary>All monitors as one rectangle in physical pixels; empty when unknown.</summary>
     Rect VirtualScreen { get; }
 
-    /// <summary>Whether a window can be put at a point of the desktop; Wayland places windows itself.</summary>
+    /// <summary>Whether a window can be put at a point of the desktop; Wayland places windows itself, and so
+    /// do a page and an iPad.</summary>
     bool CanPlaceWindows => true;
 }

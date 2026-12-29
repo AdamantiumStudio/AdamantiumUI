@@ -14,7 +14,6 @@ using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Media.Imaging;
 using Adamantium.UI.FX;
 using Adamantium.UI.Rendering.Retained;
-using Adamantium.Vulkan.Core;
 using Buffer = Adamantium.Graphics.Buffer;
 
 namespace Adamantium.UI.Rendering.RenderUnits;
@@ -64,7 +63,7 @@ public abstract class UIRenderComponent : DeferredDisposableObject
 
     protected IGraphicsDevice GraphicsDevice { get; private set; }
 
-    public ColorBlendEquationEXT ColorBlendEquation { get; set; }
+    public BlendEquation ColorBlendEquation { get; set; }
 
     /// <summary>How its draws test depth; set by the unit that owns it.</summary>
     internal UIDepthTest DepthTest { get; set; }
@@ -153,7 +152,7 @@ public abstract class UIRenderComponent : DeferredDisposableObject
 
     /// <summary>The device pixels a box in this component's own units covers, clamped to the viewport: what it may use
     /// of the shared depth as scratch. False when it covers none, or a corner lies behind the eye.</summary>
-    protected bool TryDeviceBounds(float minX, float minY, float maxX, float maxY, out Rect2D bounds)
+    protected bool TryDeviceBounds(float minX, float minY, float maxX, float maxY, out Rectangle<int> bounds)
     {
         bounds = default;
         var viewports = GraphicsDevice.CurrentViewports;
@@ -201,11 +200,7 @@ public abstract class UIRenderComponent : DeferredDisposableObject
             return false;
         }
 
-        bounds = new Rect2D
-        {
-            Offset = new Offset2D { X = left, Y = top },
-            Extent = new Extent2D { Width = (uint)(right - left), Height = (uint)(bottom - top) }
-        };
+        bounds = new Rectangle<int>(left, top, right - left, bottom - top);
         return true;
     }
 
@@ -229,7 +224,7 @@ public abstract class UIRenderComponent : DeferredDisposableObject
         }
 
         GraphicsDevice.VertexType = _texturedVertices != null ? typeof(UITexturedVertex) : VertexType;
-        GraphicsDevice.PolygonMode = PolygonMode.Fill;
+        GraphicsDevice.PolygonMode = FillMode.Solid;
         GraphicsDevice.PrimitiveTopology = PrimitiveType;
         GraphicsDevice.ColorBlendEquation = ColorBlendEquation;
         DepthTesting.Apply(GraphicsDevice, DepthTest);
@@ -305,7 +300,7 @@ public class GeometryRenderComponent : UIRenderComponent
         }
 
         var world = RenderData.TransformMatrix;
-        UIBasicEffect.Wvp.SetValue(world * RenderData.ProjectionMatrix);
+        UIBasicEffect.Wvp.SetValue(GraphicsDevice.ToClipSpace(world * RenderData.ProjectionMatrix));
         UIBasicEffect.Opacity.SetValue(RenderData.Opacity);
 
         var fill = solidColor.Color.ToVector4();
@@ -339,7 +334,8 @@ public class GeometryRenderComponent : UIRenderComponent
         }
 
         var bounds = new Vector4F((float)box.X, (float)box.Y, (float)box.Width, (float)box.Height);
-        UIBasicEffect.Wvp.SetValue(RenderData.TransformMatrix * RenderData.ProjectionMatrix);
+        UIBasicEffect.Wvp.SetValue(
+            GraphicsDevice.ToClipSpace(RenderData.TransformMatrix * RenderData.ProjectionMatrix));
         UIBasicEffect.Opacity.SetValue(RenderData.Opacity);
         UIBasicEffect.FillBounds.SetValue(bounds);
         (_gradient ??= new GradientUniforms(UIBasicEffect)).Set(gradient, (float)gradient.Opacity, bounds);
@@ -373,7 +369,7 @@ public class GeometryRenderComponent : UIRenderComponent
         var tint = image.Tint.ToVector4();
         tint.W *= (float)image.Opacity;
 
-        UIBasicEffect.Wvp.SetValue(world * RenderData.ProjectionMatrix);
+        UIBasicEffect.Wvp.SetValue(GraphicsDevice.ToClipSpace(world * RenderData.ProjectionMatrix));
         UIBasicEffect.Opacity.SetValue(RenderData.Opacity);
         UIBasicEffect.FillBounds.SetValue(new Vector4F((float)box.X, (float)box.Y, (float)box.Width, (float)box.Height));
         UIBasicEffect.TexTile.SetValue(layout.Tile);
@@ -447,7 +443,7 @@ public class ImageRenderComponent : UIRenderComponent
     private SamplerState Sampler => ImageSamplers.Of(Image);
 
     /// <summary>When set, this image is backed by an externally produced shared surface. Sampled via
-    /// <see cref="Texture"/>, refreshed each frame by the latch in <see cref="PreRender"/>.</summary>
+    /// <see cref="Texture"/>, refreshed each frame by the copy in <see cref="PreRender"/>.</summary>
     public SharedSurface SharedSource { get; set; }
 
     public override bool AwaitsFrame => SharedSource?.AwaitsFrame == true;
@@ -461,8 +457,8 @@ public class ImageRenderComponent : UIRenderComponent
             return;
         }
 
-        SharedSource.LatchCopy(GraphicsDevice);
-        Texture = SharedSource.LatchedCopy;
+        SharedSource.CopyNewestFrame(GraphicsDevice);
+        Texture = SharedSource.FrameCopy;
     }
 
     public override void Render()
@@ -473,8 +469,8 @@ public class ImageRenderComponent : UIRenderComponent
             return;
         }
 
-        var world = RenderData.TransformMatrix;;
-        UIBasicEffect.Wvp.SetValue(world * RenderData.ProjectionMatrix);
+        var world = RenderData.TransformMatrix;
+        UIBasicEffect.Wvp.SetValue(GraphicsDevice.ToClipSpace(world * RenderData.ProjectionMatrix));
         UIBasicEffect.Opacity.SetValue(RenderData.Opacity);
 
         if (Background is SolidColorBrush solidColor)

@@ -162,7 +162,7 @@ public class LayoutTransformTests
         });
     }
 
-    /// <summary>The same promise for a scale, which already kept it - so the fix for rotation cannot quietly break it.</summary>
+    /// <summary>The same promise for a scale, which already met it - so the fix for rotation cannot quietly break it.</summary>
     [Test]
     public void Scale_DrawsInsideTheFootprintItReserved()
     {

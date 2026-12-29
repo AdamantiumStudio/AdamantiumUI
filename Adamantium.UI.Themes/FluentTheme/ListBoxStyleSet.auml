@@ -21,6 +21,7 @@
                                      CornerRadius="{TemplateBinding CornerRadius}">
                         <!-- Owner-qualified paths reach the ScrollViewer attached properties set on the list. -->
                         <ScrollViewer x:Name="PART_ScrollHost" CanContentScroll="True"
+                                               FollowsEnd="{TemplateBinding (ScrollViewer.FollowsEnd)}"
                                                HorizontalScrollBarVisibility="{TemplateBinding (ScrollViewer.HorizontalScrollBarVisibility)}"
                                                VerticalScrollBarVisibility="{TemplateBinding (ScrollViewer.VerticalScrollBarVisibility)}">
                             <ItemsPresenter x:Name="PART_ItemsPresenter"/>

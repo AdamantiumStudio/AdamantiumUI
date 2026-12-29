@@ -10,15 +10,14 @@ namespace Adamantium.UI.Controls.Canvases;
 /// <see cref="CanvasPane.Placement"/>; <see cref="Inset"/> says what docked panes take away. A pane in a top corner is
 /// measured with the height left above the panes in the bottom corner under it, so it never runs into them - what does
 /// not fit is the pane's to scroll. Never less than its <c>MinHeight</c>, which keeps its grip within reach on a canvas
-/// too short for both.</summary>
+/// too short for both. A press between the panes reaches the plane.</summary>
 public class CanvasChromeLayer : Panel
 {
     // The panes declared in the canvas's template; their template order is their drawing order.
     private readonly List<CanvasPane> _panes = new();
 
-    /// <summary>The layer itself is not a hit target, so presses between panes reach the plane; its panes are still tested,
-    /// which <c>IsHitTestVisible</c> would prevent.</summary>
-    public override bool HitTestCore(Vector2<double> localPoint) => false;
+    static CanvasChromeLayer() =>
+        IsSelfHitTestVisibleProperty.OverrideMetadata(typeof(CanvasChromeLayer), new PropertyMetadata(false));
 
     public static readonly AdamantiumProperty PaneInsetProperty = AdamantiumProperty.Register(nameof(PaneInset),
         typeof(Thickness), typeof(CanvasChromeLayer),
@@ -85,6 +84,7 @@ public class CanvasChromeLayer : Panel
     private void Gather()
     {
         var changed = false;
+        var order = 0;
 
         foreach (var child in Children)
         {
@@ -102,18 +102,22 @@ public class CanvasChromeLayer : Panel
                 changed = true;
             }
 
-            if (!_panes.Contains(pane))
+            // In the order they stand in, which is their drawing order and their order in a shared corner: a pane
+            // inserted before another is placed before it.
+            if (order >= _panes.Count || !ReferenceEquals(_panes[order], pane))
             {
-                _panes.Add(pane);
+                _panes.Remove(pane);
+                _panes.Insert(order, pane);
                 changed = true;
             }
+
+            order++;
         }
 
-        // ...and let go of any that left, so a template swap does not leave the layer placing panes that are gone.
-        for (var i = _panes.Count - 1; i >= 0; i--)
+        // ...and let go of any that left - all that is past the ones standing - so a template swap does not leave the
+        // layer placing panes that are gone.
+        for (var i = _panes.Count - 1; i >= order; i--)
         {
-            if (Children.Contains(_panes[i])) continue;
-
             _panes[i].Layer = null;
             _panes[i].Canvas = null;
             _panes.RemoveAt(i);
@@ -143,7 +147,8 @@ public class CanvasChromeLayer : Panel
     /// invalidating itself.</summary>
     public void SyncSelection()
     {
-        var anything = Owner is { } canvas && canvas.SelectionBounds is not null;
+        // As the frame: nothing on the plane is edited while its controls are used.
+        var anything = Owner is { IsDesignMode: true, SelectionBounds: not null };
 
         foreach (var pane in _panes)
         {
@@ -201,8 +206,8 @@ public class CanvasChromeLayer : Panel
         }
 
         var band = GetTopBand();
-        var leftRoom = RoomAbove(CanvasPanePlacement.BottomLeft, height) - band;
-        var rightRoom = RoomAbove(CanvasPanePlacement.BottomRight, height) - band;
+        var leftRoom = RoomAbove(CanvasPanePlacement.BottomLeft, area) - band;
+        var rightRoom = RoomAbove(CanvasPanePlacement.BottomRight, area) - band;
 
         foreach (var child in Children)
         {
@@ -284,8 +289,8 @@ public class CanvasChromeLayer : Panel
 
                 case CanvasPanePlacement.BottomLeft:
                     x = inset.Left;
-                    y = bottomLeft - size.Height;
-                    bottomLeft -= size.Height + gap;
+                    y = StandingY(CanvasPanePlacement.BottomLeft, bottomLeft, size, pane.Footprint, area);
+                    bottomLeft = y - gap;
                     break;
 
                 case CanvasPanePlacement.TopRight:
@@ -302,8 +307,8 @@ public class CanvasChromeLayer : Panel
 
                 case CanvasPanePlacement.BottomRight:
                     x = area.Width - inset.Right - pane.Footprint;
-                    y = bottomRight - size.Height;
-                    bottomRight -= size.Height + gap;
+                    y = StandingY(CanvasPanePlacement.BottomRight, bottomRight, size, pane.Footprint, area);
+                    bottomRight = y - gap;
                     break;
 
                 case CanvasPanePlacement.TopCenter:
@@ -326,7 +331,7 @@ public class CanvasChromeLayer : Panel
 
                 default:
                     // Asked to open at a POINT - here is where both the room and the pane's own size are known, so
-                    // here is where that point becomes the fraction everything else is kept in.
+                    // here is where that point becomes the fraction everything else is stored in.
                     if (pane.TakePending(out var asked))
                         pane.Anchor = CanvasPane.AnchorFor(asked, area, size);
 
@@ -397,15 +402,59 @@ public class CanvasChromeLayer : Panel
         return tallest > 0 ? tallest + PaneGap : 0;
     }
 
+    private double Tallest(CanvasPanePlacement placement)
+    {
+        var tallest = 0.0;
+        foreach (var pane in _panes)
+        {
+            if (pane.Placement == placement && pane.Visibility != Visibility.Collapsed && pane.DesiredSize.Height > tallest)
+                tallest = pane.DesiredSize.Height;
+        }
+
+        return tallest;
+    }
+
     private static bool TopCorner(IMeasurableComponent child) =>
         child is CanvasPane { Placement: CanvasPanePlacement.TopLeft or CanvasPanePlacement.TopRight };
 
-    private double RoomAbove(CanvasPanePlacement bottom, double height)
+    // The height left above a bottom corner's stack, standing as PlacePanes stands it - lifted over the view bar or not -
+    // so the pane in the top corner above it is given only the room that is really there.
+    private double RoomAbove(CanvasPanePlacement bottom, Size<double> area)
     {
-        var inset = PaneInset;
-        var below = Total(bottom, PaneGap, true);
+        var top = area.Height - PaneInset.Bottom;
+        var any = false;
 
-        return height - inset.Top - inset.Bottom - (below > 0 ? below + PaneGap : 0);
+        foreach (var pane in _panes)
+        {
+            if (pane.Placement != bottom || pane.Visibility == Visibility.Collapsed) continue;
+
+            top = StandingY(bottom, top, pane.DesiredSize, pane.Footprint, area) - PaneGap;
+            any = true;
+        }
+
+        return (any ? top : area.Height - PaneInset.Bottom) - PaneInset.Top;
+    }
+
+    // Where a pane in a bottom corner stands, its stack reaching down to `below`: down there, or on top of what runs
+    // along the bottom middle - the view bar - when it is wide enough to reach in under it.
+    private double StandingY(CanvasPanePlacement corner, double below, Size<double> size, double footprint,
+        Size<double> area)
+    {
+        var y = below - size.Height;
+        var gap = PaneGap;
+        var inset = PaneInset;
+
+        var centerFrom = Centered(CanvasPanePlacement.BottomCenter, area.Width, gap);
+        var centerTo = centerFrom + Total(CanvasPanePlacement.BottomCenter, gap, false);
+        if (centerTo <= centerFrom) return y;
+
+        var reaches = corner == CanvasPanePlacement.BottomLeft
+            ? inset.Left + size.Width + gap > centerFrom
+            : area.Width - inset.Right - footprint - gap < centerTo;
+        if (!reaches) return y;
+
+        var centerTop = area.Height - inset.Bottom - Tallest(CanvasPanePlacement.BottomCenter);
+        return Math.Min(y, centerTop - gap - size.Height);
     }
 
     private double Centered(CanvasPanePlacement placement, double room, double gap) =>

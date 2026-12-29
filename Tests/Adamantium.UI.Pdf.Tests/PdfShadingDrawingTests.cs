@@ -409,7 +409,7 @@ public class PdfShadingDrawingTests
     }
 
     [Test]
-    public void AFoldedPatchsNeighbour_SharesItsSideExactly()
+    public void AFoldedPatchsNeighbor_SharesItsSideExactly()
     {
         var outline = DrawPatches(
         [
@@ -531,7 +531,7 @@ public class PdfShadingDrawingTests
     }
 
     [Test]
-    public void ATriangleShrunkToALine_LeavesItsNeighboursOutlineWhole()
+    public void ATriangleShrunkToALine_LeavesItsNeighborsOutlineWhole()
     {
         var pdf = new TestPdf { Resources = "<< /Shading << /S 5 0 R >> >>" };
         byte[] stream =

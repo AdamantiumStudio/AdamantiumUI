@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Adamantium.Graphics.Core;
 using Adamantium.Imaging;
-using Adamantium.Vulkan.Core;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Rendering.Retained;
 
@@ -45,9 +44,9 @@ internal sealed class HaloFieldCache
             Dimension = TextureDimension.Texture2D,
             Format = SurfaceFormat.R8.UNorm,
             Depth = 1,
-            InitialLayout = ImageLayout.Undefined,
-            ImageAspect = ImageAspectFlagBits.ColorBit,
-            DesiredImageLayout = ImageLayout.ShaderReadOnlyOptimal,
+            InitialLayout = TextureLayout.Undefined,
+            ImageAspect = TextureAspects.Color,
+            DesiredImageLayout = TextureLayout.ShaderRead,
             MipLevels = 1,
             ArrayLayers = 1
         };
@@ -62,9 +61,9 @@ internal sealed class HaloFieldCache
     {
         foreach (var (texture, _) in _fields.Values)
         {
-            if (texture is IDisposable disposable)
+            if (texture != null)
             {
-                device.AddToDeferDisposeQueue(disposable);
+                device.AddToDeferDisposeQueue(texture);
             }
         }
 

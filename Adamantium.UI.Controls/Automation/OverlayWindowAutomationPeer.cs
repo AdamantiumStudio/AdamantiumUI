@@ -55,7 +55,7 @@ public class OverlayWindowAutomationPeer : UIComponentAutomationPeer, IWindowPro
 
     public double ZoomMaximum => 100;
 
-    /// <summary>Moves it within the window it is shown over, kept inside it, as a drag by its title bar does.</summary>
+    /// <summary>Moves it within the window it is shown over, not out of it, as a drag by its title bar does.</summary>
     public void Move(double x, double y)
     {
         if (!CanMove)

@@ -35,7 +35,7 @@ public class StructPathBindingTests
         return border;
     }
 
-    // A FIELD, which is what the maths types are made of - a path that cannot see one cannot see a position.
+    // A FIELD, which is what the math types are made of - a path that cannot see one cannot see a position.
     [Test]
     public void AFieldInsideAStructIsRead()
     {

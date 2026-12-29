@@ -20,9 +20,10 @@ public interface ICanvasNodeKind
     /// theme, which is what a catalog that has not been asked to think about color says.</summary>
     CanvasPaint Accent { get; }
 
-    /// <summary>The kind's mark - path data or a picture, as <see cref="IconPresenter"/> takes it - on the node's strip and
-    /// in the palette: a folded node is its strip alone, and a mark is read before a word. Null shows none.</summary>
-    object Icon => null;
+    /// <summary>The key of the kind's mark among the resources - path data or a picture, as <see cref="IconPresenter"/>
+    /// takes it; a picture's <c>CurrentColor</c> is the color of where it stands - on the node's strip and in the
+    /// palette: a folded node is its strip alone, and a mark is read before a word. Null shows none.</summary>
+    string Icon => null;
 
     /// <summary>A fresh specialization of this kind - one per node, never shared.</summary>
     ICanvasNodeSpecialization Create();

@@ -81,7 +81,8 @@ public static class MacOSKeys
         }
     }
 
-    private static Key Named(char character) => char.ToLowerInvariant(character) switch
+    /// <summary>The key of a letter or a sign, by what it types; None for any other.</summary>
+    internal static Key Named(char character) => char.ToLowerInvariant(character) switch
     {
         >= 'a' and <= 'z' and var letter => Key.A + (uint)(letter - 'a'),
         ';' => Key.OemSemicolon,
@@ -98,7 +99,7 @@ public static class MacOSKeys
         _ => Key.None
     };
 
-    private static bool IsLetterOrSign(Key key) => key is >= Key.A and <= Key.Z or Key.OemSemicolon or Key.OemPlus
+    internal static bool IsLetterOrSign(Key key) => key is >= Key.A and <= Key.Z or Key.OemSemicolon or Key.OemPlus
         or Key.OemComma or Key.OemMinus or Key.OemPeriod or Key.OemQuestion or Key.OemTilde or Key.OemOpenBrackets
         or Key.OemPipe or Key.OemCloseBrackets or Key.OemQuotes;
 

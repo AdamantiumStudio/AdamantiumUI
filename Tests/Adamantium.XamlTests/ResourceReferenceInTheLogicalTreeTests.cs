@@ -29,8 +29,8 @@ public class ResourceReferenceInTheLogicalTreeTests
             resources.Add("Named", named);
             app.ResourceManager.AddSource(view, resources, ResourceScope.Local);
 
-            var line = new SelectorProperty { Header = "Kind" };
-            ResourceResolver.SetDeferred(line, nameof(SelectorProperty.ItemTemplate), "Named");
+            var line = new SelectorDefinition { Header = "Kind" };
+            ResourceResolver.SetDeferred(line, nameof(SelectorDefinition.ItemTemplate), "Named");
             var before = line.ItemTemplate;
             var section = new PropertySection { Header = "General", IsExpanded = true };
             section.Properties.Add(line);

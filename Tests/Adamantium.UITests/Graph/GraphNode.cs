@@ -20,6 +20,8 @@ public class GraphNode : ICanvasNode
     private bool _isCollapsed;
     private ICanvasNodeSpecialization _specialization;
     private CanvasPaint _accent;
+    private string _problem;
+    private string _badge;
 
     public event PropertyChangedEventHandler PropertyChanged;
 
@@ -63,6 +65,19 @@ public class GraphNode : ICanvasNode
     {
         get => _accent;
         set => Set(ref _accent, value);
+    }
+
+    /// <summary>What is wrong with it, as a test says.</summary>
+    public string Problem
+    {
+        get => _problem;
+        set => Set(ref _problem, value);
+    }
+
+    public string Badge
+    {
+        get => _badge;
+        set => Set(ref _badge, value);
     }
 
     public TrackingCollection<ICanvasSocket> Inputs { get; } = new();
@@ -167,6 +182,23 @@ public class GraphNode : ICanvasNode
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(count));
     }
 
+    /// <summary>Whether it gives a copy of itself: false for a node the application does not let be copied.</summary>
+    public bool GivesCopies { get; set; } = true;
+
+    /// <summary>A node like this one, with as many sockets down each side, in no graph and wired to nothing.</summary>
+    public ICanvasNode Copy()
+    {
+        if (!GivesCopies) return null;
+
+        var copy = new GraphNode
+        {
+            Kind = Kind, Title = Title, Left = Left, Top = Top, Width = Width, IsCollapsed = IsCollapsed, Accent = Accent
+        };
+        Fit(copy.Inputs, Inputs.Count, "In");
+        Fit(copy.Outputs, Outputs.Count, "Out", Branches);
+        return copy;
+    }
+
     /// <summary>What this node is. Installing one lets it shape the sockets; what the old one had is gone with it,
     /// which is what changing a node's kind means.</summary>
     public ICanvasNodeSpecialization Specialization
@@ -210,6 +242,7 @@ public class GraphSocket : ICanvasSocket
     private string _name = string.Empty;
     private string _kind = string.Empty;
     private ICanvasNode _node;
+    private bool _isAtFault;
 
     public event PropertyChangedEventHandler PropertyChanged;
 
@@ -261,6 +294,19 @@ public class GraphSocket : ICanvasSocket
     }
 
     public TrackingCollection<CanvasConnection> Connections { get; } = new();
+
+    /// <summary>Whether its node's problem lies here, as a test says.</summary>
+    public bool IsAtFault
+    {
+        get => _isAtFault;
+        set
+        {
+            if (_isAtFault == value) return;
+
+            _isAtFault = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsAtFault)));
+        }
+    }
 
     private void Set(ref string field, string value, [CallerMemberName] string name = null)
     {

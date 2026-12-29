@@ -158,7 +158,7 @@ public partial class RibbonShellViewModel : IWindowAware
 
     [Command] private void Extrude() => LastAction = RibbonAction.Extruded;
 
-    [Command] private void Bevel() => LastAction = RibbonAction.Bevelled;
+    [Command] private void Bevel() => LastAction = RibbonAction.Beveled;
 
     [Command] private void Subdivide() => LastAction = RibbonAction.Subdivided;
 
@@ -216,7 +216,7 @@ public partial class RibbonShellViewModel : IWindowAware
     /// <summary>The module picked in the catalog's list; null while the filter keeps the pick out of it.</summary>
     [Bindable] private EditorModule _selectedModule;
 
-    /// <summary>The module the catalog tells about: the last one picked, kept when a filter takes it out of the list - a
+    /// <summary>The module the catalog tells about: the last one picked, even when a filter takes it out of the list - a
     /// module updated under "Updates" leaves that list, and is still the one being looked at.</summary>
     [Bindable] private EditorModule _shownModule;
 
@@ -251,7 +251,7 @@ public partial class RibbonShellViewModel : IWindowAware
         }
     }
 
-    // Open until the switch closes it - cancelling the token it was shown with - or its own close button does.
+    // Open until the switch closes it - canceling the token it was shown with - or its own close button does.
     private async System.Threading.Tasks.Task ShowDiagnosticsWindow()
     {
         using var shown = new System.Threading.CancellationTokenSource();

@@ -6,7 +6,6 @@ using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Media.Imaging;
 using Adamantium.UI.Core.Printing;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UITests.Printing;
 
@@ -84,6 +83,6 @@ internal sealed class XpsProbeDocument : IPrintDocument
             }
         }
 
-        return new BitmapSource((uint)width, (uint)height, 1, 1, (SurfaceFormat)Format.R8G8B8A8_UNORM, pixels);
+        return new BitmapSource((uint)width, (uint)height, 1, 1, SurfaceFormat.R8G8B8A8.UNorm, pixels);
     }
 }

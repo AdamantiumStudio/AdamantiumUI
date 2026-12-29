@@ -18,7 +18,7 @@
 
 ### Fixed
 
-- Icons baked from drawings were thrown away whenever any palette was repainted, and kept the colors of the palette
+- Icons baked from drawings were thrown away whenever any palette was repainted, and stayed in the colors of the palette
   they were baked under for every instance: a bake is now of one instance's palette.
 - A binding's `TargetNullValue` or `FallbackValue` given as a `{ResourceReference}` was remembered as missing when it was
   first asked for before its element had resources to look in.

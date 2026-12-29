@@ -1,0 +1,9 @@
+<Window xmlns="http://adamantium/ui"
+        xmlns:x="http://adamantium/ui/xaml/extensions"
+        Title="Calendars">
+    <!-- Languages without a country: a browser has to know the week of each. -->
+    <Grid Margin="8" ColumnDefinitions="*,8,*">
+        <Calendar Language="en" DisplayDate="2184-03-14" ShowWeekNumbers="True"/>
+        <Calendar Grid.Column="2" Language="de" DisplayDate="2184-03-14" ShowWeekNumbers="True"/>
+    </Grid>
+</Window>

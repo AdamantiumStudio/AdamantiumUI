@@ -5,8 +5,7 @@ using System.Threading.Tasks;
 namespace Adamantium.UI.Core.Printing;
 
 /// <summary>The system's printers, as the print dialog asks for them: which there are, what each can do, which choices
-/// go together, and the job itself. Windows answers from its spooler and print tickets, Linux and macOS from CUPS.
-/// </summary>
+/// go together, and the job itself.</summary>
 public interface IPrintPlatform
 {
     /// <summary>The printers the system knows, the default among them.</summary>

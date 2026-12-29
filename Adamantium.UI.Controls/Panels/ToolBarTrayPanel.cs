@@ -29,7 +29,7 @@ public class ToolBarTrayPanel : Panel
         var room = horizontal ? availableSize.Width : availableSize.Height;
         _bands.Clear();
 
-        // Room only between neighbours: none before the first bar or row, none after the last.
+        // Room only between neighbors: none before the first bar or row, none after the last.
         double longest = 0, across = 0;
         foreach (var bars in Children.OfType<ToolBar>()
                      .Where(bar => bar.Visibility != Visibility.Collapsed)

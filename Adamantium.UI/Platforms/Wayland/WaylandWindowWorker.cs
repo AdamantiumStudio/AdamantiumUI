@@ -189,7 +189,7 @@ internal sealed class WaylandWindowWorker : IWindowWorkerService
 
         if (platform.IsApplication)
         {
-            Input.DragDrop.RegisterNativeDropTarget(window);
+            DragDrop.RegisterNativeDropTarget(window);
         }
 
         UIContext.ThemeManager.ApplyCurrentTheme(window);
@@ -1085,7 +1085,7 @@ internal sealed class WaylandWindowWorker : IWindowWorkerService
 
         if (platform.IsApplication)
         {
-            Input.DragDrop.UnregisterNativeDropTarget(window);
+            DragDrop.UnregisterNativeDropTarget(window);
         }
 
         UIContext.UIApplication.RemoveWindow(window);

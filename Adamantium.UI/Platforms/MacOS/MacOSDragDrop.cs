@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
+using Adamantium.Apple.CoreGraphics;
+using Adamantium.Apple.Foundation;
+using Adamantium.Apple.ObjectiveC;
 using Adamantium.MacOS.AppKit;
-using Adamantium.MacOS.CoreGraphics;
-using Adamantium.MacOS.Foundation;
-using Adamantium.MacOS.ObjectiveC;
 using Adamantium.Mathematics;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Input;
@@ -42,7 +42,7 @@ internal sealed class MacOSDragDrop : INativeDragDrop
 
         lock (_lock)
             _sinks[window] = sink;
-        worker.TakeDrops(this, [OwnType, .. MacOSClipboard.DroppedTypes]);
+        worker.TakeDrops(this, [OwnType, .. Apple.PasteboardFormats.DroppedTypes]);
     }
 
     public void UnregisterDropTarget(IWindow window)
@@ -88,7 +88,7 @@ internal sealed class MacOSDragDrop : INativeDragDrop
 
     private bool Begin(MacOSWindowWorker worker, DragGhostImage ghost)
     {
-        // Let go of already: what is promised would be kept for nothing.
+        // Let go of already: what is promised would be held for nothing.
         if (!worker.IsPressed)
             return false;
 
@@ -149,7 +149,7 @@ internal sealed class MacOSDragDrop : INativeDragDrop
 
         var offered = NSDragging.OperationsOf(info);
         var allowed = Effects(offered);
-        // Come over one that a modal window kept from it, too.
+        // Come over one that a modal window withheld from it, too.
         entered |= !ReferenceEquals(_overWindow, window);
         if (entered)
         {

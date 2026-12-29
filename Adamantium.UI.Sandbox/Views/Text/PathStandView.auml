@@ -61,19 +61,19 @@
                        MarginBottom="6"/>
             <RadioButton AutomationProperties.AutomationId="PathClipRadio" Classes="Toggle" GroupName="PathOverflow"
                          Content="{Localize TextStrings.PathClip}" MarginRight="6" MarginBottom="6"
-                         IsChecked="{Binding PathOverflow, Converter={conv:EnumToBoolConverter}, ConverterParameter=Clip, Mode=TwoWay}"/>
+                         IsChecked="{Binding PathOverflow, Converter={EnumToBooleanConverter}, ConverterParameter=Clip, Mode=TwoWay}"/>
             <RadioButton AutomationProperties.AutomationId="PathExtendRadio" Classes="Toggle" GroupName="PathOverflow"
                          Content="{Localize TextStrings.PathExtend}" MarginRight="6" MarginBottom="6"
-                         IsChecked="{Binding PathOverflow, Converter={conv:EnumToBoolConverter}, ConverterParameter=Extend, Mode=TwoWay}"/>
+                         IsChecked="{Binding PathOverflow, Converter={EnumToBooleanConverter}, ConverterParameter=Extend, Mode=TwoWay}"/>
             <RadioButton AutomationProperties.AutomationId="PathEllipsisRadio" Classes="Toggle" GroupName="PathOverflow"
                          Content="{Localize TextStrings.PathEllipsis}" MarginRight="6" MarginBottom="6"
-                         IsChecked="{Binding PathOverflow, Converter={conv:EnumToBoolConverter}, ConverterParameter=Ellipsis, Mode=TwoWay}"/>
+                         IsChecked="{Binding PathOverflow, Converter={EnumToBooleanConverter}, ConverterParameter=Ellipsis, Mode=TwoWay}"/>
             <RadioButton AutomationProperties.AutomationId="PathShrinkRadio" Classes="Toggle" GroupName="PathOverflow"
                          Content="{Localize TextStrings.PathShrink}" MarginRight="6" MarginBottom="6"
-                         IsChecked="{Binding PathOverflow, Converter={conv:EnumToBoolConverter}, ConverterParameter=Shrink, Mode=TwoWay}"/>
+                         IsChecked="{Binding PathOverflow, Converter={EnumToBooleanConverter}, ConverterParameter=Shrink, Mode=TwoWay}"/>
             <RadioButton AutomationProperties.AutomationId="PathHideRadio" Classes="Toggle" GroupName="PathOverflow"
                          Content="{Localize TextStrings.PathHide}" MarginRight="24" MarginBottom="6"
-                         IsChecked="{Binding PathOverflow, Converter={conv:EnumToBoolConverter}, ConverterParameter=Hide, Mode=TwoWay}"/>
+                         IsChecked="{Binding PathOverflow, Converter={EnumToBooleanConverter}, ConverterParameter=Hide, Mode=TwoWay}"/>
             <StackPanel Orientation="Horizontal" MarginBottom="6"
                         Visibility="{Binding PathOverflow, Converter={conv:EnumVisibilityConverter}, ConverterParameter=Hide}">
                 <TextBlock x:Name="PathTurnLabel" Text="{Localize TextStrings.PathTurnLabel}" VerticalAlignment="Center"/>
@@ -88,13 +88,13 @@
         <WrapPanel Orientation="Horizontal" MarginBottom="12">
             <RadioButton AutomationProperties.AutomationId="PathAlignStartRadio" Classes="Toggle" GroupName="PathAlignment"
                          Content="{Localize TextStrings.PathAlignStart}" MarginRight="6" MarginBottom="6"
-                         IsChecked="{Binding PathAlignment, Converter={conv:EnumToBoolConverter}, ConverterParameter=Start, Mode=TwoWay}"/>
+                         IsChecked="{Binding PathAlignment, Converter={EnumToBooleanConverter}, ConverterParameter=Start, Mode=TwoWay}"/>
             <RadioButton AutomationProperties.AutomationId="PathAlignCenterRadio" Classes="Toggle" GroupName="PathAlignment"
                          Content="{Localize TextStrings.PathAlignCenter}" MarginRight="6" MarginBottom="6"
-                         IsChecked="{Binding PathAlignment, Converter={conv:EnumToBoolConverter}, ConverterParameter=Center, Mode=TwoWay}"/>
+                         IsChecked="{Binding PathAlignment, Converter={EnumToBooleanConverter}, ConverterParameter=Center, Mode=TwoWay}"/>
             <RadioButton AutomationProperties.AutomationId="PathAlignEndRadio" Classes="Toggle" GroupName="PathAlignment"
                          Content="{Localize TextStrings.PathAlignEnd}" MarginRight="24" MarginBottom="6"
-                         IsChecked="{Binding PathAlignment, Converter={conv:EnumToBoolConverter}, ConverterParameter=End, Mode=TwoWay}"/>
+                         IsChecked="{Binding PathAlignment, Converter={EnumToBooleanConverter}, ConverterParameter=End, Mode=TwoWay}"/>
             <CheckBox AutomationProperties.AutomationId="PathKeepUprightCheck"
                       Content="{Localize TextStrings.PathKeepUpright}" MarginRight="16" MarginBottom="6"
                       IsChecked="{Binding PathKeepUpright, Mode=TwoWay}"/>

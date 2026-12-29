@@ -57,9 +57,6 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
     
     public static readonly AdamantiumProperty IdProperty = AdamantiumProperty.Register(nameof(Id),
         typeof(String), typeof(FundamentalUIComponent), new PropertyMetadata(String.Empty));
-    
-    public static readonly AdamantiumProperty AllowDropProperty = AdamantiumProperty.Register(nameof(AllowDrop),
-        typeof(Boolean), typeof(FundamentalUIComponent), new PropertyMetadata(true));
 
     /// <summary>The context of the UI the element belongs to: set on a root - a window, the scene's overlay - and
     /// inherited by its whole tree, as the data context is.</summary>
@@ -67,7 +64,7 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
         typeof(UIContext), typeof(FundamentalUIComponent),
         new PropertyMetadata(null, PropertyMetadataOptions.Inherits, UIContextChangedCallBack));
 
-    // The resolved context, kept in a field: the hottest paths there are - every mark, every invalidation - ask for it,
+    // The resolved context, in a field: the hottest paths there are - every mark, every invalidation - ask for it,
     // some from other threads, and an inherited lookup is neither cheap nor safe off the element's thread.
     private volatile IUIContext _context;
 
@@ -428,7 +425,7 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
             if (_attachedStyles == null || i >= _attachedStyles.Count || _attachedStyles[i] is not { } style) continue;
 
             var stays = IsScoped(style)
-                ? !applied || IsScopedStyleKept(style, scoped)
+                ? !applied || IsScopedStyleCurrent(style, scoped)
                 : style.Selector.Match(this) &&
                   (style.Theme == null || !applied || Array.IndexOf(incoming, style) >= 0);
             if (!stays)
@@ -486,7 +483,7 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
 
     private bool IsScoped(Style style) => _scopedBands != null && _scopedBands.ContainsKey(style);
 
-    private bool IsScopedStyleKept(Style style, Dictionary<Style, int> scoped) =>
+    private bool IsScopedStyleCurrent(Style style, Dictionary<Style, int> scoped) =>
         _scopedBands != null && _scopedBands.TryGetValue(style, out var was)
         && scoped != null && scoped.TryGetValue(style, out var now) && was == now && style.HasBasesFor(this);
 
@@ -517,7 +514,7 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
         for (var i = (_attachedStyles?.Count ?? 0) - 1; i >= 0; i--)
         {
             var style = _attachedStyles[i];
-            if (IsScoped(style) && !IsScopedStyleKept(style, scoped))
+            if (IsScoped(style) && !IsScopedStyleCurrent(style, scoped))
             {
                 DetachStyles(style);
             }
@@ -550,12 +547,6 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
 
             child.RestyleScopedSubtree();
         }
-    }
-    
-    public Boolean AllowDrop
-    {
-        get => GetValue<Boolean>(AllowDropProperty);
-        set => SetValue(AllowDropProperty, value);
     }
 
     /// <summary>The component's classes, which style selectors match: the collection markup, a style or code set, or
@@ -936,6 +927,8 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
         _follows[key] = letGo;
     }
 
+    void IFundamentalUIComponent.Follow(object key, Action letGo) => Follow(key, letGo);
+
     private void LetGoOfFollowed()
     {
         var follows = _follows;
@@ -991,7 +984,7 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
         behaviors.Clear();
     }
 
-    public void AttachStyles(params ReadOnlySpan<Style> styles)
+    internal void AttachStyles(params ReadOnlySpan<Style> styles)
     {
         foreach (var style in styles)
         {
@@ -1027,7 +1020,7 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
         }
     }
 
-    public void DetachStyles()
+    internal void DetachStyles()
     {
         if (_attachedStyles == null)
         {
@@ -1041,7 +1034,7 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
         _attachedStyles.Clear();
     }
 
-    public void DetachStyles(params ReadOnlySpan<Style> styles)
+    internal void DetachStyles(params ReadOnlySpan<Style> styles)
     {
         foreach (var style in styles)
         {
@@ -1049,6 +1042,12 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
             _attachedStyles?.Remove(style);
         }
     }
+
+    void IFundamentalUIComponent.AttachStyles(params ReadOnlySpan<Style> styles) => AttachStyles(styles);
+
+    void IFundamentalUIComponent.DetachStyles() => DetachStyles();
+
+    void IFundamentalUIComponent.DetachStyles(params ReadOnlySpan<Style> styles) => DetachStyles(styles);
 
     public IFundamentalUIComponent LogicalParent => parent;
     
@@ -1350,7 +1349,7 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
                 continue;   // an author's own style that still matches stays; re-applied below
             }
 
-            if (IsScopedStyleKept(style, scoped))
+            if (IsScopedStyleCurrent(style, scoped))
             {
                 continue;
             }
@@ -1363,7 +1362,7 @@ public abstract class FundamentalUIComponent : AnimatableUIComponent, IFundament
         themes.ApplyCurrentTheme(this);
         themes.ApplyExternalStyles(this, own == null ? default : own.AsSpan());
         AttachScopedStyles();
-        // A scoped style is the same object whatever the theme: kept across a swap, its {ResourceReference}s would go on
+        // A scoped style is the same object whatever the theme: left in place by a swap, its {ResourceReference}s would go on
         // naming the old palette's brushes, which the next variant no longer recolors. They read the new one's.
         if (_scopedStylesThemeVersion != 0 && _scopedStylesThemeVersion != themes.Version && _scopedBands != null)
         {

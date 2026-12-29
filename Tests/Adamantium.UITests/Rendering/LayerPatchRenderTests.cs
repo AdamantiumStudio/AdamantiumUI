@@ -11,7 +11,6 @@ using Adamantium.UI.Core.Diagnostics;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Rendering;
-using Adamantium.Vulkan.Core;
 using NUnit.Framework;
 
 namespace Adamantium.UITests.Rendering;
@@ -235,6 +234,81 @@ public class LayerPatchRenderTests
         AssertMatchesAFullWalk(scene, Pixels(scene.Renderer), "and after all that the scene must still be drawn correctly");
     }
 
+    // A stroke is one record a point: the wire a node graph let go of stayed on screen, all but its last point.
+    [Test]
+    public void AnInkStrokeVanishing_LeavesNoneOfItsPoints()
+    {
+        using var scene = NewScene();
+        var ink = new InkBrush
+        {
+            Points = [new Vector2F(4, 4), new Vector2F(40, 12), new Vector2F(80, 4), new Vector2F(120, 12)],
+            Count = 4,
+            Color = Colors.White,
+            Thickness = 3
+        };
+        var empty = Pixels(scene.Renderer);
+
+        Show(scene.Backdrops[2], ink);
+        scene.Draw();
+        Assert.That(DifferingPixels(empty, Pixels(scene.Renderer)), Is.GreaterThan(50), "the stroke is drawn");
+
+        Show(scene.Backdrops[2], null);
+        scene.Draw();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(scene.Renderer.Cache.LastFrameReplayed, Is.True, "a vanishing stroke is patched, not walked");
+            Assert.That(DifferingPixels(empty, Pixels(scene.Renderer)), Is.Zero, "nothing of the stroke is left");
+        });
+    }
+
+    // What appears after a layer's draws and before what ended it: beside those draws, and over them. So stands a list's
+    // badge with its arrows after the value.
+    [TestCase(false, 60)]
+    [TestCase(false, 20)]
+    [TestCase(true, 60)]
+    [TestCase(true, 20)]
+    public void ControlsAppearingBetweenTwoCutOnes_AreDrawnInTheirOwnOrder(bool ellipse, double left)
+    {
+        FrameTrace.Enabled = true;
+        var device = GpuTestDevice.Device;
+        var factory = new RenderUnitFactory(device, new StubResourceFactory());
+        var stage = Placed(new Rect(0, 0, Dim, Dim));
+        var cut = Placed(new Rect(0, 0, 40, 40));
+        cut.ClipToBounds = true;
+        cut.RenderAction = s => _ = ellipse
+            ? s.DrawEllipse(new Rect(0, 0, 40, 40), Brushes.Blue, 0, 360, EllipseType.Sector)
+            : s.DrawRectangle(Brushes.Blue, new Rect(0, 0, 40, 40));
+        stage.Add(cut);
+        var stacked = new[] { Placed(new Rect(left, 0, 40, 40)), Placed(new Rect(left + 4, 4, 32, 32)), Placed(new Rect(left + 8, 8, 24, 24)) };
+        foreach (var each in stacked) stage.Add(each);
+        var last = Placed(new Rect(0, 60, 40, 40));
+        last.ClipToBounds = true;
+        last.RenderAction = s => s.DrawRectangle(Brushes.Blue, new Rect(0, 0, 40, 40));
+        stage.Add(last);
+        using var scene = new Scene
+        {
+            Renderer = new OffscreenTestRenderer(device, factory, Dim, Dim) { ClearColor = Colors.Black },
+            Root = new VisualRoot(stage, Dim, Dim),
+            Backdrops = stacked
+        };
+        scene.Draw();
+
+        var brushes = new[] { Brushes.Red, Brushes.White, Brushes.Green };
+        for (var i = 0; i < stacked.Length; i++)
+        {
+            var (brush, size) = (brushes[i], stacked[i].RenderSize);
+            stacked[i].RenderAction = s => s.DrawRectangle(brush, new Rect(0, 0, size.Width, size.Height));
+            stacked[i].Invalidate();
+        }
+
+        scene.Draw();
+
+        Assert.That(scene.Renderer.Cache.LastFrameReplayed, Is.True, $"patched, not walked: {FrameTrace.Refuser}");
+        Assert.That(scene.Renderer.Cache.LayersDescribeTheStream(out var why), Is.True, why);
+        AssertMatchesAFullWalk(scene, Pixels(scene.Renderer), "each of the three is drawn over the one before it");
+    }
+
     private sealed class StubResourceFactory : IResourceFactory
     {
         public uint MaxTextureDimension => uint.MaxValue;
@@ -243,7 +317,7 @@ public class LayerPatchRenderTests
         public ITexture CreateTexture(TextureDescription description, byte[] pixelData) => throw new NotSupportedException();
         public ITexture CreateTextureArray(TextureDescription description, IReadOnlyList<byte[]> layers) => throw new NotSupportedException();
         public ITexture ImportSharedSurface(SharedSurfaceDescriptor descriptor) => throw new NotSupportedException();
-        public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, ImageLayout desiredLayout) => throw new NotSupportedException();
+        public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, TextureLayout desiredLayout) => throw new NotSupportedException();
         public FontRenderer GetFontRenderer(IGraphicsDevice graphicsDevice) => throw new NotSupportedException();
     }
 }

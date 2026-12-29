@@ -2,6 +2,7 @@ using System.Linq;
 using Adamantium.Pdf.Document;
 using Adamantium.Pdf.Writing;
 using Adamantium.UI.Controls.Decorators;
+using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Extensions;
 using Adamantium.UI.Pdf;
@@ -52,6 +53,17 @@ public class BrushPrintFormTests
         WindowExtension.UpdateTree(border);
 
         Assert.That(VectorProbe.Of(border).DrawsVector, Is.False);
+    }
+
+    [Test]
+    public void ARunInABrushOfThePicture_IsPrintedAsAPicture()
+    {
+        var text = new TextBlock { Foreground = Brushes.Black };
+        text.Inlines.Add(new Run { Text = "plain " });
+        text.Inlines.Add(new Run { Text = "noise", Foreground = new NoiseBrush() });
+        WindowExtension.UpdateTree(text);
+
+        Assert.That(VectorProbe.Of(text).DrawsVector, Is.False);
     }
 
     // A surface of its own is a picture; one showing what lies behind the window is left off the page.

@@ -34,6 +34,8 @@
     <PaletteColor Key="ControlFillColorSecondary" Color="#12000000"/>
     <PaletteColor Key="ControlFillColorTertiary" Color="#06000000"/>
     <PaletteColor Key="ControlFillColorDisabled" Color="#08000000"/>
+    <!-- The part not reached yet of a slider, a progress bar and a ring: seen on any ground, unlike the fills above. -->
+    <PaletteColor Key="SelectionControlFillColorOff" Color="#2E000000"/>
     <PaletteColor Key="SubtleFillColorSecondary" Color="#0D000000"/>
     <PaletteColor Key="SubtleFillColorTertiary" Color="#08000000"/>
     <!-- Heavier than the dark variant's strokes on purpose: on a light ground a hairline at the same alpha disappears,
@@ -75,10 +77,12 @@
     <PaletteColor Key="SystemFillColorSuccess" Color="#1A7F37"/>
     <PaletteColor Key="SystemFillColorCaution" Color="#9A6700"/>
     <PaletteColor Key="SystemFillColorCritical" Color="#C4351C"/>
-    <!-- A message's own colour and the ground it is written on - an InfoBar of each severity. -->
+    <!-- A message's own color and the ground it is written on - an InfoBar of each severity. -->
     <PaletteColor Key="SystemFillColorAttention" Color="#0969DA"/>
     <PaletteColor Key="SystemFillColorAttentionBackground" Color="#DDF4FF"/>
     <PaletteColor Key="SystemFillColorSuccessBackground" Color="#DAFBE1"/>
+    <!-- What is written on that ground: as the color itself, or darker where it is too pale to read. -->
+    <PaletteColor Key="TextFillColorSuccess" Color="#1A7F37"/>
     <PaletteColor Key="SystemFillColorCautionBackground" Color="#FFF8C5"/>
     <PaletteColor Key="SystemFillColorCriticalBackground" Color="#FFEBE9"/>
     <!-- The mark cut in a severity icon: white on these deep fills. -->

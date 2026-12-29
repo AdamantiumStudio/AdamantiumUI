@@ -11,7 +11,7 @@ namespace Adamantium.UITests.Rendering;
 
 // A recorded segment BINDS things a patch does not rewrite - a picture's texture, a pattern's pass - so a fill whose
 // record is patched in place has to still want what its segment binds. A picture swapped for another of the same size
-// kept drawing the old one, and once that one was freed the next replay drew a freed texture and took the process down.
+// still drew the old one, and once that one was freed the next replay drew a freed texture and took the process down.
 [TestFixture]
 [Category("Gpu")]
 public class SegmentBindingPatchRenderTests

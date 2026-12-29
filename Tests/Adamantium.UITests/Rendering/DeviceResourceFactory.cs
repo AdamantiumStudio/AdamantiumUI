@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using Adamantium.Graphics.Core;
 using Adamantium.Graphics.Fonts;
 using Adamantium.Imaging;
-using Adamantium.Vulkan.Core;
 using Adamantium.UI.Core.Graphics;
 
 namespace Adamantium.UITests.Rendering;
@@ -16,9 +15,9 @@ internal sealed class DeviceResourceFactory : IResourceFactory
 
     public DeviceResourceFactory(IGraphicsDevice device) => _device = device;
 
-    public uint MaxTextureDimension => _device.Adapter.AdapterProperties.Limits.MaxImageDimension2D;
+    public uint MaxTextureDimension => _device.Adapter.MaxTextureDimension2D;
 
-    public uint MaxTextureArrayLayers => _device.Adapter.AdapterProperties.Limits.MaxImageArrayLayers;
+    public uint MaxTextureArrayLayers => _device.Adapter.MaxTextureArrayLayers;
 
     public ITexture CreateTexture(TextureDescription description, byte[] pixelData)
         => _device.CreateTexture(description, pixelData);
@@ -31,7 +30,7 @@ internal sealed class DeviceResourceFactory : IResourceFactory
     public Adamantium.Graphics.GrowingTextureArray CreateGrowingTextureArray(TextureDescription description,
         uint maxLayers) => new(_device, description, maxLayers);
 
-    public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, ImageLayout desiredLayout)
+    public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, TextureLayout desiredLayout)
         => throw new NotSupportedException();
 
     private readonly Dictionary<IGraphicsDevice, FontRenderer> _fontRenderers = new();

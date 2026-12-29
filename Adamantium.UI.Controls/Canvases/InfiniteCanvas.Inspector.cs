@@ -25,9 +25,6 @@ public partial class InfiniteCanvas
         nameof(IsInspectorOpen), typeof(Boolean), typeof(InfiniteCanvas),
         new PropertyMetadata(true, PropertyMetadataOptions.BindsTwoWayByDefault, OnInspectorPlaced));
 
-    public static readonly AdamantiumProperty HidesFoldedInspectorProperty = AdamantiumProperty.Register(
-        nameof(HidesFoldedInspector), typeof(Boolean), typeof(InfiniteCanvas), new PropertyMetadata(false));
-
     public static readonly AdamantiumProperty ShowsDrawingActionsProperty = AdamantiumProperty.Register(
         nameof(ShowsDrawingActions), typeof(Boolean), typeof(InfiniteCanvas), new PropertyMetadata(true));
 
@@ -41,8 +38,33 @@ public partial class InfiniteCanvas
     public static readonly AdamantiumProperty InspectorPanelDataProperty = AdamantiumProperty.RegisterReadOnly(
         nameof(InspectorPanelData), typeof(Object), typeof(InfiniteCanvas), new PropertyMetadata(null));
 
+    /// <summary>What the panel shows: the Inspector tab, or on the second tab the layers or the node kinds. Its tabs are
+    /// always there, folded too. The node kinds asked for where none are offered (<see cref="OffersNodes"/>) are the
+    /// layers.</summary>
+    public static readonly AdamantiumProperty InspectorFaceProperty = AdamantiumProperty.Register(
+        nameof(InspectorFace), typeof(CanvasInspectorFace), typeof(InfiniteCanvas),
+        new PropertyMetadata(CanvasInspectorFace.Properties, PropertyMetadataOptions.BindsTwoWayByDefault,
+            OnInspectorFaceChanged, (component, face) => ((InfiniteCanvas)component).Offered((CanvasInspectorFace)face)));
+
+    /// <summary>Whether the panel's second tab adds nodes as well as listing what is on the plane - a graph's does.
+    /// </summary>
+    public static readonly AdamantiumProperty OffersNodesProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(OffersNodes), typeof(Boolean), typeof(InfiniteCanvas), new PropertyMetadata(false));
+
+    /// <summary>The application's own content for the Inspector tab while something is selected, in place of the
+    /// canvas's page for the selection - as an editor's panel for a node. With nothing selected the tab shows the
+    /// canvas's own settings; null shows the canvas's own pages always.</summary>
+    public static readonly AdamantiumProperty InspectorContentProperty = AdamantiumProperty.Register(
+        nameof(InspectorContent), typeof(Object), typeof(InfiniteCanvas),
+        new PropertyMetadata(null, OnInspectorContentChanged));
+
     // What the plane is always left, however wide the panel is asked to be.
     private const double LeastPlaneWidth = 120;
+
+    // The second tab's face last shown, which turning to that tab shows again; none yet is the canvas's first choice.
+    private CanvasInspectorFace? _secondFace;
+    private AdamantiumCommand _showInspectorTab;
+    private AdamantiumCommand _showSecondTab;
 
     private ColumnDefinition _inspectorColumn;
     private GridSplitter _inspectorSplitter;
@@ -71,14 +93,6 @@ public partial class InfiniteCanvas
         set => SetValue(IsInspectorOpenProperty, value);
     }
 
-    /// <summary>Whether folding the panel hides it whole (<see cref="ShowsInspector"/> off) instead of leaving a strip -
-    /// for a control with a button of its own that shows it. Off by default.</summary>
-    public Boolean HidesFoldedInspector
-    {
-        get => GetValue<Boolean>(HidesFoldedInspectorProperty);
-        set => SetValue(HidesFoldedInspectorProperty, value);
-    }
-
     /// <summary>Whether the inspector offers a drawing's own actions (<see cref="CanvasInspector.ShowsDrawingActions"/>); on
     /// by default.</summary>
     public Boolean ShowsDrawingActions
@@ -103,34 +117,87 @@ public partial class InfiniteCanvas
     private void OnPanelDataChanged(object sender, AdamantiumPropertyChangedEventArgs e) =>
         SetReadOnlyValue(InspectorPanelDataProperty, DataContext is IUIComponent ? null : DataContext);
 
+    public CanvasInspectorFace InspectorFace
+    {
+        get => GetValue<CanvasInspectorFace>(InspectorFaceProperty);
+        set => SetValue(InspectorFaceProperty, value);
+    }
+
+    public Boolean OffersNodes
+    {
+        get => GetValue<Boolean>(OffersNodesProperty);
+        protected set
+        {
+            SetReadOnlyValue(OffersNodesProperty, value);
+            CoerceValue(InspectorFaceProperty);
+            InspectorChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    // The node kinds are only shown where they are offered; elsewhere the second tab lists the layers.
+    private CanvasInspectorFace Offered(CanvasInspectorFace face) =>
+        face == CanvasInspectorFace.Nodes && !OffersNodes ? CanvasInspectorFace.Layers : face;
+
+    private static void OnInspectorContentChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (component is InfiniteCanvas canvas) canvas.InspectorChanged?.Invoke(canvas, EventArgs.Empty);
+    }
+
+    public Object InspectorContent
+    {
+        get => GetValue(InspectorContentProperty);
+        set => SetValue(InspectorContentProperty, value);
+    }
+
+    /// <summary>Raised when what the panel shows changes: its face, whether it offers nodes, or the application's
+    /// content for it.</summary>
+    internal event EventHandler InspectorChanged;
+
+    /// <summary>Opens the panel on its Inspector tab.</summary>
+    public AdamantiumCommand ShowInspectorTabCommand =>
+        _showInspectorTab ??= new AdamantiumCommand(() => ShowInspector(CanvasInspectorFace.Properties));
+
+    /// <summary>Opens the panel on its second tab, as it was last left.</summary>
+    public AdamantiumCommand ShowSecondTabCommand =>
+        _showSecondTab ??= new AdamantiumCommand(() => ShowInspector(SecondFace));
+
+    /// <summary>The second tab's face to show when the tab is turned to.</summary>
+    internal CanvasInspectorFace SecondFace => Offered(_secondFace ?? CanvasInspectorFace.Nodes);
+
+    /// <summary>Opens the panel - unfolded - on that face. False when the application has the panel off.</summary>
+    public bool ShowInspector(CanvasInspectorFace face)
+    {
+        if (!ShowsInspector) return false;
+
+        SetCurrentValue(InspectorFaceProperty, face);
+        SetCurrentValue(IsInspectorOpenProperty, true);
+        RememberLayout();
+        return true;
+    }
+
+    private static void OnInspectorFaceChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (component is not InfiniteCanvas canvas) return;
+
+        if (e.NewValue is CanvasInspectorFace face and not CanvasInspectorFace.Properties) canvas._secondFace = face;
+
+        canvas.InspectorChanged?.Invoke(canvas, EventArgs.Empty);
+    }
+
     /// <summary>Whether the panel stands open beside the plane now: shown, and not folded.</summary>
     public Boolean IsInspectorUnfolded => GetValue<Boolean>(IsInspectorUnfoldedProperty);
 
-    /// <summary>Folds the panel, or opens it again.</summary>
+    /// <summary>Folds the panel to its strip, or opens it again.</summary>
     public AdamantiumCommand FoldInspectorCommand => _foldInspector ??= new AdamantiumCommand(FoldInspector);
 
     private void FoldInspector()
     {
-        if (HidesFoldedInspector)
-        {
-            var open = !IsInspectorUnfolded;
-            if (open)
-            {
-                SetCurrentValue(IsInspectorOpenProperty, true);
-            }
-
-            SetCurrentValue(ShowsInspectorProperty, open);
-        }
-        else
-        {
-            SetCurrentValue(IsInspectorOpenProperty, !IsInspectorOpen);
-        }
-
+        SetCurrentValue(IsInspectorOpenProperty, !IsInspectorOpen);
         RememberLayout();
     }
 
-    // A search opens the panel it is typed into, and is asked for once that has been laid out; one hidden whole stays
-    // hidden. False when the panel is open already, or has nothing to search with.
+    // A search opens the panel it is typed into, and is asked for once that has been laid out; a panel switched off stays
+    // off. False when the panel is open already, or has nothing to search with.
     private bool OpenInspectorToSearch()
     {
         if (!ShowsInspector || IsInspectorOpen || !Holds<CanvasInspector>(_inspectorPart))

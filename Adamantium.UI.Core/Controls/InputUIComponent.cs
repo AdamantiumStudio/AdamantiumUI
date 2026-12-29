@@ -800,6 +800,16 @@ public class InputUIComponent : MeasurableUIComponent, IInputComponent
         // Keyboard only: scrolling under a click would move the target from under the cursor.
         if (UIContext?.Focus.IsReturning != true)
         {
+            BringFocusRingIntoView();
+        }
+    }
+
+    // What wears the ring brought into view - the control a part of its template stands for, as a move by the keyboard
+    // brings it; one that shows no ring, nothing.
+    internal void BringFocusRingIntoView()
+    {
+        if (ShowsFocusRing)
+        {
             (FocusVisualOwner() as UIComponent)?.BringIntoView();
         }
     }
@@ -865,7 +875,7 @@ public class InputUIComponent : MeasurableUIComponent, IInputComponent
     {
         if (e.Pointer.Type != PointerType.Touch)
         {
-            CursorState.Of(this)?.Show(this, Cursor);
+            CursorState.Of(this)?.Show(this, ShownCursor);
         }
     }
 
@@ -878,7 +888,7 @@ public class InputUIComponent : MeasurableUIComponent, IInputComponent
             return;
         }
 
-        CursorState.Of(parent)?.Show(parent, parent.Cursor);
+        CursorState.Of(parent)?.Show(parent, parent.ShownCursor);
     }
 
     /// <summary>True while this element holds a pointer.</summary>

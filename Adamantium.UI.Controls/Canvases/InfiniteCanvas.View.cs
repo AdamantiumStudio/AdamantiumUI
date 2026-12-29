@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using Adamantium.Graphics.Fonts;
 using Adamantium.ProceduralGeometry.Shapes;
 using Adamantium.UI.Controls.Panels;
@@ -431,7 +432,7 @@ public partial class InfiniteCanvas : ICanvasCamera
         return true;
     }
 
-    /// <summary>Back to the view that was kept - the world's origin at one to one until a bookmark says otherwise. The
+    /// <summary>Back to the view that was saved - the world's origin at one to one until a bookmark says otherwise. The
     /// plane has no edges and therefore no corner to scroll back to, so getting lost on it has to have a way out.
     /// </summary>
     public void ResetCamera()
@@ -545,7 +546,7 @@ public partial class InfiniteCanvas : ICanvasCamera
     {
         var by = to - _travel;
 
-        // What the edge let through is what the camera travelled: a step it stops is no step, and a coast ends there.
+        // What the edge let through is what the camera traveled: a step it stops is no step, and a coast ends there.
         var before = Offset;
         SetCurrentValue(OffsetProperty, Offset + by);
         _travel += Offset - before;
@@ -617,7 +618,7 @@ public partial class InfiniteCanvas : ICanvasCamera
     }
 
     /// <summary>Draws the glass again - what the tool is making and the pointer's marks - leaving the layers under it as
-    /// they are. The canvas does it after each pointer event a tool handled and after a tool is cancelled.</summary>
+    /// they are. The canvas does it after each pointer event a tool handled and after a tool is canceled.</summary>
     public void RepaintGlass() => _front?.InvalidateRender(false);
 
     /// <summary>Everything on the plane, wherever it is - what a whole graph is, as against what can be seen of one.
@@ -647,7 +648,7 @@ public partial class InfiniteCanvas : ICanvasCamera
 
     /// <summary>Whether an item of the scene is shown on the plane now; every item by default. An item hidden stays in
     /// the scene - its place in the paint order, the history's steps that name it - but is not drawn, not reached by a
-    /// press, a band or a tool, and is neither selected nor kept selected: what a view shows of a document, not an edit
+    /// press, a band or a tool, and is neither selected nor left selected: what a view shows of a document, not an edit
     /// of it. Asked of the scene's own items; a group's children go with their group. A derived canvas that hides some
     /// calls <see cref="RefreshShown"/> whenever what it hides changes.</summary>
     protected virtual bool IsShown(ICanvasItem item) => true;
@@ -684,14 +685,14 @@ public partial class InfiniteCanvas : ICanvasCamera
     public CanvasDrawing DrawingOnGlass(IDrawingSession session, ICanvasItem item) =>
         _front?.Places.For(session, this, item);
 
-    /// <summary>A drawing on the glass for something that is not an item - a wire still being pulled - kept under
+    /// <summary>A drawing on the glass for something that is not an item - a wire still being pulled - stored under
     /// <paramref name="key"/> and stated from <paramref name="origin"/>, in world units. Null when the canvas has no
     /// glass. Only while the glass is being drawn.</summary>
     public CanvasDrawing DrawingOnGlass(IDrawingSession session, object key, Vector2<double> origin) =>
         _front?.Places.For(session, this, key, origin, CanvasTransform.None, default);
 
     /// <summary>The world rectangle an item is cut to as it is drawn, or <see cref="Rect.Empty"/> - the default - for none:
-    /// a mark kept inside the sheet it was made on. The cut follows the camera without the item being drawn again.
+    /// a mark confined to the sheet it was made on. The cut follows the camera without the item being drawn again.
     /// </summary>
     protected internal virtual Rect ClipOf(ICanvasItem item) => Rect.Empty;
 
@@ -707,7 +708,7 @@ public partial class InfiniteCanvas : ICanvasCamera
     /// is held is at the very top, or off the screen entirely.</summary>
     public bool ChromeGoesOnGlass => _chromeOnGlass;
 
-    /// <summary>Draws the frame round what is selected, with placements kept by <paramref name="places"/>.</summary>
+    /// <summary>Draws the frame round what is selected, with placements held by <paramref name="places"/>.</summary>
     internal void DrawChrome(IDrawingSession session, CanvasPlacements places)
     {
         // Not while the controls are being USED: nothing on the plane can be edited in that mode, and a frame drawn
@@ -1108,7 +1109,7 @@ public partial class InfiniteCanvas : ICanvasCamera
         return new Rect(frame.X - clear, frame.Y - clear, frame.Width + clear * 2, frame.Height + clear * 2);
     }
 
-    // A pen per brush, kept: these are drawn on every frame there is a selection, and a pen built per frame allocates
+    // A pen per brush, cached: these are drawn on every frame there is a selection, and a pen built per frame allocates
     // for every framed thing on screen.
     private static Pen PenOf(Brush brush, ref Pen pen, ref Brush was)
     {
@@ -1148,6 +1149,7 @@ public partial class InfiniteCanvas : ICanvasCamera
         _chromeLayer = GetTemplateChild("PART_Chrome") as CanvasChromeLayer;
         if (_chromeLayer != null) _chromeLayer.Owner = this;
 
+        ShowAppPanes();
         SyncChrome();
 
         ApplyDesignMode();
@@ -1160,7 +1162,7 @@ public partial class InfiniteCanvas : ICanvasCamera
         _overlayRoot = GetTemplateChild("PART_OverlayRoot") as InputUIComponent ?? _overlay;
         _overlayGrip = GetTemplateChild("PART_OverlayGrip") as ButtonBase;
 
-        // The inset the THEME asked for, kept before placing overwrites the margin.
+        // The inset the THEME asked for, saved before placing overwrites the margin.
         _inset = _overlayRoot?.Margin ?? new Thickness(0);
 
         if (_overlayRoot != null)
@@ -1197,6 +1199,8 @@ public partial class InfiniteCanvas : ICanvasCamera
 
         if (_chromeLayer != null)
         {
+            // Out of the old layer before it lets go, so the next template's layer can take them.
+            HideAppPanes();
             _chromeLayer.Release();
             _chromeLayer.Owner = null;
         }
@@ -1281,7 +1285,7 @@ public partial class InfiniteCanvas : ICanvasCamera
         if ((e.GetPosition(ViewportElement) - _overlayFrom).Length() > 3)
             _overlayMoved = true;
 
-        // Kept INSIDE the canvas: a panel dragged off the edge is a panel nobody can get back.
+        // Held INSIDE the canvas: a panel dragged off the edge is a panel nobody can get back.
         SetCurrentValue(OverlayPlacementProperty, CanvasOverlayPlacement.Free);
         SetCurrentValue(OverlayOffsetProperty, new Vector2<double>(
             Math.Clamp(wanted.X, 0, Math.Max(0, room.Width - size.Width)),
@@ -1353,6 +1357,54 @@ public partial class InfiniteCanvas : ICanvasCamera
     }
 
     // THE CANVAS'S OWN PANELS, which the template brought - plus any the canvas puts up while it is running.
+    // THE APPLICATION'S PANES, in the layer after the template's own, in the collection's order - their drawing order and
+    // their order in a shared corner.
+    private void OnAppPanesChanged(object sender, NotifyCollectionChangedEventArgs e)
+    {
+        ShowAppPanes();
+        SyncChrome();
+    }
+
+    // Only what changed comes out or goes in: a pane taken out of the layer and put back loses the keyboard and the
+    // pointer, and one the person is typing in must not because another was added beside it.
+    private void ShowAppPanes()
+    {
+        if (_chromeLayer == null) return;
+
+        var layer = _chromeLayer.Children;
+
+        for (var i = _appPanesShown.Count - 1; i >= 0; i--)
+        {
+            if (AppPanes.Contains(_appPanesShown[i])) continue;
+
+            layer.Remove(_appPanesShown[i]);
+            _appPanesShown.RemoveAt(i);
+        }
+
+        for (var k = 0; k < AppPanes.Count; k++)
+        {
+            var pane = AppPanes[k];
+            if (k < _appPanesShown.Count && ReferenceEquals(_appPanesShown[k], pane)) continue;
+
+            // Moved: out from where it was, in where it now goes.
+            if (_appPanesShown.Remove(pane)) layer.Remove(pane);
+
+            var at = k < _appPanesShown.Count
+                ? layer.IndexOf(_appPanesShown[k])
+                : _appPanesShown.Count > 0 ? layer.IndexOf(_appPanesShown[^1]) + 1 : layer.Count;
+
+            layer.Insert(at, pane);
+            _appPanesShown.Insert(k, pane);
+        }
+    }
+
+    private void HideAppPanes()
+    {
+        foreach (var pane in _appPanesShown) _chromeLayer?.Children.Remove(pane);
+
+        _appPanesShown.Clear();
+    }
+
     private void SyncChrome()
     {
         if (_chromeLayer == null) return;
@@ -1504,12 +1556,12 @@ public partial class InfiniteCanvas : ICanvasCamera
         _layers.InvalidateArrange();
 
         // ...AND THE WHOLE STACK RECORDED AGAIN, not patched: a layer appearing or going means controls have changed
-        // parents, and what is kept of a frame is kept per element - patched, such an element simply stops being
+        // parents, and what stays of a frame stays per element - patched, such an element simply stops being
         // drawn. Only when the stack itself changed, which is rare.
         InvalidateRender(true);
     }
 
-    // A layer taken off the stack LETS GO of the controls it still holds. Left in it, a control kept the dead layer as its
+    // A layer taken off the stack LETS GO of the controls it still holds. Left in it, a control still had the dead layer as its
     // parent - out of the tree, yet not free - and the layer lived on through it.
     private static void Release(IMeasurableComponent layer)
     {
@@ -1614,7 +1666,7 @@ public partial class InfiniteCanvas : ICanvasCamera
             }
         }
 
-        // A plane with edges is kept on screen against the viewport as it now is - and against the panels docked over it.
+        // A plane with edges stays on screen against the viewport as it now is - and against the panels docked over it.
         if (HasPlaneBounds && (resized || !Same(_chromeLayer?.Inset() ?? new Thickness(0), _clampedInset)))
         {
             _clampedInset = _chromeLayer?.Inset() ?? new Thickness(0);

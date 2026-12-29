@@ -85,7 +85,7 @@ public class BuildPlanParityTests
         Assert.That(errors, Is.Empty, AumlCodegenHarness.Errors(errors));
 
         var diagnostics = new List<string>();
-        var lowered = AumlLoader.Lower(auml, null, diagnostics, SourcePath);
+        var lowered = AumlLoader.Lower(auml, null, new ListDiagnosticSink(diagnostics), SourcePath);
         Assert.That(lowered?.Plan, Is.Not.Null, string.Join(" | ", diagnostics));
 
         var printed = new TextGenerator();

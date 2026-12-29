@@ -51,7 +51,7 @@ public partial class RenderCache
         return _describedUnits;
     }
 
-    // Kept between frames: the verifier asks every frame it checks, and each answer is a scene-sized collection. Read only
+    // Reused between frames: the verifier asks every frame it checks, and each answer is a scene-sized collection. Read only
     // on the drawing thread, until the next ask.
     private readonly List<Core.Graphics.IRenderUnit> _describedUnits = [];
     private readonly Dictionary<Core.Graphics.IRenderUnit, int> _describedOrder = new();

@@ -47,15 +47,15 @@ public class UniverseServiceTests
         Assert.That(service.Universes, Is.Empty);
     }
 
-    // Cancelled while it was being made, it is retired: shut down with the rest, never left with no one to remove it.
+    // Canceled while it was being made, it is retired: shut down with the rest, never left with no one to remove it.
     [Test]
-    public void AUniverseCancelledWhileMade_IsRetired()
+    public void AUniverseCanceledWhileMade_IsRetired()
     {
         var service = new UniverseService();
         using var cancel = new CancellationTokenSource();
         RecordingUniverse recorder = null;
 
-        Assert.That(async () => await service.CreateUniverseAsync("cancelled", () =>
+        Assert.That(async () => await service.CreateUniverseAsync("canceled", () =>
         {
             var made = RecordingUniverse.Make(out recorder);
             cancel.Cancel();

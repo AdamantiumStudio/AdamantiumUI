@@ -8,7 +8,7 @@ namespace Adamantium.UI.Pdf;
 
 /// <summary>The pages of a PDF document to print, each at its own size, as they are printed: optional content by its
 /// print state, the annotations marked to be printed. The document is read by this alone, one call at a time - the
-/// preview, then the print job - so give it one nothing else reads. The pages last read are kept while this lives: let
+/// preview, then the print job - so give it one nothing else reads. The pages last read stay while this lives: let
 /// go of it once printed.</summary>
 public sealed class PdfPrintDocument : IPrintDocument
 {
@@ -16,7 +16,7 @@ public sealed class PdfPrintDocument : IPrintDocument
     private const double DipsPerPoint = 96.0 / 72.0;
 
     // The pages last read: the preview draws a sheet again on every repaint, several pages to a sheet each.
-    private const int PagesKept = 16;
+    private const int MostCachedPages = 16;
 
     private static readonly PdfPageDrawingOptions ForPrint = new() { Print = true };
 
@@ -53,15 +53,15 @@ public sealed class PdfPrintDocument : IPrintDocument
 
     private PdfPageDrawing Read(int index)
     {
-        if (_read.TryGetValue(index, out var kept))
+        if (_read.TryGetValue(index, out var cached))
         {
-            return kept;
+            return cached;
         }
 
         var drawing = PdfPageDrawing.Build(_document, _document.Pages[index], ForPrint);
         _read[index] = drawing;
         _readOrder.Enqueue(index);
-        if (_readOrder.Count > PagesKept)
+        if (_readOrder.Count > MostCachedPages)
         {
             _read.Remove(_readOrder.Dequeue());
         }

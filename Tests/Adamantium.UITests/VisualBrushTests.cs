@@ -17,10 +17,10 @@ public class VisualBrushTests
     private static BitmapSource Picture(uint size = 4) =>
         new(size, size, 1, 1, SurfaceFormat.B8G8R8A8.UNorm, new byte[size * size * 4]);
 
-    // A SOURCE nobody holds any more goes: being painted from once is no reason to live for ever. The raster kept every
+    // A SOURCE nobody holds any more goes: being painted from once is no reason to live for ever. The raster held every
     // source it had ever watched in a set of its own and never took one out.
     [Test]
-    public void ASourceNothingHolds_IsNotKeptByTheRaster()
+    public void ASourceNothingHolds_IsNotHeldByTheRaster()
     {
         var gone = Watched();
 
@@ -35,7 +35,7 @@ public class VisualBrushTests
 
     // ...and a source that lives on does not keep an element thrown away after drawing with it.
     [Test]
-    public void AnOwnerThrownAway_IsNotKeptByASourceThatLivesOn()
+    public void AnOwnerThrownAway_IsNotHeldByASourceThatLivesOn()
     {
         var source = new Border();
         var gone = Drawn(source);
@@ -56,7 +56,7 @@ public class VisualBrushTests
     // A source that CHANGED goes too. A change marks it "to be woken"; the mark sat in a strong set of its own until a wake
     // cleared it, and a wake that never ran - no dispatcher, a page swapped out first - left it holding the whole page.
     [Test]
-    public void ASourceThatChangedAndWasLetGo_IsNotKeptByTheRaster()
+    public void ASourceThatChangedAndWasLetGo_IsNotHeldByTheRaster()
     {
         var gone = Changed();
 

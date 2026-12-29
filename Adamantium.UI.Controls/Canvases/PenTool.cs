@@ -96,7 +96,7 @@ public class PenTool : ICanvasTool
         }
 
         // Points closer together than this are not a shape, they are the pointer reporting whole pixels while the hand
-        // holds still. Kept OUT of the stroke rather than smoothed away afterwards: a point that was never recorded
+        // holds still. Left OUT of the stroke rather than smoothed away afterwards: a point that was never recorded
         // costs nothing to draw, to hit-test or to save.
         if ((e.Screen - drawing.From).Length() < MinimumStep) return;
 

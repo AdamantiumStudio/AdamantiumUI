@@ -96,12 +96,22 @@
     <ItemGroup>
       <_AdamantiumAnalyzerPackage Include="@(AdamantiumEngineReference->WithMetadataValue('Role', 'AnalyzerAndLibrary'))" />
       <_AdamantiumAnalyzerPackage Include="@(AdamantiumEngineReference->WithMetadataValue('Role', 'Analyzer'))" />
-      <!-- Each package's assembly by the package's id; those of the packages above kept, the rest dropped. -->
+      <!-- Each package's assembly by the package's id; those of the packages above stay, the rest dropped. -->
       <_AdamantiumPackageAssembly Include="%(ReferencePath.NuGetPackageId)" Assembly="%(ReferencePath.Identity)"
                                   Condition="'%(ReferencePath.NuGetPackageId)' != ''" />
       <_AdamantiumOtherAssembly Include="@(_AdamantiumPackageAssembly)" Exclude="@(_AdamantiumAnalyzerPackage)" />
       <_AdamantiumAnalyzerAssembly Include="@(_AdamantiumPackageAssembly)" Exclude="@(_AdamantiumOtherAssembly)" />
       <Analyzer Include="@(_AdamantiumAnalyzerAssembly->'%(Assembly)')" />
+    </ItemGroup>
+  </Target>
+
+  <!-- From source a generator hands over the assemblies it loads too, marked as no runtime dependency. A project hosting
+       it references those itself, and that mark would leave them out of its deps.json: the program would not find them. -->
+  <Target Name="AdamantiumHostedGeneratorAlone" AfterTargets="ResolveProjectReferences" Condition="'$(UseEngineSource)' == 'true'">
+    <ItemGroup>
+      <_ResolvedProjectReferencePaths Remove="@(_ResolvedProjectReferencePaths)"
+                                      Condition="'%(_ResolvedProjectReferencePaths.Role)' == 'HostedGenerator' And
+                                                 '%(_ResolvedProjectReferencePaths.IncludeRuntimeDependency)' == 'false'" />
     </ItemGroup>
   </Target>
 
@@ -133,7 +143,7 @@
     <PackageReference Include="@(QuantumBindingUtilsReference)" Version="$(QuantumBindingUtilsVersion)" />
   </ItemGroup>
 
-  <!-- These name an assembly, not a file: kept out of the IDE's tree, which shows them as missing files. After the
+  <!-- These name an assembly, not a file: left out of the IDE's tree, which shows them as missing files. After the
        references are made from them, so the references keep being shown. -->
   <ItemGroup>
     <AdamantiumEngineReference Update="@(AdamantiumEngineReference)" Visible="false" />

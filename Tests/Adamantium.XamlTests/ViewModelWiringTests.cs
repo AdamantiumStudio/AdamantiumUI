@@ -10,6 +10,7 @@ using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Core.Templates;
+using Adamantium.UI.Input;
 using NUnit.Framework;
 
 namespace Adamantium.XamlTests;
@@ -140,7 +141,7 @@ public class ViewModelWiringTests
     public void InAContextWithNoServices_AView_KeepsWhatItInherits()
     {
         var parentVm = new object();
-        var parent = new ContentControl { DataContext = parentVm, UIContext = IUIContext.Create(new UIDispatcher(), null, null) };
+        var parent = new ContentControl { DataContext = parentVm, UIContext = IUIContext.Create(new UIDispatcher(), null, null, new DragSession()) };
         var view = new FooView();
 
         parent.AddLogicalChild(view);

@@ -23,8 +23,8 @@ public sealed class StrokeSettings : AdamantiumViewModel
     public double OverlapAlpha { get => _overlapAlpha; set => SetProperty(ref _overlapAlpha, value); }
 
     // Curve tessellation density: number of points each Bézier/NURBS/B-spline is sampled into (evenly by arc length).
-    // 0 = automatic (~3px spacing). The curves bind their Samples to this so the panel drives them all.
-    private double _samples = 32;   // demo slider START only; the real default lives on CurveBase.Samples (32)
+    // 0 = as many as it takes to look smooth. The curves bind their Samples to this so the panel drives them all.
+    private double _samples;
     public double Samples { get => _samples; set => SetProperty(ref _samples, value); }
 
     // --- NURBS playground (the demo NURBS has 6 control points) --------------------------------------------------------
@@ -179,6 +179,16 @@ public sealed class StrokeSettings : AdamantiumViewModel
         Color2 = new Color(125, 211, 252),
     };
 
+    private readonly FractalBrush _fractalBrush = new()
+    {
+        // Newton's basins color the edges too, where a border is; not animated, as they fade to black then.
+        Formula = FractalFormula.Newton,
+        Zoom = 0.7,
+        Iterations = 40,
+        Color1 = new Color(255, 136, 0),
+        Color2 = new Color(56, 189, 248),
+    };
+
     private readonly ImageBrush _imageBrush = new()
     {
         Source = BitmapImageCache.GetOrCreate(
@@ -235,6 +245,7 @@ public sealed class StrokeSettings : AdamantiumViewModel
         StrokeBrushKind.RadialGradient => _radialBrush,
         StrokeBrushKind.Pattern => _patternBrush,
         StrokeBrushKind.Noise => _noiseBrush,
+        StrokeBrushKind.Fractal => _fractalBrush,
         StrokeBrushKind.Image => _imageBrush,
         StrokeBrushKind.AtlasLayer => _layerBrush,
         _ => _strokeBrush,

@@ -17,7 +17,7 @@
                         <ItemsControl ItemsSource="{TemplateBinding ColorPlaces}">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
-                                    <UniformGrid Columns="10"/>
+                                    <UniformGrid Columns="10" Width="220" HorizontalAlignment="Left"/>
                                 </ItemsPanelTemplate>
                             </ItemsControl.ItemsPanel>
                         </ItemsControl>
@@ -30,7 +30,7 @@
                             <ItemsControl ItemsSource="{TemplateBinding RecentPlaces}">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
-                                        <UniformGrid Columns="10"/>
+                                        <UniformGrid Columns="10" Width="220" HorizontalAlignment="Left"/>
                                     </ItemsPanelTemplate>
                                 </ItemsControl.ItemsPanel>
                             </ItemsControl>

@@ -7,7 +7,7 @@ using NUnit.Framework;
 
 namespace Adamantium.UITests;
 
-// An ellipse's angles are kept as written - any start, a sweep either way and of any size - and drawn and hit as the part
+// An ellipse's angles stay as written - any start, a sweep either way and of any size - and drawn and hit as the part
 // of the ellipse they cover (ArcSpan).
 [TestFixture]
 public class EllipseAngleTests
@@ -15,7 +15,7 @@ public class EllipseAngleTests
     [TestCase(270, 45)]
     [TestCase(-90, -45)]
     [TestCase(450, 720)]
-    public void TheAngles_AreKeptAsWritten(double start, double sweep)
+    public void TheAngles_StayAsWritten(double start, double sweep)
     {
         var arc = new Ellipse { StartAngle = start, SweepAngle = sweep };
 

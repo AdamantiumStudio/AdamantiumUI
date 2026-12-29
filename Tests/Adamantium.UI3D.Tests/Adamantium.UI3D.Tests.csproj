@@ -19,6 +19,8 @@
 
     <ItemGroup>
       <ProjectReference Include="..\..\Adamantium.UI3D\Adamantium.UI3D.csproj" />
+      <!-- What it completes in a plate's markup. -->
+      <ProjectReference Include="..\..\Adamantium.UI.LanguageServer\Adamantium.UI.LanguageServer.csproj" />
     </ItemGroup>
 
     <!-- A game's plates written in markup: generated as a game's are. -->

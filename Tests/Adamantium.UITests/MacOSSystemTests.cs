@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Text;
+using Adamantium.UI.Platforms;
 using Adamantium.UI.Platforms.MacOS;
 using NUnit.Framework;
 
@@ -131,16 +132,16 @@ public class MacOSSystemTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(MacOSFileTypeList.Offered([pictures, null, new FileType("Anything")]), Is.EqualTo(new[] { pictures }));
-            Assert.That(MacOSFileTypeList.Offered(null), Is.Empty);
-            Assert.That(MacOSFileTypeList.ExtensionsOf(pictures), Is.EqualTo(new[] { "png", "jpg" }));
-            Assert.That(MacOSFileTypeList.ExtensionsOf(new FileType("All files", "*")), Is.Empty);
-            Assert.That(MacOSFileTypeList.Renamed("a.b.PNG", pictures, new FileType("Text", "txt")), Is.EqualTo("a.b.txt"));
-            Assert.That(MacOSFileTypeList.Renamed("a.zip", pictures, new FileType("Text", "txt")), Is.EqualTo("a.zip"));
-            Assert.That(MacOSFileTypeList.Renamed("a", pictures, new FileType("Text", "txt")), Is.EqualTo("a"));
-            Assert.That(MacOSFileTypeList.Renamed("a.png", pictures, new FileType("All files", "*")), Is.EqualTo("a.png"));
-            Assert.That(MacOSFileTypeList.NameOf(pictures), Is.EqualTo("Pictures"));
-            Assert.That(MacOSFileTypeList.NameOf(new FileType(null, "png", "jpg")), Is.EqualTo("*.png, *.jpg"));
+            Assert.That(FileTypes.Offered([pictures, null, new FileType("Anything")]), Is.EqualTo(new[] { pictures }));
+            Assert.That(FileTypes.Offered(null), Is.Empty);
+            Assert.That(FileTypes.ExtensionsOf(pictures), Is.EqualTo(new[] { "png", "jpg" }));
+            Assert.That(FileTypes.ExtensionsOf(new FileType("All files", "*")), Is.Empty);
+            Assert.That(FileTypes.Renamed("a.b.PNG", pictures, new FileType("Text", "txt")), Is.EqualTo("a.b.txt"));
+            Assert.That(FileTypes.Renamed("a.zip", pictures, new FileType("Text", "txt")), Is.EqualTo("a.zip"));
+            Assert.That(FileTypes.Renamed("a", pictures, new FileType("Text", "txt")), Is.EqualTo("a"));
+            Assert.That(FileTypes.Renamed("a.png", pictures, new FileType("All files", "*")), Is.EqualTo("a.png"));
+            Assert.That(FileTypes.NameOf(pictures), Is.EqualTo("Pictures"));
+            Assert.That(FileTypes.NameOf(new FileType(null, "png", "jpg")), Is.EqualTo("*.png, *.jpg"));
         });
     }
 

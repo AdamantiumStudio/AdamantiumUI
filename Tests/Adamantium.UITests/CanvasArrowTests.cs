@@ -47,7 +47,7 @@ public class CanvasArrowTests
     }
 
     // NO GEOMETRY AT ALL. The whole arrow - shaft and both heads - is one quad whose fragments decide the shape, so
-    // there is nothing built, nothing kept and nothing handed to the renderer that can be rewritten under it.
+    // there is nothing built, nothing stored and nothing handed to the renderer that can be rewritten under it.
     [Test]
     public void AnArrowIsPaintedAndNotBuilt()
     {

@@ -10,7 +10,7 @@ namespace Adamantium.UITests;
 
 // A theme brush lists every element painting with it, so a recolor reaches them all. A discarded element has to leave
 // that list - an element that was never in a tree has no leaving of the tree to do it for it, and the brush, which
-// lives as long as the theme, kept it and whatever it hangs on.
+// lives as long as the theme, held it and whatever it hangs on.
 [TestFixture]
 public class BrushOwnerReleaseTests
 {
@@ -28,7 +28,7 @@ public class BrushOwnerReleaseTests
     }
 
     // A part a control builds anew while its view is not shown yet - built off the loop thread - leaves no tree, and nobody
-    // discards it: a theme brush kept the calendar's first months, and with them the whole page, at every visit.
+    // discards it: a theme brush held the calendar's first months, and with them the whole page, at every visit.
     [Test]
     public void APartDroppedFromATreeNotShownYet_IsNoLongerOwnedByItsBrush()
     {
@@ -102,7 +102,7 @@ public class BrushOwnerReleaseTests
     }
 
     // ...however it took the brush. Leaving gave up what the element's properties held at that moment, so a brush taken
-    // by any other way kept the element - a theme brush held a thrown-away slider's thumb, and with it the page.
+    // by any other way held on to the element - a theme brush held a thrown-away slider's thumb, and with it the page.
     [Test]
     public void ABrushTakenOtherThanByAProperty_LetsGoOfTheElementOnDiscard()
     {
@@ -140,7 +140,7 @@ public class BrushOwnerReleaseTests
 
     // An element coming back into the tree re-takes what it paints with. An inherited brush that changed while it was out
     // is resolved by that very walk, and the resolution took the link as well: the brush held the element twice, a
-    // discard gave up once, and the theme brush kept the element for good.
+    // discard gave up once, and the theme brush held the element for good.
     [Test]
     public void AnInheritedBrushThatChangedWhileTheElementWasOut_LetsGoOfItOnDiscard()
     {

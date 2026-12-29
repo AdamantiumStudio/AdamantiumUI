@@ -44,7 +44,7 @@ public sealed class EasedValue
     /// <summary>Where the value is going - the live value when nothing is easing. What the next notch adds to.</summary>
     public double Target => _active ? _target : _read();
 
-    /// <summary>Sends the value toward <paramref name="target"/>, kept between <paramref name="minimum"/> and
+    /// <summary>Sends the value toward <paramref name="target"/>, clamped between <paramref name="minimum"/> and
     /// <paramref name="maximum"/> - at the minimum when the maximum is below it. A target that is not a number is
     /// ignored.</summary>
     public void EaseTo(double target, double minimum = double.NegativeInfinity, double maximum = double.PositiveInfinity)

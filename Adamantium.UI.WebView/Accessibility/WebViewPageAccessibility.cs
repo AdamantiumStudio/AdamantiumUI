@@ -4,7 +4,7 @@ using Adamantium.UI.Core;
 namespace Adamantium.UI.WebView.Accessibility;
 
 /// <summary>
-/// The page's accessibility as Chromium tells it, kept up to date from its JSON: the document's tree and its frames',
+/// The page's accessibility as Chromium tells it, updated from its JSON: the document's tree and its frames',
 /// which nodes are shown and where they stand. Shown are the nodes a reader names - a link, a field, a heading, a run of
 /// text - as Chrome shows them: what Chromium ignores, nameless boxes around other nodes and the text repeating a
 /// node's own name are passed over, their children shown in their place. What it takes in is

@@ -1,3 +1,4 @@
+using Adamantium.Localization;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Markup;
 using Adamantium.UI.Core.Resources;
@@ -13,6 +14,10 @@ public class UIRoot3DMap : AdamantiumComponent, IMarkupSingleton
     /// global to the scene's UI, as an application blueprint's are to the application; those of every map of the world's
     /// code together.</summary>
     public ResourceDictionary Resources { get; set; }
+
+    /// <summary>The words of its entries' kinds (<see cref="UIRoot3DMapEntry.Kind"/>), each kind's name a key: what an
+    /// editor lists them by, in its language.</summary>
+    public LocalizedStrings Phrases { get; set; }
 
     /// <summary>The roots and the entities each goes on, in the order written.</summary>
     [Content]

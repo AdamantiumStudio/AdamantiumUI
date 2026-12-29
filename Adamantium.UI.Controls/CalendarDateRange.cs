@@ -53,9 +53,9 @@ public sealed class CalendarDateRange : INotifyPropertyChanged
         }
     }
 
-    private DateTime First => Start <= End ? Start : End;
+    internal DateTime First => Start <= End ? Start : End;
 
-    private DateTime Last => Start <= End ? End : Start;
+    internal DateTime Last => Start <= End ? End : Start;
 
     public bool Contains(DateTime day) => day.Date >= First && day.Date <= Last;
 

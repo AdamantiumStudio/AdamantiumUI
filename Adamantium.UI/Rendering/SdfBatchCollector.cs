@@ -3,7 +3,6 @@ using Adamantium.Graphics.Core;
 using Adamantium.Graphics.Core.EffectsFramework;
 using Adamantium.Mathematics;
 using Adamantium.UI.FX;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.Rendering;
 
@@ -12,7 +11,7 @@ namespace Adamantium.UI.Rendering;
 internal abstract class SdfBatchCollector<TItem> : BatchCollector<TItem> where TItem : struct
 {
     private bool _effectUnavailable;
-    private int _verdictsWhenGaveUp = -1;
+    private int _resultsVersionWhenGaveUp = -1;
     private Effect _ownedEffect;
 
     // WHICH effect feeds this collector is the subclass's business: the shapes draw through BatchEffect and the brushes
@@ -20,9 +19,6 @@ internal abstract class SdfBatchCollector<TItem> : BatchCollector<TItem> where T
     // draw needs is the parameters BOTH declare and the pointer to this collector's kind of instance, held as fields
     // rather than looked up by name: a dictionary hit per parameter per draw is exactly the cost the batch exists to remove.
     protected EffectParameter ProjectionParam, ViewportSizeParam, TargetOriginParam, InstancesParam, TransformsParam;
-
-    // Where the viewport's corner lies in the window's pixels, for an effect that rebuilds a position from its pixel.
-    protected EffectParameter ViewportOriginParam;
 
     /// <summary>Create the effect if it is not there yet and point the four parameters above at it. Called at the start
     /// of every frame, so it must be cheap once the effect exists.</summary>
@@ -52,12 +48,12 @@ internal abstract class SdfBatchCollector<TItem> : BatchCollector<TItem> where T
     protected SdfBatchCollector(int initialCapacity) : base(initialCapacity) { }
 
     // The effect is built on first draw, not at BeginFrame, so idle collectors create no shader objects. A failure is
-    // remembered until the verdicts change, not retried per draw.
+    // remembered until the shader compile results change, not retried per draw.
     protected bool EnsureEffectForDraw(IGraphicsDevice device)
     {
         if (_effectUnavailable)
         {
-            if (_verdictsWhenGaveUp == ShaderCompileStats.Generation) return false;
+            if (_resultsVersionWhenGaveUp == device.ShaderCompileResultsVersion) return false;
             _effectUnavailable = false;
         }
 
@@ -69,7 +65,7 @@ internal abstract class SdfBatchCollector<TItem> : BatchCollector<TItem> where T
         catch (System.InvalidOperationException e)
         {
             _effectUnavailable = true;
-            _verdictsWhenGaveUp = ShaderCompileStats.Generation;
+            _resultsVersionWhenGaveUp = device.ShaderCompileResultsVersion;
             Serilog.Log.Logger.Error(e, $"{GetType().Name} draws nothing until its effect can be built");
             return false;
         }
@@ -89,23 +85,21 @@ internal abstract class SdfBatchCollector<TItem> : BatchCollector<TItem> where T
         // Set what this draw DEPENDS on, don't inherit it. The color mask is device state like any other, and a pass
         // that borrows it (the strokes' union coverage masks color off for its depth pass) would otherwise leave these
         // instances writing nothing at all.
-        device.ColorComponentFlags =ColorComponentFlagBits.RBit | ColorComponentFlagBits.GBit |
-                                  ColorComponentFlagBits.BBit | ColorComponentFlagBits.ABit;
+        device.ColorComponentFlags = ColorWriteMask.All;
         device.ColorBlendEnabled = true;
         device.ColorBlendEquation = ColorBlendEquations.AlphaBlend;
         device.PrimitiveRestartEnable = true;
         DepthTesting.Apply(device, DepthTest);
         // Written every draw: off-screen bakes share the effect and set their own projection in between.
-        ProjectionParam.SetValue(projection);
+        ProjectionParam.SetValue(device.ToClipSpace(projection));
 
         // The SDF shapes measure themselves in DEVICE pixels (SlotPixelScale), which needs the render target's pixel
         // size; without it the shader falls back to the raw slot space, where an anisotropically scaled slot smears the
         // shape's edge along its long axis.
         var vp = device.CurrentViewports;
-        if (vp is { Length: > 0 }) ViewportSizeParam.SetValue(new Vector2F(vp[0].Width, vp[0].Height));
+        if (vp is { Length: > 0 }) SetViewport(device, vp[0]);
         TargetOriginParam.SetValue(new Vector2F(device.TargetOrigin.X, device.TargetOrigin.Y));
-        ViewportOriginParam?.SetValue(vp is { Length: > 0 } ? new Vector2F(vp[0].X, vp[0].Y) : default);
-        device.PrimitiveTopology = PrimitiveTopology.TriangleStrip;
+        device.PrimitiveTopology = PrimitiveType.TriangleStrip;
 
         device.VertexType = null;
         InstancesParam.SetValue(buffer.GetDeviceAddress() + firstInstance * (ulong)Stride);
@@ -114,4 +108,8 @@ internal abstract class SdfBatchCollector<TItem> : BatchCollector<TItem> where T
         DrawPass.Apply();
         device.Draw(4, count, 0, 0);
     }
+
+    // What the shader is told of the viewport drawn into: its size, unless it asks for more.
+    protected virtual void SetViewport(IGraphicsDevice device, Viewport<float> viewport) =>
+        ViewportSizeParam.SetValue(new Vector2F(viewport.Width, viewport.Height));
 }

@@ -10,6 +10,6 @@ internal interface ISplitter
     bool CanMoveSplit { get; }
 
     /// <summary>Moves the boundary by <paramref name="delta"/> of the splitter's own units, as a drag that long would,
-    /// kept within what the neighbors allow.</summary>
+    /// held within what the neighbors allow.</summary>
     void MoveSplit(double delta);
 }

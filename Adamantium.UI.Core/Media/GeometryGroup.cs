@@ -39,6 +39,8 @@ public class GeometryGroup : Geometry, IContainer
 
     private readonly List<Geometry> _watched = [];
 
+    public override IEnumerable<Geometry> Operands => _watched;
+
     private void WatchChildren()
     {
         foreach (var child in _watched)

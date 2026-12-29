@@ -309,7 +309,7 @@ public class ThemeManager : IThemeManager
 
     // (Re)register the theme's resources into the resource manager: its ResourceContext.Resources block (the palette,
     // the icons - each its own linked dictionary file) and, for a theme that still states one, the single
-    // ResourceContext.Source link. Both are kept as attached-property values, so we can re-add them every time the
+    // ResourceContext.Source link. Both are stored as attached-property values, so we can re-add them every time the
     // theme becomes current.
     private void ActivateThemeSources(ITheme theme)
     {

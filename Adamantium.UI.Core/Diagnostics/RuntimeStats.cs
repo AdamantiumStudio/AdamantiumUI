@@ -18,6 +18,9 @@ public static class RuntimeStats
     /// too.</summary>
     public static double LastWindowGpuMs;
 
+    /// <summary>How long the last window frame waited on its slot's fence - the CPU waiting for the GPU - in milliseconds.</summary>
+    public static double LastFenceWaitMs;
+
     /// <summary>Window frames timed on the GPU so far, every window's, and their GPU time in all, in milliseconds - read
     /// as deltas, the two together under <see cref="WindowGpuLock"/>.</summary>
     public static long WindowGpuFrames;

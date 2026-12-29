@@ -22,7 +22,7 @@ internal sealed class BuildPlanExecutor
     private readonly Dictionary<string, Type> _types = new(StringComparer.Ordinal);
     private readonly Dictionary<string, object> _fields = new(StringComparer.Ordinal);
 
-    // Each shared value, made the first time it is read and kept for as long as this loader lives - as the generated
+    // Each shared value, made the first time it is read and cached for as long as this loader lives - as the generated
     // class keeps it in a static field.
     private readonly Dictionary<SharedValueStep, object> _shared = new(ReferenceEqualityComparer.Instance);
     private object _root;

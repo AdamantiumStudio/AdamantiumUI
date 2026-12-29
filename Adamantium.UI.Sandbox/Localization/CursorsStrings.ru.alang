@@ -1,0 +1,23 @@
+<Language>
+    <Phrase Key="Hint" Text="Наведите указатель на плитку, чтобы увидеть её курсор."/>
+    <Phrase Key="None" Text="Скрыт"/>
+    <Phrase Key="Arrow" Text="Стрелка"/>
+    <Phrase Key="AppStarting" Text="Работа в фоне"/>
+    <Phrase Key="Crosshair" Text="Перекрестие"/>
+    <Phrase Key="Hand" Text="Рука"/>
+    <Phrase Key="Help" Text="Справка"/>
+    <Phrase Key="IBeam" Text="Текст"/>
+    <Phrase Key="No" Text="Нельзя"/>
+    <Phrase Key="SizeAll" Text="Перемещение"/>
+    <Phrase Key="SizeNESW" Text="Размер за правый верхний угол"/>
+    <Phrase Key="SizeNS" Text="Размер по вертикали"/>
+    <Phrase Key="SizeNWSE" Text="Размер за левый верхний угол"/>
+    <Phrase Key="SizeWE" Text="Размер по горизонтали"/>
+    <Phrase Key="UpArrow" Text="Стрелка вверх"/>
+    <Phrase Key="Wait" Text="Ожидание"/>
+    <Phrase Key="DragCopy" Text="Бросить копию"/>
+    <Phrase Key="DragLink" Text="Бросить ссылку"/>
+    <Phrase Key="DragMove" Text="Бросить с переносом"/>
+    <Phrase Key="Grab" Text="Открытая ладонь"/>
+    <Phrase Key="Grabbing" Text="Сжатая ладонь"/>
+</Language>

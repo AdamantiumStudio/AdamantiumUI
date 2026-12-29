@@ -50,7 +50,10 @@ public struct FractalRectItem
     public Vector4F Ref;
 
     /// <summary>.x = the ROUNDED CLIP's slot, .y = the OPACITY slot its alpha is read from (-1 for either = none);
-    /// .zw spare. Its own field rather than a spare component: this record has none left - the pixel shader reads all
-    /// four of <see cref="Ref"/> and of Julia.</summary>
+    /// .z = the pen's floor; .w = 1: the outline alone is colored. Its own field rather than a spare component: this
+    /// record has none left - the pixel shader reads all four of <see cref="Ref"/> and of Julia.</summary>
     public Vector4F Clip;
+
+    /// <summary>A rect's border thickness per side - left, top, right, bottom; all zero for none.</summary>
+    public Vector4F Inset;
 }

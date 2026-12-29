@@ -17,7 +17,6 @@ using Adamantium.UI.Core.Media;
 using Adamantium.UI.FX;
 using Adamantium.UI.Rendering;
 using Adamantium.UI.Rendering.RenderUnits;
-using Adamantium.Vulkan.Core;
 using Buffer = Adamantium.Graphics.Buffer;
 
 namespace Adamantium.UI.Rendering.Retained;
@@ -62,7 +61,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
     // the fills, plus the shared clip and a logical union for the paint-order overlap test.
     private readonly List<KeySegment> _pendingKeys = new();
     private readonly List<IRenderUnit> _pendingUnits = new();
-    private Rect2D _scissor;
+    private Rectangle<int> _scissor;
     private double _uL, _uT, _uR, _uB;
     private bool _hasUnion;
 
@@ -99,21 +98,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
 
     // What the shared meshes may hold before the ones drawn longest ago give way: a share of the largest device-local
     // heap, small on purpose - the rest of the application and other applications draw from the same heap.
-    private static long MeshBudgetOf(IGraphicsDevice device)
-    {
-        var memory = device.Adapter.Adapter.GetPhysicalDeviceMemoryProperties();
-        ulong largest = 0;
-        for (var heap = 0; heap < memory.MemoryHeapCount; heap++)
-        {
-            var properties = memory.MemoryHeaps.Span[heap];
-            if (((MemoryHeapFlagBits)properties.Flags).HasFlag(MemoryHeapFlagBits.DeviceLocalBit))
-            {
-                largest = Math.Max(largest, (ulong)properties.Size);
-            }
-        }
-
-        return (long)(largest / MeshBudgetShare);
-    }
+    private static long MeshBudgetOf(IGraphicsDevice device) => (long)(device.VideoMemorySize / MeshBudgetShare);
 
     // The brush effect is built on FIRST BRUSH DRAW, not in the constructor: a tree of solid fills never needs it, and an
     // effect costs a set of shader objects per device. Building it unconditionally was enough extra device pressure to
@@ -124,16 +109,37 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         if (_brush != null) return _brush;
 
         _brush = ToDispose(new BrushEffect(_device));
-        _brush.Projection.SetValue(projection);
+        _brush.Projection.SetValue(_device.ToClipSpace(projection));
         _brush.Transforms.SetValue(TransformsAddress);
         var vp = _device.CurrentViewports;
         if (vp is { Length: > 0 }) _brush.ViewportSize.SetValue(new Vector2F(vp[0].Width, vp[0].Height));
         _brush.TargetOrigin.SetValue(TargetOrigin());
-        _brush.FringePixels.SetValue(DeviceFringePx);
+        _brush.FringePixels.SetValue(_device.ToClipSpace(DeviceFringePx));
+        SetTextEdges(_brush);
         return _brush;
     }
 
     private Vector2F TargetOrigin() => new(_device.TargetOrigin.X, _device.TargetOrigin.Y);
+
+    private void SetTextEdges(BrushEffect brush)
+    {
+        var edges = _device.TextEdges;
+        brush.LightInkGamma.SetValue(edges.LightInkGamma);
+        brush.SmallDarkInkGamma.SetValue(edges.SmallDarkInkGamma);
+        brush.LargeDarkInkGamma.SetValue(edges.LargeDarkInkGamma);
+        brush.LargeTextFrom.SetValue(edges.LargeTextFrom);
+        brush.LargeTextAt.SetValue(edges.LargeTextAt);
+    }
+
+    private void SetTextEdges(Adamantium.UI.FX.MaterialEffect material)
+    {
+        var edges = _device.TextEdges;
+        material.LightInkGamma.SetValue(edges.LightInkGamma);
+        material.SmallDarkInkGamma.SetValue(edges.SmallDarkInkGamma);
+        material.LargeDarkInkGamma.SetValue(edges.LargeDarkInkGamma);
+        material.LargeTextFrom.SetValue(edges.LargeTextFrom);
+        material.LargeTextAt.SetValue(edges.LargeTextAt);
+    }
 
     private Adamantium.UI.FX.MaterialEffect _material;
 
@@ -142,11 +148,12 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         if (_material != null) return _material;
 
         _material = ToDispose(new Adamantium.UI.FX.MaterialEffect(_device));
-        _material.Projection.SetValue(projection);
+        _material.Projection.SetValue(_device.ToClipSpace(projection));
         _material.Transforms.SetValue(TransformsAddress);
         var vp = _device.CurrentViewports;
         if (vp is { Length: > 0 }) _material.ViewportSize.SetValue(new Vector2F(vp[0].Width, vp[0].Height));
         _material.TargetOrigin.SetValue(TargetOrigin());
+        SetTextEdges(_material);
         return _material;
     }
 
@@ -203,7 +210,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
             }
             if (seg.GpuRing == null && seg.MeshUploaded)
             {
-                seg.GpuRing = GpuRing.Make<Buffer>(copies, _ => Buffer.New<GeometryInstance>(_device,
+                seg.GpuRing = GpuRing.Make<IBuffer>(copies, _ => Buffer.New<GeometryInstance>(_device,
                     (uint)seg.Items.Length, BufferUsageFlags.StorageBuffer | BufferUsageFlags.ShaderDeviceAddress, Mem));
                 seg.GpuCapacity = seg.Items.Length;
                 seg.Recreated = true;
@@ -224,7 +231,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
             }
             if (seg.GradGpuRing == null && seg.MeshUploaded && seg.GradCount > 0)
             {
-                seg.GradGpuRing = GpuRing.Make<Buffer>(copies, _ => Buffer.New<GradientGeometryInstance>(_device,
+                seg.GradGpuRing = GpuRing.Make<IBuffer>(copies, _ => Buffer.New<GradientGeometryInstance>(_device,
                     (uint)seg.GradItems.Length, BufferUsageFlags.StorageBuffer | BufferUsageFlags.ShaderDeviceAddress, Mem));
                 seg.GradGpuCapacity = seg.GradItems.Length;
                 seg.GradRecreated = true;
@@ -241,7 +248,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
             }
             if (seg.PatGpuRing == null && seg.MeshUploaded && seg.PatCount > 0)
             {
-                seg.PatGpuRing = GpuRing.Make<Buffer>(copies, _ => Buffer.New<PatternGeometryInstance>(_device,
+                seg.PatGpuRing = GpuRing.Make<IBuffer>(copies, _ => Buffer.New<PatternGeometryInstance>(_device,
                     (uint)seg.PatItems.Length, BufferUsageFlags.StorageBuffer | BufferUsageFlags.ShaderDeviceAddress, Mem));
                 seg.PatGpuCapacity = seg.PatItems.Length;
                 seg.PatRecreated = true;
@@ -258,7 +265,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
             }
             if (seg.TexGpuRing == null && seg.MeshUploaded && seg.TexCount > 0)
             {
-                seg.TexGpuRing = GpuRing.Make<Buffer>(copies, _ => Buffer.New<TextureGeometryInstance>(_device,
+                seg.TexGpuRing = GpuRing.Make<IBuffer>(copies, _ => Buffer.New<TextureGeometryInstance>(_device,
                     (uint)seg.TexItems.Length, BufferUsageFlags.StorageBuffer | BufferUsageFlags.ShaderDeviceAddress, Mem));
                 seg.TexGpuCapacity = seg.TexItems.Length;
                 seg.TexRecreated = true;
@@ -275,7 +282,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
             }
             if (seg.MatGpuRing == null && seg.MeshUploaded && seg.MatCount > 0)
             {
-                seg.MatGpuRing = GpuRing.Make<Buffer>(copies, _ => Buffer.New<PatternGeometryInstance>(_device,
+                seg.MatGpuRing = GpuRing.Make<IBuffer>(copies, _ => Buffer.New<PatternGeometryInstance>(_device,
                     (uint)seg.MatItems.Length, BufferUsageFlags.StorageBuffer | BufferUsageFlags.ShaderDeviceAddress, Mem));
                 seg.MatGpuCapacity = seg.MatItems.Length;
                 seg.MatRecreated = true;
@@ -350,7 +357,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         }
     }
 
-    private Buffer Retake<T>(Buffer[] ring, Buffer current, T[] items, int count) where T : struct
+    private IBuffer Retake<T>(IBuffer[] ring, IBuffer current, T[] items, int count) where T : struct
     {
         if (ring == null || _copy >= ring.Length) return current;
 
@@ -361,7 +368,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
 
     internal int CurrentCopy => _copy;
 
-    // How long a key nobody draws is kept, and how often the cache is looked over - in TIME, since frames are drawn only
+    // How long a key nobody draws is cached, and how often the cache is looked over - in TIME, since frames are drawn only
     // when something changes and a still scene draws none. Generous: forgetting a mesh costs re-tessellating it once, so
     // a short memory buys nothing but a stutter when something comes back into view. The budget, not the age, is what
     // holds a map zoomed across levels - thousands of meshes a minute - in check.
@@ -427,9 +434,9 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         if (_meshBytes > _meshBudget)
         {
             _byAge.Sort(static (a, b) => a.Value.LastUsed.CompareTo(b.Value.LastUsed));
-            var kept = 0;
-            for (; kept < _byAge.Count && _meshBytes > _meshBudget; kept++) Forget(_byAge[kept].Key);
-            _byAge.RemoveRange(0, kept);
+            var forgotten = 0;
+            for (; forgotten < _byAge.Count && _meshBytes > _meshBudget; forgotten++) Forget(_byAge[forgotten].Key);
+            _byAge.RemoveRange(0, forgotten);
         }
 
         _bytesAtSweep = _meshBytes;
@@ -493,7 +500,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
     }
 
     // An outgoing ring may still be read by frames in flight - hand it to the device's deferred queue, never Dispose here.
-    private void DeferRing(Buffer[] ring)
+    private void DeferRing(IBuffer[] ring)
     {
         foreach (var buffer in ring)
         {
@@ -507,7 +514,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
     /// <summary>Collect one instanceable fill: append its per-instance world+color to its key's buffer and register the
     /// unit for a deferred fringe/stroke draw. False only if it can't be batched (no drawable mesh, or the instance buffer
     /// overflowed this frame) - the caller then draws that unit per-unit (fill included).</summary>
-    public bool TryAdd(GeometryRenderUnit unit, Matrix4x4F local, Rect2D scissor, Rect logicalBounds, int transformSlot,
+    public bool TryAdd(GeometryRenderUnit unit, Matrix4x4F local, Rectangle<int> scissor, Rect logicalBounds, int transformSlot,
         int clipSlot = -1, Rect? drawnBounds = null)
     {
         if (!unit.TryGetInstancedFill(out var key, out var meshObj, out var color)) return false;
@@ -525,7 +532,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
             // First add for this key (its mesh only just uploaded): build the WHOLE ring, not one buffer, or this key
             // would spend its life writing a single copy under the frames drawing it.
             var copies = (int)Math.Max(1u, _device.MaxFramesInFlight);
-            var made = GpuRing.Make<Buffer>(copies, _ => Buffer.New<GeometryInstance>(_device, (uint)seg.Items.Length,
+            var made = GpuRing.Make<IBuffer>(copies, _ => Buffer.New<GeometryInstance>(_device, (uint)seg.Items.Length,
                 BufferUsageFlags.StorageBuffer | BufferUsageFlags.ShaderDeviceAddress, Mem));
             if (seg.GpuRing != null) DeferRing(seg.GpuRing);
             seg.GpuRing = made;
@@ -550,7 +557,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
     /// <summary>Collect one instanceable GRADIENT fill: append its per-instance world + gradient to its key's gradient
     /// buffer, and register the unit for a deferred fringe/stroke draw. False if it can't be batched (no drawable mesh or
     /// buffer overflow) - the caller draws it per-unit.</summary>
-    public bool TryAddGradient(GeometryRenderUnit unit, Matrix4x4F local, Rect2D scissor, Rect logicalBounds, int transformSlot, int clipSlot = -1,
+    public bool TryAddGradient(GeometryRenderUnit unit, Matrix4x4F local, Rectangle<int> scissor, Rect logicalBounds, int transformSlot, int clipSlot = -1,
         Rect? drawnBounds = null)
     {
         if (!unit.TryGetInstancedGradientFill(out var key, out var meshObj, out var brush, out var localBounds, out var opacity)) return false;
@@ -563,7 +570,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         if (seg.GradGpu == null)
         {
             var copies = (int)Math.Max(1u, _device.MaxFramesInFlight);
-            var made = GpuRing.Make<Buffer>(copies, _ => Buffer.New<GradientGeometryInstance>(_device,
+            var made = GpuRing.Make<IBuffer>(copies, _ => Buffer.New<GradientGeometryInstance>(_device,
                 (uint)seg.GradItems.Length, BufferUsageFlags.StorageBuffer | BufferUsageFlags.ShaderDeviceAddress, Mem));
             if (seg.GradGpuRing != null) DeferRing(seg.GradGpuRing);
             seg.GradGpuRing = made;
@@ -611,7 +618,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
     /// <summary>Collect one instanceable TEXTURED fill. The texture is bound per DRAW, so a change of texture inside one
     /// mesh ends the current run rather than the segment - the instances stay contiguous and each run remembers what to
     /// bind. False if it can't be batched (no frozen mesh, or the source is still decoding).</summary>
-    public bool TryAddTextured(GeometryRenderUnit unit, Matrix4x4F local, Rect2D scissor, Rect logicalBounds, int transformSlot, int clipSlot = -1,
+    public bool TryAddTextured(GeometryRenderUnit unit, Matrix4x4F local, Rectangle<int> scissor, Rect logicalBounds, int transformSlot, int clipSlot = -1,
         Rect? drawnBounds = null)
     {
         if (!unit.TryGetInstancedTexturedFill(out var key, out var meshObj, out var brush, out var localBounds, out var opacity, out var texture)) return false;
@@ -627,7 +634,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         if (seg.TexGpu == null)
         {
             var copies = (int)Math.Max(1u, _device.MaxFramesInFlight);
-            var made = GpuRing.Make<Buffer>(copies, _ => Buffer.New<TextureGeometryInstance>(_device,
+            var made = GpuRing.Make<IBuffer>(copies, _ => Buffer.New<TextureGeometryInstance>(_device,
                 (uint)seg.TexItems.Length, BufferUsageFlags.StorageBuffer | BufferUsageFlags.ShaderDeviceAddress, Mem));
             if (seg.TexGpuRing != null) DeferRing(seg.TexGpuRing);
             seg.TexGpuRing = made;
@@ -673,9 +680,8 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
 
     public bool CanBatchPattern(GeometryRenderUnit unit) => unit.TryGetInstancedPatternFill(out _, out _, out _, out _, out _);
 
-    /// <summary>Collect one instanceable PATTERN/NOISE fill: append its per-instance world + pattern to its key's pattern
-    /// buffer, and register the unit for a deferred fringe/stroke draw. False if it can't be batched.</summary>
-    public bool TryAddPattern(GeometryRenderUnit unit, Matrix4x4F local, Rect2D scissor, Rect logicalBounds, int transformSlot, int clipSlot = -1,
+    /// <summary>Collects a pattern, noise or fractal fill of any shape; false if it can't be batched.</summary>
+    public bool TryAddPattern(GeometryRenderUnit unit, Matrix4x4F local, Rectangle<int> scissor, Rect logicalBounds, int transformSlot, int clipSlot = -1,
         Rect? drawnBounds = null)
     {
         if (!unit.TryGetInstancedPatternFill(out var key, out var meshObj, out var brush, out var localBounds, out var opacity)) return false;
@@ -688,7 +694,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         if (seg.PatGpu == null)
         {
             var copies = (int)Math.Max(1u, _device.MaxFramesInFlight);
-            var made = GpuRing.Make<Buffer>(copies, _ => Buffer.New<PatternGeometryInstance>(_device,
+            var made = GpuRing.Make<IBuffer>(copies, _ => Buffer.New<PatternGeometryInstance>(_device,
                 (uint)seg.PatItems.Length, BufferUsageFlags.StorageBuffer | BufferUsageFlags.ShaderDeviceAddress, Mem));
             if (seg.PatGpuRing != null) DeferRing(seg.PatGpuRing);
             seg.PatGpuRing = made;
@@ -698,7 +704,9 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         }
         if (seg.PatCount + 1 > seg.PatGpuCapacity) return false;
 
-        seg.PatItems[seg.PatCount++] = BuildPatternInstance(brush, local, localBounds, opacity, transformSlot, FadeSlotFor(unit), clipSlot);
+        seg.PatItems[seg.PatCount++] = brush is FractalBrush fractal
+            ? BuildFractalInstance(fractal, local, localBounds, opacity, transformSlot, FadeSlotFor(unit), clipSlot)
+            : BuildPatternInstance(brush, local, localBounds, opacity, transformSlot, FadeSlotFor(unit), clipSlot);
 
         _scissor = scissor;
         NotePending(seg, InstanceFamily.Pattern, unit, drawnBounds ?? logicalBounds);
@@ -730,6 +738,29 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         return inst;
     }
 
+    private static PatternGeometryInstance BuildFractalInstance(FractalBrush brush, Matrix4x4F local, Rect localBounds,
+        double opacity, int transformSlot, int fadeSlot, int clipSlot)
+    {
+        var alpha = (float)(opacity * brush.Opacity);
+        var c1 = brush.Color1.ToVector4(); c1.W *= alpha;
+        var c2 = brush.Color2.ToVector4(); c2.W *= alpha;
+        // FractalMeshShade reads the numbers back from these places; .w of the last is the clip's slot, as a pattern's.
+        return new PatternGeometryInstance
+        {
+            Local = local,
+            Params = new Vector4F(fadeSlot, PatternBrushRecord.FractalBase + (int)brush.Formula, (float)brush.Zoom,
+                transformSlot),
+            LocalBounds = new Vector4F((float)localBounds.X, (float)localBounds.Y, (float)localBounds.Width,
+                (float)localBounds.Height),
+            Color1 = c1,
+            Color2 = c2,
+            Color3 = new Vector4F(brush.Iterations, (int)brush.Fractal, (float)brush.Power, 0),
+            Noise = new Vector4F((float)brush.C.X, (float)brush.C.Y, brush.Animate ? 1f : 0f, 0),
+            Anim = new Vector4F((float)(brush.Center.X + brush.CenterFine.X),
+                (float)(brush.Center.Y + brush.CenterFine.Y), 0, clipSlot)
+        };
+    }
+
     public bool CanBatchMaterial(GeometryRenderUnit unit) => unit.TryGetInstancedMaterialFill(out _, out _, out _, out _, out _);
 
     /// <summary>
@@ -737,8 +768,8 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
     ///
     /// <para>A run must agree about the image and the pass that reads it (a disagreement is refused, so the caller
     /// flushes); the captured region merely GROWS to cover every instance in it.</para></summary>
-    public bool TryAddMaterial(GeometryRenderUnit unit, Matrix4x4F local, Rect2D scissor, Rect logicalBounds,
-        int transformSlot, Rect2D captureRegion, int clipSlot = -1, Rect? drawnBounds = null)
+    public bool TryAddMaterial(GeometryRenderUnit unit, Matrix4x4F local, Rectangle<int> scissor, Rect logicalBounds,
+        int transformSlot, Rectangle<int> captureRegion, int clipSlot = -1, Rect? drawnBounds = null)
     {
         if (!unit.TryGetInstancedMaterialFill(out var key, out var meshObj, out var brush, out var localBounds, out var opacity)) return false;
         local = unit.PlaceBaked(local);
@@ -758,7 +789,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         if (seg.MatGpu == null)
         {
             var copies = (int)Math.Max(1u, _device.MaxFramesInFlight);
-            var made = GpuRing.Make<Buffer>(copies, _ => Buffer.New<PatternGeometryInstance>(_device,
+            var made = GpuRing.Make<IBuffer>(copies, _ => Buffer.New<PatternGeometryInstance>(_device,
                 (uint)seg.MatItems.Length, BufferUsageFlags.StorageBuffer | BufferUsageFlags.ShaderDeviceAddress, Mem));
             if (seg.MatGpuRing != null) DeferRing(seg.MatGpuRing);
             seg.MatGpuRing = made;
@@ -782,19 +813,15 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         return true;
     }
 
-    private static Rect2D Union(Rect2D a, Rect2D b)
+    private static Rectangle<int> Union(Rectangle<int> a, Rectangle<int> b)
     {
-        if (a.Extent.Width == 0 || a.Extent.Height == 0) return b;
-        if (b.Extent.Width == 0 || b.Extent.Height == 0) return a;
-        var x = Math.Min(a.Offset.X, b.Offset.X);
-        var y = Math.Min(a.Offset.Y, b.Offset.Y);
-        var right = Math.Max(a.Offset.X + (int)a.Extent.Width, b.Offset.X + (int)b.Extent.Width);
-        var bottom = Math.Max(a.Offset.Y + (int)a.Extent.Height, b.Offset.Y + (int)b.Extent.Height);
-        return new Rect2D
-        {
-            Offset = new Offset2D { X = x, Y = y },
-            Extent = new Extent2D { Width = (uint)(right - x), Height = (uint)(bottom - y) }
-        };
+        if (a.Width <= 0 || a.Height <= 0) return b;
+        if (b.Width <= 0 || b.Height <= 0) return a;
+        var x = Math.Min(a.X, b.X);
+        var y = Math.Min(a.Y, b.Y);
+        var right = Math.Max(a.X + a.Width, b.X + b.Width);
+        var bottom = Math.Max(a.Y + a.Height, b.Y + b.Height);
+        return new Rectangle<int>(x, y, right - x, bottom - y);
     }
 
     // The same PatternGeomData slots the pattern bake fills, carrying the material's numbers: tint in Color1 (alpha = its
@@ -845,6 +872,9 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
     // Family by family, and within one key by key - as DrawFlushRecord draws them.
     private static int DrawOrder(InstanceFamily family, int keyAt) => (int)family << 24 | keyAt;
 
+    // The outlines of the pending shapes are drawn at the end of the flush, over every fill of it.
+    private const int OutlineOrder = int.MaxValue;
+
     // One shape joins the pending group, at its key's place in the flush.
     private void NotePending(KeySegment seg, InstanceFamily family, GeometryRenderUnit unit, Rect drawn)
     {
@@ -856,6 +886,10 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         }
 
         _drawOrder.Note(DrawOrder(family, seg.PendingAt), drawn);
+        if (unit.StrokeRenderer != null)
+        {
+            _drawOrder.Note(OutlineOrder, drawn);
+        }
 
         AddPendingUnit(unit);
         NoteFringed(unit, drawn);
@@ -876,7 +910,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
     /// <see cref="ArenaBatchId"/>.</summary>
     public byte BatchId => ArenaBatchId;
 
-    int IPendingBatch.Flush(IGraphicsDevice device, Rect2D fullScissor, Matrix4x4F projection) =>
+    int IPendingBatch.Flush(IGraphicsDevice device, Rectangle<int> fullScissor, Matrix4x4F projection) =>
         Flush(fullScissor, projection);
 
     /// <summary>Does a unit's logical bounds overlap the pending group? A later overlapping non-batched unit must draw
@@ -886,7 +920,8 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
 
     /// <summary>Would this shape, joining the pending group, be drawn UNDER a pending shape painted before it? A flush
     /// draws family by family and, within one, key by key - so a shape whose key already waits takes that key's place,
-    /// under every later key and family. The caller flushes first when it would.</summary>
+    /// under every later key and family, and every fill lies under the outlines. The caller flushes first when it
+    /// would. </summary>
     public bool DrawsUnderPending(GeometryRenderUnit unit, InstanceFamily family, Rect bounds)
     {
         // A key not yet waiting joins at the end of its family.
@@ -901,7 +936,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         return _drawOrder.HasLaterOver(order, bounds.Inflate(1));
     }
 
-    // Union of pending shapes that WEAR a fringe, kept apart from the union of all of them: only a fringed pending shape
+    // Union of pending shapes that WEAR a fringe, separate from the union of all of them: only a fringed pending shape
     // can band a later fill.
     private double _fL, _fT, _fR, _fB;
     private bool _hasFringeUnion;
@@ -927,15 +962,19 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         if (logicalBounds.Bottom > _fB) _fB = logicalBounds.Bottom;
     }
 
-    /// <summary>Whether a group drawn since this was last cleared holds a noise that flows with time alone.</summary>
     public bool DrewMoving { get; set; }
 
-    // A flowing noise carries its animate flag in the sign of its octaves; a pattern's pack means something else there.
-    private static bool Flows(ReadOnlySpan<PatternGeometryInstance> items)
+    public bool DrewMovingFractal { get; set; }
+
+    private static bool Flows(ReadOnlySpan<PatternGeometryInstance> items, int kind)
     {
+        // A noise carries its animate flag in the sign of its octaves, a fractal in a place of its own; a pattern's
+        // pack means something else there.
+        if (kind < PatternBrushRecord.NoiseBase) return false;
+
         foreach (ref readonly var item in items)
         {
-            if (item.Params.Y >= PatternBrushRecord.NoiseBase && item.Noise.X < 0f) return true;
+            if (kind >= PatternBrushRecord.FractalBase ? item.Noise.Z > 0.5f : item.Noise.X < 0f) return true;
         }
 
         return false;
@@ -945,7 +984,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
     /// units' fringe/stroke ON TOP (fill-under-fringe). Records the group into a pooled <see cref="FlushRecord"/> and
     /// draws THROUGH it (so the immediate draw and a later clean-frame replay share one path). Returns the record index
     /// for the op stream, or -1 if nothing was pending. Restores <paramref name="fullScissor"/> for the caller.</summary>
-    public int Flush(Rect2D fullScissor, Matrix4x4F projection)
+    public int Flush(Rectangle<int> fullScissor, Matrix4x4F projection)
     {
         if (_pendingKeys.Count == 0 && _pendingUnits.Count == 0) return -1;
 
@@ -1046,7 +1085,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
 
     /// <summary>Re-issue a flush recorded earlier this cycle (a clean-frame replay): same key draws + deferred unit
     /// fringe/stroke, NO re-upload (the retained instance buffers still hold the bytes).</summary>
-    public void ReplayFlush(int index, Rect2D fullScissor, Matrix4x4F projection)
+    public void ReplayFlush(int index, Rectangle<int> fullScissor, Matrix4x4F projection)
         => DrawFlushRecord(_flushRecords[index], fullScissor, projection);
 
     /// <summary>Whether a recorded flush draws backdrop materials, which copy the frame out of the render pass.</summary>
@@ -1055,7 +1094,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
 
     /// <summary>Give a recorded flush a freshly derived clip - its scissor is a world-space rect frozen when it flushed,
     /// so a viewport that moved since describes a different frame (see RenderCache.RefreshMovedScissors).</summary>
-    public void SetFlushScissor(int index, Rect2D scissor)
+    public void SetFlushScissor(int index, Rectangle<int> scissor)
     {
         if (index >= 0 && index < _flushRecords.Count) _flushRecords[index].Scissor = scissor;
     }
@@ -1106,7 +1145,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         return rec;
     }
 
-    private void DrawFlushRecord(FlushRecord rec, Rect2D fullScissor, Matrix4x4F projection)
+    private void DrawFlushRecord(FlushRecord rec, Rectangle<int> fullScissor, Matrix4x4F projection)
     {
         // A curve fill draws from its own tiles, or - checking them - by walking its every piece.
         var tiled = CurveTilesEnabled ? 1u : 0u;
@@ -1118,8 +1157,8 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
             // Stamp this group's coverage mark wherever a fill lands, so the fringes below can tell "my group's fill"
             // from "an earlier group's, which I belong on top of".
             _device.StencilTestEnabled = true;
-            _device.StencilCompareOp = CompareOp.Always;
-            _device.StencilPassOp = StencilOp.Replace;
+            _device.StencilCompareOp = CompareFunction.Always;
+            _device.StencilPassOp = StencilOperation.Replace;
             _device.StencilWriteMask = 0xFF;
             _device.StencilReference = rec.StencilRef;
 
@@ -1163,8 +1202,8 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
             // true paint order - and with that, two overlapping shapes no longer have to be split into separate groups.
             // Earlier groups carry a LOWER mark and lie underneath, so the fringe still draws over them.
             _device.StencilTestEnabled = true;
-            _device.StencilCompareOp = CompareOp.Greater;   // draw where THIS key's mark is greater than what is there
-            _device.StencilPassOp = StencilOp.Keep;
+            _device.StencilCompareOp = CompareFunction.Greater;   // draw where THIS key's mark is greater than what is there
+            _device.StencilPassOp = StencilOperation.Unchanged;
             _device.StencilWriteMask = 0;
 
             _device.SetScissors(rec.Scissor);
@@ -1222,13 +1261,19 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         {
             SetupInstancedState(projection);
             var brush = Brush(projection);
-            brush.Time.SetValue((float)(Times?.Noise ?? 0));   // animated noise reads its instance's flow clock
             brush.CurveTiled.SetValue(tiled);
             _device.SetScissors(rec.Scissor);
             for (var k = 0; k < rec.PatKeys.Count; k++)
             {
                 var (seg, first, count, kind) = rec.PatKeys[k];
-                if (!DrewMoving) DrewMoving = Flows(seg.PatItems.AsSpan((int)first, (int)count));
+                var isFractal = kind >= PatternBrushRecord.FractalBase;
+                brush.Time.SetValue((float)((isFractal ? Times?.Fractal : Times?.Noise) ?? 0));
+                if (Flows(seg.PatItems.AsSpan((int)first, (int)count), kind))
+                {
+                    if (isFractal) DrewMovingFractal = true;
+                    else DrewMoving = true;
+                }
+
                 brush.PatternGeometries.SetValue(seg.PatGpu.GetDeviceAddress() + (ulong)(first * PatInstanceStride));
                 if (seg.CurveBuffer != null)
                 {
@@ -1293,7 +1338,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         {
             SetupInstancedState(projection);
             var material = Material(projection);
-            material.Projection.SetValue(projection);
+            material.Projection.SetValue(_device.ToClipSpace(projection));
             material.Transforms.SetValue(TransformsAddress);
             material.CurveTiled.SetValue(tiled);
             _device.SetScissors(rec.Scissor);
@@ -1409,10 +1454,6 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         }
     }
 
-    private static bool ScissorSame(Rect2D a, Rect2D b) =>
-        a.Offset.X == b.Offset.X && a.Offset.Y == b.Offset.Y &&
-        a.Extent.Width == b.Extent.Width && a.Extent.Height == b.Extent.Height;
-
 
     // Shared InstancedFill device state (all keys draw the same way; only the mesh topology varies).
     /// <summary>Device address of the shared transform table - the vertex shader fetches each instance's slot matrix from
@@ -1431,7 +1472,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         }
 
         _device.VertexType = null;
-        _device.PrimitiveTopology = PrimitiveTopology.TriangleStrip;
+        _device.PrimitiveTopology = PrimitiveType.TriangleStrip;
         curveData.SetValue(seg.CurveBuffer.GetDeviceAddress());
         pass.Apply();
         _device.Draw(4, count, 0, 0);
@@ -1441,19 +1482,22 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
     {
         // Written every time - see SdfBatchCollector.DrawSegment for why a "same as last time" cache is not this
         // collector's to keep: an off-screen bake draws through the same effect with its own projection in between.
-        _effect.Projection.SetValue(projection);
+        var toClipSpace = _device.ToClipSpace(projection);
+        _effect.Projection.SetValue(toClipSpace);
         _effect.Transforms.SetValue(TransformsAddress);
-        if (_brush != null) _brush.Projection.SetValue(projection);
+        if (_brush != null) _brush.Projection.SetValue(toClipSpace);
         if (_brush != null) _brush.Transforms.SetValue(TransformsAddress);
         var origin = TargetOrigin();
         _effect.TargetOrigin.SetValue(origin);
         _brush?.TargetOrigin.SetValue(origin);
         _material?.TargetOrigin.SetValue(origin);
+        if (_brush != null) SetTextEdges(_brush);
+        if (_material != null) SetTextEdges(_material);
 
         _device.VertexType = typeof(UIVertex);
-        _device.PolygonMode = PolygonMode.Fill;
+        _device.PolygonMode = FillMode.Solid;
         _device.RasterizerDiscardEnabled = false;   // a prior compute pass (fringe/stroke expander) may have left discard ON
-        _device.CullMode = CullModeFlagBits.None;    // 2D fills: never cull (tessellated winding is arbitrary)
+        _device.CullMode = CullMode.None;    // 2D fills: never cull (tessellated winding is arbitrary)
         _device.ColorBlendEnabled = true;
         _device.ColorBlendEquation = ColorBlendEquations.AlphaBlend;
         DepthTesting.Apply(_device, DepthTest);
@@ -1480,6 +1524,13 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         106 => brush.NoiseVoronoiMeshPass,
         107 => brush.NoiseCombustibleMeshPass,
         108 => brush.NoiseCircuitMeshPass,
+
+        200 => brush.FractalQuadraticMeshPass,
+        201 => brush.FractalBurningShipMeshPass,
+        202 => brush.FractalTricornMeshPass,
+        203 => brush.FractalCelticMeshPass,
+        204 => brush.FractalMultibrotMeshPass,
+        205 => brush.FractalNewtonMeshPass,
         _ => brush.PatternCheckerboardMeshPass
     };
 
@@ -1502,6 +1553,13 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         106 => brush.NoiseVoronoiCurvePass,
         107 => brush.NoiseCombustibleCurvePass,
         108 => brush.NoiseCircuitCurvePass,
+
+        200 => brush.FractalQuadraticCurvePass,
+        201 => brush.FractalBurningShipCurvePass,
+        202 => brush.FractalTricornCurvePass,
+        203 => brush.FractalCelticCurvePass,
+        204 => brush.FractalMultibrotCurvePass,
+        205 => brush.FractalNewtonCurvePass,
         _ => brush.PatternCheckerboardCurvePass
     };
 
@@ -1511,15 +1569,16 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
     {
         SetupInstancedState(projection);
         _device.VertexType = null;
-        _device.PrimitiveTopology = PrimitiveTopology.TriangleList;
+        _device.PrimitiveTopology = PrimitiveType.TriangleList;
         var vp = _device.CurrentViewports;
         if (vp is { Length: > 0 })
         {
             _effect.ViewportSize.SetValue(new Vector2F(vp[0].Width, vp[0].Height));
             if (_brush != null) _brush.ViewportSize.SetValue(new Vector2F(vp[0].Width, vp[0].Height));
         }
-        _effect.FringePixels.SetValue(DeviceFringePx);
-        if (_brush != null) _brush.FringePixels.SetValue(DeviceFringePx);
+        var fringe = _device.ToClipSpace(DeviceFringePx);
+        _effect.FringePixels.SetValue(fringe);
+        if (_brush != null) _brush.FringePixels.SetValue(fringe);
     }
 
     // Fringe width in DEVICE pixels - the same constant the per-unit fringe uses (GpuFillRenderComponent).
@@ -1557,9 +1616,9 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         var indices = mesh.Indices;
         var indexed = indices is { Length: > 0 };
 
-        // All three uploaded before any is kept: the GPU out of memory on the second, the first is let go of at once, not
+        // All three uploaded before any is stored: the GPU out of memory on the second, the first is let go of at once, not
         // left on a segment nobody holds - every retry would lose another.
-        Buffer vertexBuffer = null, indexBuffer = null, fringeBuffer = null;
+        IBuffer vertexBuffer = null, indexBuffer = null, fringeBuffer = null;
         try
         {
             vertexBuffer = Upload(vertices, BufferUsageFlags.VertexBuffer, "shared mesh vertices");
@@ -1608,7 +1667,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         return seg;
     }
 
-    private Buffer Upload<T>(T[] data, BufferUsageFlags usage, string name) where T : unmanaged
+    private IBuffer Upload<T>(T[] data, BufferUsageFlags usage, string name) where T : unmanaged
     {
         var buffer = Buffer.New<T>(_device, (uint)data.Length, usage, Mem);
         try
@@ -1692,7 +1751,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         return -1;
     }
 
-    internal Rect2D FlushScissor(int flush) => flush >= 0 && flush < _flushCount ? _flushRecords[flush].Scissor : null;
+    internal Rectangle<int>? FlushScissor(int flush) => flush >= 0 && flush < _flushCount ? _flushRecords[flush].Scissor : null;
 
     /// <summary>Take this component's deferred fringe/stroke out of every LIVE record. The other half of "it stopped
     /// drawing": its shape rides the instance buffer and blanks with it, but its ink is a per-unit draw the record holds
@@ -1791,7 +1850,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
     /// <summary>Give a staged run a flush of its OWN - a control that drew no vector fill until now. A new record rather
     /// than a new entry in an existing one: a record carries ONE coverage mark and one clip, and joining a stranger's
     /// group would put this shape's fringe under a mark that is not its own.</summary>
-    internal int AllocateFlushForKey(object key, Rect2D scissor, List<GeometryInstance> stage, int stageFirst, int stageCount)
+    internal int AllocateFlushForKey(object key, Rectangle<int> scissor, List<GeometryInstance> stage, int stageFirst, int stageCount)
     {
         if (key is not KeySegment seg || stageCount <= 0) return -1;
 
@@ -1823,7 +1882,7 @@ internal sealed class InstancedFillCollector : DeferredDisposableObject, IPendin
         if (seg.Gpu != null || !seg.MeshUploaded) return;
 
         var copies = (int)Math.Max(1u, _device.MaxFramesInFlight);
-        var made = GpuRing.Make<Buffer>(copies, _ => Buffer.New<GeometryInstance>(_device, (uint)seg.Items.Length,
+        var made = GpuRing.Make<IBuffer>(copies, _ => Buffer.New<GeometryInstance>(_device, (uint)seg.Items.Length,
             BufferUsageFlags.StorageBuffer | BufferUsageFlags.ShaderDeviceAddress, Mem));
         if (seg.GpuRing != null) DeferRing(seg.GpuRing);
         seg.GpuRing = made;

@@ -13,6 +13,7 @@
         <Setter Property="CornerRadius" Value="0"/>
         <Setter Property="Padding" Value="{ResourceReference ToolTipPadding}"/>
         <Setter Property="FontSize" Value="{ResourceReference FontSizeCaption}"/>
+        <Setter Property="MaxWidth" Value="{ResourceReference ToolTipMaxWidth}"/>
         <Setter Property="HorizontalContentAlignment" Value="Left"/>
         <Setter Property="VerticalContentAlignment" Value="Top"/>
     </Style>
@@ -32,6 +33,7 @@
                                 VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                                 Foreground="{TemplateBinding Foreground}"
                                 FontSize="{TemplateBinding FontSize}"
+                                TextWrapping="WrapByWords"
                                 Content="{TemplateBinding Content}"
                                 ContentTemplate="{TemplateBinding ContentTemplate}"
                                 ContentTemplateSelector="{TemplateBinding ContentTemplateSelector}"/>

@@ -12,11 +12,10 @@ namespace Adamantium.UI.Sandbox.ViewModels;
 [ViewModel]
 public partial class ProjectNameCheck : DataErrors
 {
-    [Bindable, Affects(nameof(Error), nameof(HasErrors))]
+    [Bindable, Affects(nameof(HasErrors))]
     private string _name = "1Game";
 
-    /// <summary>Why the name is wrong; empty when it is not.</summary>
-    public string Error => string.IsNullOrWhiteSpace(Name)
+    private string Error => string.IsNullOrWhiteSpace(Name)
         ? TextStrings.NameEmpty
         : char.IsDigit(Name[0]) ? TextStrings.NameStartsWithDigit : string.Empty;
 

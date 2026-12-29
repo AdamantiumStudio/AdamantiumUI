@@ -45,10 +45,10 @@ public class BrushSnapshotTests
         var brush = new SolidColorBrush(Colors.Red);
         var snapshot = new RectanglePayload(brush, Box, new CornerRadius(0), null).Brush;
 
-        ((SolidColorBrush)snapshot).Color = Colors.Blue;
-        snapshot.Opacity = 0.1;
+        Assert.That(() => ((SolidColorBrush)snapshot).Color = Colors.Blue, Throws.InvalidOperationException);
+        Assert.That(() => snapshot.Opacity = 0.1, Throws.InvalidOperationException);
 
-        Assert.That(ColorOf(snapshot), Is.EqualTo(Colors.Red), "a frozen snapshot's setters must be inert");
+        Assert.That(ColorOf(snapshot), Is.EqualTo(Colors.Red), "a frozen snapshot refuses a value");
         Assert.That(snapshot.Opacity, Is.EqualTo(1.0));
     }
 

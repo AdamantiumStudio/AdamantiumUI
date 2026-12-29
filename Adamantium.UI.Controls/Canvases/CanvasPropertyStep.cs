@@ -53,7 +53,7 @@ public sealed class CanvasPropertyStep : ICanvasStep
     {
         foreach (var (target, was, now) in _values)
         {
-            _grid.WriteTo(target, _definition, _definition?.Remembered(forward ? now : was));
+            _grid.WriteTo(target, _definition, forward ? now : was);
         }
 
         // Plane objects say only where they are and how big, so tell both the drawing and the panel; the rows are
@@ -63,7 +63,7 @@ public sealed class CanvasPropertyStep : ICanvasStep
     }
 
     /// <summary>The same values written to the items that now stand for the ones it was written to; a value that is a
-    /// place on the plane is kept as it was.</summary>
+    /// place on the plane is left as it was.</summary>
     public ICanvasStep Remapped(ICanvasRemap remap)
     {
         var values = new List<(object Target, object Was, object Is)>(_values.Count);

@@ -1,0 +1,8 @@
+<Window xmlns="http://adamantium/ui"
+        xmlns:x="http://adamantium/ui/xaml/extensions"
+        Title="Adamantium UI in a browser">
+    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
+        <TextBlock Text="Drawn by Adamantium UI" FontSize="20" HorizontalAlignment="Center"/>
+        <Button Content="Request clearance" HorizontalAlignment="Center"/>
+        <Button Content="Launch" Classes="Accent" HorizontalAlignment="Center"/>    </StackPanel>
+</Window>

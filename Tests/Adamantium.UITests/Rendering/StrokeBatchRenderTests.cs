@@ -290,7 +290,7 @@ public class StrokeBatchRenderTests
         public Graphics.Core.ITexture CreateTexture(Graphics.Core.TextureDescription description, byte[] pixelData) => throw new NotSupportedException();
         public Graphics.Core.ITexture CreateTextureArray(Graphics.Core.TextureDescription description, System.Collections.Generic.IReadOnlyList<byte[]> layers) => throw new NotSupportedException();
         public Graphics.Core.ITexture ImportSharedSurface(Graphics.Core.SharedSurfaceDescriptor descriptor) => throw new NotSupportedException();
-        public Graphics.Core.IRenderTarget CreateRenderTarget(uint width, uint height, Graphics.Core.MSAALevel msaa, Imaging.SurfaceFormat format, Vulkan.Core.ImageLayout desiredLayout) => throw new NotSupportedException();
+        public Graphics.Core.IRenderTarget CreateRenderTarget(uint width, uint height, Graphics.Core.MSAALevel msaa, Imaging.SurfaceFormat format, Graphics.Core.TextureLayout desiredLayout) => throw new NotSupportedException();
         public Graphics.Fonts.FontRenderer GetFontRenderer(Graphics.Core.IGraphicsDevice graphicsDevice) => throw new NotSupportedException();
     }
 }

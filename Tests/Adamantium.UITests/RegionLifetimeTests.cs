@@ -14,7 +14,7 @@ using NUnit.Framework;
 namespace Adamantium.UITests;
 
 // A region lives in the application's manager, a window does not. What a closed window showed in its regions has to go
-// with it: the region kept its documents, and the next window asking for the name opened on the old window's tabs.
+// with it: the region still had its documents, and the next window asking for the name opened on the old window's tabs.
 [TestFixture]
 public class RegionLifetimeTests
 {
@@ -106,7 +106,7 @@ public class RegionLifetimeTests
         Assert.Multiple(() =>
         {
             Assert.That(document.Left, Is.Zero);
-            Assert.That(manager.TryGetRegion("Docking", out var kept) && ReferenceEquals(kept, region), Is.True);
+            Assert.That(manager.TryGetRegion("Docking", out var found) && ReferenceEquals(found, region), Is.True);
         });
         GC.KeepAlive(stays);
     }
@@ -148,10 +148,10 @@ public class RegionLifetimeTests
         Assert.That(pane.IsDiscarded, Is.True);
     }
 
-    // A page kept between visits waits under the control that kept it. That control discarded - its window closed -
-    // nothing can ask for the page again; it waited for eviction, or for ever when kept as Required.
+    // A page cached between visits waits under the control that cached it. That control discarded - its window closed -
+    // nothing can ask for the page again; it waited for eviction, or for ever when cached as Required.
     [Test]
-    public void AKeptPage_GoesWithTheControlThatKeptIt()
+    public void ACachedPage_GoesWithTheControlThatCachedIt()
     {
         var owner = new ContentControl { UIContext = TreeLoop.Context };
         var page = new Border();

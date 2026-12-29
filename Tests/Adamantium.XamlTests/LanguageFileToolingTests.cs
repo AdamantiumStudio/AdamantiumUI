@@ -91,6 +91,23 @@ public class LanguageFileToolingTests
         Assert.That(items.Select(i => (i.Label, i.Detail)), Is.EquivalentTo(new[] { ("PageOf", "Page {page} of {count}") }));
     }
 
+    [Test]
+    public void AnOverrideInTheBaseLanguage_IsOfferedTheLibrarysKeys()
+    {
+        const string marked = "<Language Overrides=\"TextBoxStrings\">\n    <Phrase Key=\"|\"";
+        var caret = marked.IndexOf('|');
+        var text = marked.Remove(caret, 1);
+        var context = LanguageFileContext.Of(Path.Combine(_project, "TextBoxStrings.en.alang"), text, _ => null, _model);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(context.IsBase, Is.False);
+            Assert.That(LanguageFileCompletion.Complete(context, text, caret).Select(i => i.Label),
+                Is.SupersetOf(new[] { "Copy", "Paste" }));
+        });
+    }
+
+    [TestCase("<Language |>", "Overrides")]
     [TestCase("<Language>\n    <|", "Phrase", "Language.Format")]
     [TestCase("<Language>\n    <Language.Format ShortTime=\"HH:mm\" |/>", "ShortDate", "LongDate", "LongTime", "DecimalSeparator", "GroupSeparator", "FirstDayOfWeek")]
     [TestCase("<Language>\n    <Phrase |", "Key", "Text", "Count", "Select", "One", "Few", "Many", "Other")]

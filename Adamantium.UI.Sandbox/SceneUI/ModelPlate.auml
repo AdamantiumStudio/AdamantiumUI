@@ -2,7 +2,18 @@
 <!-- Over every model the sandbox loads (SceneRoots: the group Models, DemoUniverse.ModelsGroup). Bound to the entity. -->
 <UIRoot3D xmlns="http://adamantium/ui"
           Offset="0,-3,0">
-    <Border Classes="ScenePlate">
-        <TextBlock Classes="ScenePlateName" Text="{UniverseBinding Name}"/>
+    <!-- Takes a light's name dragged over the plates: lit up while it is over it, the light hung under the model on the
+         drop. -->
+    <Border Classes="ScenePlate" DragDrop.AllowDrop="True" DragDrop.DropCommand="{ResourceReference AttachLightOnDrop}">
+        <StackPanel>
+            <TextBlock Classes="ScenePlateName" Text="{UniverseBinding Name}"/>
+            <!-- Takes a light's name or the window's card where the gap opens: drags within the scene and from the window. -->
+            <ListBox Width="160" Margin="0,6,0,0" DragDrop.AllowDrop="True"
+                     DragDrop.DropCommand="{ResourceReference AddDroppedToList}">
+                <ListBoxItem Content="Key"/>
+                <ListBoxItem Content="Fill"/>
+                <ListBoxItem Content="Rim"/>
+            </ListBox>
+        </StackPanel>
     </Border>
 </UIRoot3D>

@@ -15,4 +15,6 @@
     <Phrase Key="IntensityTip" Text="How bright the light is"/>
     <Phrase Key="ApplyTip" Text="Save the note and tone"/>
     <Phrase Key="ResetTip" Text="Back to how the light was"/>
+    <Phrase Key="Detach" Text="Detach"/>
+    <Phrase Key="DetachTip" Text="Off the model, staying where it stands"/>
 </Language>

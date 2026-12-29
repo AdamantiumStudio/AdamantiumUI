@@ -2,8 +2,11 @@ using System.Collections.Generic;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
+using Adamantium.UI.Controls.Buttons;
 using Adamantium.UI.Controls.Canvases;
+using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Controls.Decorators;
+using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Data;
@@ -238,8 +241,8 @@ public class CanvasNodeThemeTests
         var node = Built(new CanvasNode());
         var item = new ElementItem(node, new Rect(0, 0, 190, 110));
         var grid = new PropertyGrid();
-        var accent = new SolidColorBrushProperty { Binding = new Binding("Element.Accent") };
-        var sockets = new SolidColorBrushProperty { Binding = new Binding("Element.PinColor") };
+        var accent = new SolidColorBrushDefinition { Binding = new Binding("Element.Accent") };
+        var sockets = new SolidColorBrushDefinition { Binding = new Binding("Element.PinColor") };
 
         Assert.Multiple(() =>
         {
@@ -356,7 +359,7 @@ public class CanvasNodeThemeTests
     }
 
     // A SOCKET'S OUTLINE is the theme's to draw: a diamond is the disc turned a quarter, a square is the disc with its
-    // corners kept.
+    // corners intact.
     [TestCase("Fluent")]
     [TestCase("Graphite")]
     [TestCase("MacOs")]
@@ -780,16 +783,20 @@ public class CanvasNodeThemeTests
     }
 
     // A node has to be BOTH - dragged about the plane and operated - because what is in one is a field, a switch, a
-    // list, and a node whose contents cannot be clicked is a picture of a node. The strip is the handle; everything the
-    // application put inside is live.
+    // list, and a node whose contents cannot be clicked is a picture of a node. The strip is the handle, and so is the
+    // body's label or gap - nothing there to operate; a control in the body is live.
     [TestCase("Fluent")]
     [TestCase("Graphite")]
     [TestCase("MacOs")]
-    public void TheStripIsTheHandleAndTheBodyIsNot(string theme)
+    public void TheStripAndTheBodysLabelsAreTheHandle_AControlInItIsNot(string theme)
     {
         Use(ThemeNamed(theme));
 
-        var inside = new Border { Width = 60, Height = 30, Background = Brushes.Red };
+        var label = new TextBlock { Text = "Decay" };
+        var button = new Button { Content = "Go" };
+        var inside = new StackPanel { Width = 60 };
+        inside.Children.Add(label);
+        inside.Children.Add(button);
         var node = Built(new CanvasNode { Inputs = 1, Outputs = 1, Content = inside });
 
         var header = node.GetTemplateChild("PART_Header") as IUIComponent;
@@ -799,8 +806,12 @@ public class CanvasNodeThemeTests
             Assert.That(header, Is.Not.Null, "the node drives this part by name");
             Assert.That(node.IsHandle(header), Is.True, "the strip must pick the node up");
             Assert.That(node.IsHandle(node), Is.True, "so must the node's own chrome");
-            Assert.That(node.IsHandle(inside), Is.False,
-                "a press on what the application put in the node would drag the node instead of reaching it");
+            Assert.That(node.IsHandle(label), Is.True, "a press on a label in the body picks nothing else");
+            Assert.That(node.IsHandle(inside), Is.True, "nor does one between the body's controls");
+            Assert.That(node.IsHandle(button), Is.False,
+                "a press on a control in the node would drag the node instead of reaching it");
+            Assert.That(TextBlock.GetIsTextSelectionEnabled(label), Is.False,
+                "a label selecting its text would take the press from the node");
         });
     }
 
@@ -1072,7 +1083,7 @@ public class CanvasNodeThemeTests
     }
 
     // Folding MOVES every socket - to the strip - and where they are is REMEMBERED, so the memory has to be given up
-    // with the fold. Kept, a wire would still be drawn to where the open node had its socket.
+    // with the fold. Remembered still, a wire would be drawn to where the open node had its socket.
     [Test]
     public void FoldingMovesTheSockets()
     {
@@ -1111,7 +1122,7 @@ public class CanvasNodeThemeTests
         Settle(window);
 
         Assert.That(node.Where(node.InputPins[0]), Is.Not.Null,
-            "the node kept the answer it could not give, so nothing ever asked it again");
+            "the node stored the answer it could not give, so nothing ever asked it again");
     }
 
     // A node with nothing in it costs nothing: a presenter with no content measures to nothing, and the node stays
@@ -1154,7 +1165,7 @@ public class CanvasNodeThemeTests
         });
 
         // AND WHAT WAS ACTUALLY PAINTED, not just what it was told: the trigger is what puts the color on, so a theme
-        // that kept writing the accent into the trigger itself would pass every line above and still show the pill.
+        // that went on writing the accent into the trigger itself would pass every line above and still show the pill.
         var inner = Named(fold, "InnerBorder");
 
         Assert.That(inner, Is.Not.Null, "the toggle's own chrome is not where it was");

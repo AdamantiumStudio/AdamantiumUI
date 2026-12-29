@@ -5,6 +5,7 @@ using Adamantium.UI.Controls.Automation;
 using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Controls;
@@ -87,7 +88,7 @@ public class RadioButton : ToggleButton
             if (list == null) yield break;
             foreach (var weak in list.ToArray())   // snapshot: clearing a sibling mutates IsChecked, not this list
                 if (weak.TryGetTarget(out var radio) && !ReferenceEquals(radio, this)
-                    && ReferenceEquals(radio.TemplatedParent, TemplatedParent))
+                    && ReferenceEquals(radio.TemplateOwner(), TemplateOwner()))
                     yield return radio;
             yield break;
         }
@@ -97,6 +98,12 @@ public class RadioButton : ToggleButton
             foreach (var child in parent.VisualChildren)
                 if (child is RadioButton radio && !ReferenceEquals(radio, this) && string.IsNullOrEmpty(radio.GroupName))
                     yield return radio;
+    }
+
+    private IUIComponent TemplateOwner()
+    {
+        // A data template's presenter is no control of its own: the rows of a list, each made by one, share a group.
+        return TemplatedParent is ContentPresenter ? null : TemplatedParent as IUIComponent;
     }
 
     // A radio button can't stretch: its ring + label are a fixed visual. It reports the size it actually draws (not the

@@ -14,8 +14,9 @@ using Adamantium.ProceduralGeometry;
 
 namespace Adamantium.UI.Controls;
 
-/// <summary>One tile of a 3D flip-tile board (see <see cref="TilesHost"/>): tilts toward the pointer and flips on click to
-/// show its fragment of a shared photo. Motion only rewrites its transform, so it stays in the instanced batch.</summary>
+/// <summary>One tile of a 3D flip-tile board (see <see cref="TilesHost"/>): tilts toward the pointer and flips on click,
+/// or on Space or Enter, to show its fragment of a shared photo. Motion only rewrites its transform, so it stays in the
+/// instanced batch.</summary>
 public class FlipTile : Control
 {
     public static readonly AdamantiumProperty FrontBrushProperty = AdamantiumProperty.Register(nameof(FrontBrush),
@@ -42,6 +43,11 @@ public class FlipTile : Control
     /// <summary>Extra delay (seconds) before the flip animation starts - a flip-all wave staggers tiles by index.</summary>
     public static readonly AdamantiumProperty FlipDelayProperty = AdamantiumProperty.Register(nameof(FlipDelay),
         typeof(double), typeof(FlipTile), new PropertyMetadata(0.0));
+
+    static FlipTile()
+    {
+        FocusableProperty.OverrideMetadata(typeof(FlipTile), new PropertyMetadata(true));
+    }
 
     private readonly Transform _transform;
     private bool _showBack;    // which face the CURRENT rotation shows (crosses at 90°/270°)
@@ -135,6 +141,16 @@ public class FlipTile : Control
         if (e.ChangedButton == MouseButtons.Left)
         {
             Flip();
+        }
+    }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (!e.Handled && !e.IsRepeated && e.Key is Key.Space or Key.Enter)
+        {
+            Flip();
+            e.Handled = true;
         }
     }
 

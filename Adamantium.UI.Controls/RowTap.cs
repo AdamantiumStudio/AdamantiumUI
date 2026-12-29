@@ -46,6 +46,19 @@ internal sealed class RowTap
     /// <summary>Stops waiting: what the press was on is gone, a row reused for other data, say.</summary>
     public void Cancel() => _pointer = null;
 
+    /// <summary>Ends the wait for something else than a tap that <paramref name="pointer"/> does, as carrying what it
+    /// pressed; whether its press was waiting.</summary>
+    public bool Take(Pointer pointer)
+    {
+        if (!ReferenceEquals(pointer, _pointer))
+        {
+            return false;
+        }
+
+        _pointer = null;
+        return true;
+    }
+
     /// <summary>Whether this release, or this hold as it starts, ends the waiting press as a tap.</summary>
     public bool End(PointerEventArgs e)
     {

@@ -21,7 +21,7 @@ public enum RibbonAction
     AddedSphere,
     AddedPlane,
     Extruded,
-    Bevelled,
+    Beveled,
     Subdivided,
     Unwrapped,
     NewMaterial,

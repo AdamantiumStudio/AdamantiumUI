@@ -7,15 +7,15 @@ namespace Adamantium.UI.WebView;
 /// </summary>
 public interface IWebCredentialStore
 {
-    /// <summary>Whether a sign-in can be kept now - false where the system has no store to keep it in.</summary>
+    /// <summary>Whether a sign-in can be saved now - false where the system has no store to keep it in.</summary>
     bool CanSave { get; }
 
-    /// <summary>What is kept for <paramref name="target"/>; null for nothing.</summary>
+    /// <summary>What is stored for <paramref name="target"/>; null for nothing.</summary>
     WebCredential Find(WebSignInTarget target);
 
-    /// <summary>Keeps <paramref name="credential"/> for <paramref name="target"/>, in place of what was kept.</summary>
+    /// <summary>Keeps <paramref name="credential"/> for <paramref name="target"/>, in place of the one there.</summary>
     void Save(WebSignInTarget target, WebCredential credential);
 
-    /// <summary>Forgets what is kept for <paramref name="target"/>: kept and refused, it is not offered again.</summary>
+    /// <summary>Forgets what is stored for <paramref name="target"/>: stored and refused, it is not offered again.</summary>
     void Forget(WebSignInTarget target);
 }

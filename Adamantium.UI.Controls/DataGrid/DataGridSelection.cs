@@ -99,7 +99,7 @@ public class DataGridSelection
     /// either side of it.</summary>
     public void Remove(CellRange cut)
     {
-        var kept = new List<CellRange>(_ranges.Count + 4);
+        var rest = new List<CellRange>(_ranges.Count + 4);
         var changed = false;
         foreach (var range in _ranges)
         {
@@ -109,21 +109,21 @@ public class DataGridSelection
             var right = Math.Min(range.LastColumn, cut.LastColumn);
             if (top > bottom || left > right)
             {
-                kept.Add(range);
+                rest.Add(range);
                 continue;
             }
 
             changed = true;
-            if (range.FirstRow < top) kept.Add(new CellRange(range.FirstRow, range.FirstColumn, top - 1, range.LastColumn));
-            if (range.LastRow > bottom) kept.Add(new CellRange(bottom + 1, range.FirstColumn, range.LastRow, range.LastColumn));
-            if (range.FirstColumn < left) kept.Add(new CellRange(top, range.FirstColumn, bottom, left - 1));
-            if (range.LastColumn > right) kept.Add(new CellRange(top, right + 1, bottom, range.LastColumn));
+            if (range.FirstRow < top) rest.Add(new CellRange(range.FirstRow, range.FirstColumn, top - 1, range.LastColumn));
+            if (range.LastRow > bottom) rest.Add(new CellRange(bottom + 1, range.FirstColumn, range.LastRow, range.LastColumn));
+            if (range.FirstColumn < left) rest.Add(new CellRange(top, range.FirstColumn, bottom, left - 1));
+            if (range.LastColumn > right) rest.Add(new CellRange(top, right + 1, bottom, range.LastColumn));
         }
 
         if (!changed) return;
 
         _ranges.Clear();
-        _ranges.AddRange(kept);
+        _ranges.AddRange(rest);
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
@@ -150,28 +150,28 @@ public class DataGridSelection
     {
         if (count <= 0 || AllAbove(index)) return false;
 
-        var kept = new List<CellRange>(_ranges.Count + 1);
+        var rest = new List<CellRange>(_ranges.Count + 1);
         var changed = false;
         foreach (var range in _ranges)
         {
             if (range.LastRow < index)
             {
-                kept.Add(range);
+                rest.Add(range);
                 continue;
             }
 
             changed = true;
             if (range.FirstRow >= index)
             {
-                kept.Add(new CellRange(range.FirstRow + count, range.FirstColumn, range.LastRow + count, range.LastColumn));
+                rest.Add(new CellRange(range.FirstRow + count, range.FirstColumn, range.LastRow + count, range.LastColumn));
                 continue;
             }
 
-            kept.Add(new CellRange(range.FirstRow, range.FirstColumn, index - 1, range.LastColumn));
-            kept.Add(new CellRange(index + count, range.FirstColumn, range.LastRow + count, range.LastColumn));
+            rest.Add(new CellRange(range.FirstRow, range.FirstColumn, index - 1, range.LastColumn));
+            rest.Add(new CellRange(index + count, range.FirstColumn, range.LastRow + count, range.LastColumn));
         }
 
-        return Replace(kept, changed);
+        return Replace(rest, changed);
     }
 
     /// <summary>Rows went from <paramref name="index"/> - a branch shut: the cells selected in them go with them, those
@@ -181,13 +181,13 @@ public class DataGridSelection
         if (count <= 0 || AllAbove(index)) return false;
 
         var end = index + count;
-        var kept = new List<CellRange>(_ranges.Count);
+        var rest = new List<CellRange>(_ranges.Count);
         var changed = false;
         foreach (var range in _ranges)
         {
             if (range.LastRow < index)
             {
-                kept.Add(range);
+                rest.Add(range);
                 continue;
             }
 
@@ -195,18 +195,18 @@ public class DataGridSelection
             // What is left of it above the rows gone and below them, those below moved up.
             var first = range.FirstRow < index ? range.FirstRow : Math.Max(range.FirstRow, end) - count;
             var last = range.LastRow >= end ? range.LastRow - count : index - 1;
-            if (first <= last) kept.Add(new CellRange(first, range.FirstColumn, last, range.LastColumn));
+            if (first <= last) rest.Add(new CellRange(first, range.FirstColumn, last, range.LastColumn));
         }
 
-        return Replace(kept, changed);
+        return Replace(rest, changed);
     }
 
-    private bool Replace(List<CellRange> kept, bool changed)
+    private bool Replace(List<CellRange> rest, bool changed)
     {
         if (!changed) return false;
 
         _ranges.Clear();
-        _ranges.AddRange(kept);
+        _ranges.AddRange(rest);
         Changed?.Invoke(this, EventArgs.Empty);
         return true;
     }

@@ -58,6 +58,10 @@ public interface IResourceManager
     /// is a scope at all.</summary>
     Dictionary<Style, int> GetScopedStyles(IFundamentalUIComponent element, out bool underScope);
 
+    /// <summary>The styles of each scope over <paramref name="element"/>, whatever they are for: the application's, then
+    /// those of its logical ancestors, the nearest last.</summary>
+    IReadOnlyList<IReadOnlyList<Style>> GetStyleScopesOver(IFundamentalUIComponent element);
+
     // A resource VALUE changed in place (an inline dictionary was mutated): re-resolve live {ObservableResource}s.
     void NotifyResourcesChanged();
 

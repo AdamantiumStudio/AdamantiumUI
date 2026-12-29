@@ -93,6 +93,11 @@ public class MovingContentFrameTests
             Assert.That(Moves(clock => s => s.DrawRectangle(new FractalBrush { Clock = clock, Animate = true }, new Rect(0, 0, 40, 40)),
                 kind: FlowClockKind.Fractal), Is.True);
             Assert.That(Moves(s => s.DrawRectangle(new FractalBrush(), new Rect(0, 0, 40, 40))), Is.False);
+            Assert.That(Moves(clock => s => s.DrawGeometry(null, new EllipseGeometry(new Rect(0, 0, 40, 40)),
+                    new Pen(new FractalBrush { Clock = clock, Animate = true }, 4)), kind: FlowClockKind.Fractal),
+                Is.True, "a pen along a line");
+            Assert.That(Moves(clock => s => s.DrawGeometry(new FractalBrush { Clock = clock, Animate = true },
+                new EllipseGeometry(new Rect(0, 0, 40, 40))), kind: FlowClockKind.Fractal), Is.True, "a shape's fill");
         });
     }
 

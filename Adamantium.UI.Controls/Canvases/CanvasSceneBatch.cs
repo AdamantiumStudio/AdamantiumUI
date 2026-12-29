@@ -14,7 +14,7 @@ internal static class CanvasSceneBatch
         return at >= 0 && at < items.Count && ReferenceEquals(items[at], item);
     }
 
-    /// <summary>Takes <paramref name="gone"/> out, the rest kept in its order; with <paramref name="added"/> put on top.
+    /// <summary>Takes <paramref name="gone"/> out, the rest left in its order; with <paramref name="added"/> put on top.
     /// </summary>
     public static void ResetWithout(this ICanvasScene scene, HashSet<ICanvasItem> gone,
         IReadOnlyList<ICanvasItem> added = null)

@@ -70,7 +70,7 @@ public sealed class LayoutManager
         Interlocked.Exchange(ref element.DetachedLayout, null)?.Clear();
     }
 
-    /// <summary>Files the manager <paramref name="element"/> kept while in no context with <paramref name="context"/>, the
+    /// <summary>Files the manager <paramref name="element"/> had while in no context with <paramref name="context"/>, the
     /// one it joined: a root still, it is laid out on that context's loop from now on.</summary>
     internal static void Adopt(FundamentalUIComponent element, IUIContext context)
     {
@@ -118,9 +118,9 @@ public sealed class LayoutManager
             return new LayoutManager(root);
         }
 
-        if (Volatile.Read(ref element.DetachedLayout) is { } kept)
+        if (Volatile.Read(ref element.DetachedLayout) is { } detached)
         {
-            return kept;
+            return detached;
         }
 
         var made = new LayoutManager(root);
@@ -257,7 +257,7 @@ public sealed class LayoutManager
     // True off the pass thread: deferred tab builds on a worker can reach these non-thread-safe queues.
     private bool OffPassThread => _passThreadId != 0 && Environment.CurrentManagedThreadId != _passThreadId;
 
-    // What an invalidation from another thread asked for, kept for the next pass on the root's own thread.
+    // What an invalidation from another thread asked for, saved for the next pass on the root's own thread.
     private enum DeferredKind
     {
         Language,
@@ -331,14 +331,15 @@ public sealed class LayoutManager
     /// Runs one layout pass: drain style (themes can change templates, so it precedes measure), then measure, then arrange,
     /// ancestors-first within each. Re-dirtying during the pass loops until all queues drain.
     /// </summary>
-    public void ExecuteLayoutPass() => ExecuteLayoutPass(appliesBindings: true);
+    public void ExecuteLayoutPass() => ExecuteLayoutPass(isRecording: false);
 
     /// <summary>A pass run while the window's frame is being recorded - an adorner laid out by the stage that draws it.
     /// The bindings waiting are left for the next frame's pass: the queue is the loop's, for all its windows, and what
-    /// they would move now is marked after its window recorded, and lost when the frame's marks are cleared.</summary>
-    public void ExecuteLayoutPassWhileRecording() => ExecuteLayoutPass(appliesBindings: false);
+    /// they would move now is marked after its window recorded, and lost when the frame's marks are cleared. For the same
+    /// reason nobody is told that the layout settled: a theme change ended here left its busy overlay drawn.</summary>
+    public void ExecuteLayoutPassWhileRecording() => ExecuteLayoutPass(isRecording: true);
 
-    private void ExecuteLayoutPass(bool appliesBindings)
+    private void ExecuteLayoutPass(bool isRecording)
     {
         // WHO owns these queues: whoever runs the pass. Stamped here rather than configured, because that is the one
         // place the answer is a fact. Everything off this thread routes aside - see InvalidateMeasure.
@@ -349,7 +350,7 @@ public sealed class LayoutManager
 
         // Apply this frame's batched (coalesced) binding updates BEFORE laying out, so their target writes and the
         // invalidations they trigger drain in this same pass. The queue is the loop's: its first root's pass empties it.
-        if (appliesBindings)
+        if (!isRecording)
         {
             _root.UIContext?.Bindings.Flush();
         }
@@ -402,7 +403,7 @@ public sealed class LayoutManager
         // (theme/DPI): every settle write flows through this pass, so a workless pass means the cascade is done. Unlike
         // LayoutUpdated (a pass that did work, one of a cascade's several), only a workless pass proves nothing is left;
         // it is told on the root's loop, to whoever started the cascade there.
-        if (!didWork)
+        if (!didWork && !isRecording)
         {
             _root.UIContext?.RenderMarks.NotifyLayoutSettled();
             _root.UIContext?.NotifyLayoutSettled(this);

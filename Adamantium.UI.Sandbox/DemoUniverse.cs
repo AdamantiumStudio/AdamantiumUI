@@ -96,10 +96,10 @@ namespace Adamantium.UI.Sandbox
                 case LightType.Spot:
                     light.Range = 12;
                     light.OuterSpotAngle = float.DegreesToRadians(30);
-                    entity.Transform.Rotation = Quaternion.CreateFromAxisAngle<float>(Vector3F.UnitX, float.DegreesToRadians(180));
+                    entity.Transform.Rotation = Quaternion.CreateFromAxisAngle<double>(Vector3<double>.UnitX, double.DegreesToRadians(180));
                     break;
                 case LightType.Directional:
-                    entity.Transform.Rotation = Quaternion.CreateFromAxisAngle<float>(Vector3F.UnitX, float.DegreesToRadians(150));
+                    entity.Transform.Rotation = Quaternion.CreateFromAxisAngle<double>(Vector3<double>.UnitX, double.DegreesToRadians(150));
                     break;
             }
 
@@ -130,7 +130,7 @@ namespace Adamantium.UI.Sandbox
         protected override void LoadContent()
         {
             base.LoadContent();
-            // Kept, not dropped: the task is what anyone waiting for the startup model has to hold on to, and it is
+            // Stored, not dropped: the task is what anyone waiting for the startup model has to hold on to, and it is
             // also what keeps this from starting a second load - LoadContent runs again when the device is recreated.
             _startupLoad ??= LoadModels();
         }
@@ -163,7 +163,7 @@ namespace Adamantium.UI.Sandbox
 
             var spot = new LightTemplate().BuildEntity(null, "Spot light", LightType.Spot);
             spot.Transform.Position = new WorldPosition(5, -6, 6);
-            spot.Transform.Rotation = Quaternion.CreateFromAxisAngle<float>(Vector3F.UnitX, float.DegreesToRadians(180));
+            spot.Transform.Rotation = Quaternion.CreateFromAxisAngle<double>(Vector3<double>.UnitX, double.DegreesToRadians(180));
             var spotLight = spot.GetComponent<Light>();
             spotLight.Range = 8;
             spotLight.OuterSpotAngle = float.DegreesToRadians(30);
@@ -171,7 +171,7 @@ namespace Adamantium.UI.Sandbox
 
             var directional = new LightTemplate().BuildEntity(null, "Directional light", LightType.Directional);
             directional.Transform.Position = new WorldPosition(0, -7, 8);
-            directional.Transform.Rotation = Quaternion.CreateFromAxisAngle<float>(Vector3F.UnitX, float.DegreesToRadians(150));
+            directional.Transform.Rotation = Quaternion.CreateFromAxisAngle<double>(Vector3<double>.UnitX, double.DegreesToRadians(150));
             _lights.AddLight(directional);
 
             var camera = new CameraTemplate().BuildEntity(null, "Scene camera", new WorldPosition(8, -3, -4), Vector3<double>.ForwardLH, -Vector3<double>.Up, 800, 600, 0.1f, 1000f);

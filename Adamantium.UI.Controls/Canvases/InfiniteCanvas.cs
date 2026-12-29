@@ -60,6 +60,8 @@ public partial class InfiniteCanvas : Control, ISceneFollower, ITrackpadPanTarge
     private Func<ICanvasItem, bool> _isShown;
 
     private CanvasChromeLayer _chromeLayer;
+    // The application's panes as the layer holds them now - what has to come out again, whatever the collection says.
+    private readonly List<CanvasPane> _appPanesShown = new();
     private CanvasTools _tools;
     private readonly CanvasFrameGesture _frame = new();
     private bool _publishing;
@@ -86,14 +88,14 @@ public partial class InfiniteCanvas : Control, ISceneFollower, ITrackpadPanTarge
     private Vector2<double> _overlayFrom;
     private Vector2<double> _overlayAt;
 
-    // Where the pointer is being PULLED, or nothing. Kept rather than recomputed while drawing, because the mark has to
+    // Where the pointer is being PULLED, or nothing. Held rather than recomputed while drawing, because the mark has to
     // be on screen before the press - nobody can aim at a point that only appears once it has been hit.
     private Vector2<double>? _snap;
 
     // What kind of point the pointer was last pulled to - said beside it - or nothing for the grid.
     private string _snapKind;
 
-    // ONE brush, kept and re-pointed rather than made each frame: it is the parameter block the grid shader reads, and
+    // ONE brush, only re-pointed rather than made each frame: it is the parameter block the grid shader reads, and
     // a new one every frame would be a new paint identity every frame.
     private readonly CanvasGridBrush _ground = new();
 
@@ -182,7 +184,7 @@ public partial class InfiniteCanvas : Control, ISceneFollower, ITrackpadPanTarge
         SetReadOnlyValue(ThicknessLeastProperty, Math.Min(0.01, 0.01 / scale));
     }
 
-    /// <summary>Whether a view has been kept, so that giving it up can be offered only where there is something to
+    /// <summary>Whether a view has been saved, so that giving it up can be offered only where there is something to
     /// give up.</summary>
     public static readonly AdamantiumProperty KeepsHomeFaceProperty = AdamantiumProperty.RegisterReadOnly(
         nameof(KeepsHomeFace), typeof(Visibility), typeof(InfiniteCanvas),
@@ -194,12 +196,12 @@ public partial class InfiniteCanvas : Control, ISceneFollower, ITrackpadPanTarge
     {
         if (component is not InfiniteCanvas canvas) return;
 
-        var kept = canvas.HomeAt != Vector2<double>.Zero || Math.Abs(canvas.HomeScale - 1) > 1e-6;
+        var hasHome = canvas.HomeAt != Vector2<double>.Zero || Math.Abs(canvas.HomeScale - 1) > 1e-6;
 
-        canvas.SetReadOnlyValue(KeepsHomeFaceProperty, kept ? Visibility.Visible : Visibility.Collapsed);
+        canvas.SetReadOnlyValue(KeepsHomeFaceProperty, hasHome ? Visibility.Visible : Visibility.Collapsed);
     }
 
-    /// <summary>Puts <c>Home</c> back to the world's origin at one to one - what takes back a view that was kept.
+    /// <summary>Puts <c>Home</c> back to the world's origin at one to one - what takes back a view that was saved.
     /// </summary>
     public AdamantiumCommand ForgetViewCommand => _forgetView ??= new AdamantiumCommand(ForgetView);
 
@@ -254,8 +256,14 @@ public partial class InfiniteCanvas : Control, ISceneFollower, ITrackpadPanTarge
         set => SetValue(HomeScaleProperty, value);
     }
 
-    /// <summary>The panels this canvas is wearing. Empty until it has a template.</summary>
+    /// <summary>The panels this canvas is wearing, the application's among them. Empty until it has a template.</summary>
     public IReadOnlyList<CanvasPane> Panes => _chromeLayer?.Panes ?? Array.Empty<CanvasPane>();
+
+    /// <summary>The APPLICATION'S panes, placed with the canvas's own and clear of them as those are of each other:
+    /// a pane in a corner stacks with whatever else is in that corner and stands off the view bar. After the template's
+    /// panes in drawing order. A pane given a name has its place remembered with the layout; one without keeps the
+    /// <see cref="CanvasPane.Placement"/> it is given.</summary>
+    public CanvasPanes AppPanes { get; } = new();
 
     // The text the canvas itself wrote: coming back as a change like any other it would be applied over the top of
     // what it already describes.
@@ -473,7 +481,7 @@ public partial class InfiniteCanvas : Control, ISceneFollower, ITrackpadPanTarge
 
     // WHAT CAN BE CHOSEN, for the lines that offer a choice. On the CANVAS rather than on whatever panel is showing
     // them: these are the kinds of thing this plane deals in, they are the same however the panel is dressed, and a
-    // set of lines held as a resource can reach them through the canvas it is pointed at. A panel that kept its own
+    // set of lines held as a resource can reach them through the canvas it is pointed at. A panel that had its own
     // copy would be a second list to keep in step with this one.
     private static readonly IReadOnlyList<CanvasGridStyle> Grids =
         [CanvasGridStyle.Dots, CanvasGridStyle.Lines, CanvasGridStyle.None, CanvasGridStyle.Transparent];
@@ -538,7 +546,7 @@ public partial class InfiniteCanvas : Control, ISceneFollower, ITrackpadPanTarge
                 continue;
             }
 
-            _edited.Add((target, about.Property.Remembered(grid.ValueOf(target, about.Property)), null));
+            _edited.Add((target, grid.ValueOf(target, about.Property), null));
         }
     }
 
@@ -555,7 +563,7 @@ public partial class InfiniteCanvas : Control, ISceneFollower, ITrackpadPanTarge
         for (var i = 0; i < _edited.Count; i++)
         {
             var (target, was, _) = _edited[i];
-            _edited[i] = (target, was, about.Property.Remembered(grid.ValueOf(target, about.Property)));
+            _edited[i] = (target, was, grid.ValueOf(target, about.Property));
         }
 
         // A COPY: the list is reused by the next write, and a step holding the live one would be rewritten by it.
@@ -764,6 +772,7 @@ public partial class InfiniteCanvas : Control, ISceneFollower, ITrackpadPanTarge
 
         // Its OWN events, so nothing is unsubscribed: the canvas outlives none of these, and there is no template here
         // whose parts could come and go.
+        AppPanes.CollectionChanged += OnAppPanesChanged;
         AttachedToVisualTreeEvent += OnShownAgain;
         PointerWheelChanged += OnWheel;
         PointerPressed += OnPointerDown;
@@ -889,7 +898,7 @@ public partial class InfiniteCanvas : Control, ISceneFollower, ITrackpadPanTarge
     /// <summary>Raised when <see cref="IsReadOnly"/> changes, for the parts round the plane that follow it.</summary>
     public event EventHandler IsReadOnlyChanged;
 
-    // While only looked at, the one tool kept is one that picks: the resting one, else the first among the tools.
+    // While only looked at, the one tool allowed is one that picks: the resting one, else the first among the tools.
     private object AllowedTool(object value)
     {
         if (!IsReadOnly || value is null or SelectTool)
@@ -1482,7 +1491,12 @@ public partial class InfiniteCanvas : Control, ISceneFollower, ITrackpadPanTarge
         _publishing = true;
         SetCurrentValue(SelectionProperty, _selection.ToArray());
         _publishing = false;
+        TellSelected();
+    }
 
+    // The selection is another, whoever made it - a press on the plane or the application.
+    private void TellSelected()
+    {
         HasSelection = _selection.Count > 0;
         FollowSelectionFrame();
 
@@ -1905,9 +1919,9 @@ public partial class InfiniteCanvas : Control, ISceneFollower, ITrackpadPanTarge
             canvas.SyncThicknessSteps();
             canvas.KeepTheMiddle(e.OldValue as Double? ?? 0);
 
-            // A plane with edges is kept in view at the new size too: zoomed out it centers, zoomed in at its edge it
+            // A plane with edges stays in view at the new size too: zoomed out it centers, zoomed in at its edge it
             // is pressed to the edge rather than leaving empty room. Whoever holds a point writes the offset next and
-            // is kept on the plane then; this is for a scale written alone.
+            // is put back on the plane then; this is for a scale written alone.
             if (!canvas._holdingPoint && !canvas._zoom.IsActive) canvas.Reclamp();
         }
 
@@ -1921,7 +1935,7 @@ public partial class InfiniteCanvas : Control, ISceneFollower, ITrackpadPanTarge
         canvas.Drawn(layer => layer.Place());
 
         // A pane that FOLLOWS THE SELECTION is placed from where the frame is on screen, and the camera is half of that
-        // sum - so moving the camera has to re-place it just as it re-places the controls. Without this the bar kept
+        // sum - so moving the camera has to re-place it just as it re-places the controls. Without this the bar held
         // the pixels it had when the selection was made and slid off the frame at the first turn of the wheel.
         canvas._chromeLayer?.InvalidateArrange();
         canvas.SyncScrollBars();
@@ -1946,6 +1960,7 @@ public partial class InfiniteCanvas : Control, ISceneFollower, ITrackpadPanTarge
 
         // The frame is drawn in design mode only, so where it goes is worked out again.
         MarkChrome();
+        _chromeLayer?.SyncSelection();
         Repaint();
     }
 

@@ -48,6 +48,11 @@ public class UniverseGestureTests
     [TearDown]
     public void TearDown()
     {
+        Pan(RawTrackpadEventType.Completed, InputModifiers.None);
+        TreeLoop.Context.Pointers.MousePointer.Capture(null);
+        LetGo(Key.LeftAlt);
+        LetGo(Key.RightAlt);
+        LetGo(Key.LeftShift);
         _output.Dispose();
         GestureEvent.HoldingTime = _holdingTime;
         TreeLoop.Animations.Reset();
@@ -103,6 +108,173 @@ public class UniverseGestureTests
                 "the press the fingers made before the gesture took them is let go");
         });
     }
+
+    // The gesture still says Alt after the key has come up: Alt goes with the gesture, or as the next comes without it.
+    [TestCase(true)]
+    [TestCase(false)]
+    public void AltLetGoWhileTheFingersGoOn_IsNotLeftHeld(bool endIsTold)
+    {
+        Focus();
+        Press(Key.LeftAlt, InputModifiers.LeftAlt);
+        Pan(RawTrackpadEventType.Started, InputModifiers.LeftAlt);
+        Pan(RawTrackpadEventType.Delta, InputModifiers.LeftAlt);
+        _output.Input.Update(default);
+        var held = _output.Input.IsKeyDown(Keys.Alt);
+
+        LetGo(Key.LeftAlt);
+        _output.Input.Update(default);
+        Pan(RawTrackpadEventType.Delta, InputModifiers.LeftAlt);
+        _output.Input.Update(default);
+        if (endIsTold)
+        {
+            Pan(RawTrackpadEventType.Completed, InputModifiers.LeftAlt);
+        }
+        else
+        {
+            Press(Key.LeftShift, InputModifiers.LeftShift);
+            Pan(RawTrackpadEventType.Delta, InputModifiers.LeftShift);
+        }
+
+        _output.Input.Update(default);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(held, Is.True);
+            Assert.That(_output.Input.IsKeyDown(Keys.Alt), Is.False);
+            Assert.That(_output.Input.IsKeyDown(Keys.Shift), Is.EqualTo(!endIsTold));
+        });
+    }
+
+    // A modifier latched, or set on the event by another program, is no key held on the keyboard: the pan has it still.
+    [Test]
+    public void AltThatOnlyTheGestureNames_IsHeldWhileItPans()
+    {
+        _window.SetIsActive(true);
+        Pan(RawTrackpadEventType.Started, InputModifiers.LeftAlt);
+        Pan(RawTrackpadEventType.Delta, InputModifiers.LeftAlt);
+        _output.Input.Update(default);
+        var held = _output.Input.IsKeyDown(Keys.Alt);
+
+        Pan(RawTrackpadEventType.Completed, InputModifiers.None);
+        _output.Input.Update(default);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(held, Is.True);
+            Assert.That(_output.Input.IsKeyDown(Keys.Alt), Is.False);
+        });
+    }
+
+    [Test]
+    public void AModifierLetGo_IsLetGoOnce()
+    {
+        Focus();
+        Press(Key.LeftShift, InputModifiers.LeftShift);
+        _output.Input.Update(default);
+
+        LetGo(Key.LeftShift);
+        _output.Input.Update(default);
+
+        Assert.That(_output.Input.KeyboardEvents, Has.Exactly(1).Matches<KeyboardInput>(
+            input => input.InputType == InputType.Up && input.Key == Keys.LeftShift));
+    }
+
+    // An event that does not say which side is the left one's; the key that comes up is the right one.
+    [TestCase(false)]
+    [TestCase(true)]
+    public void TheRightAltLetGo_LeavesNoAltHeld_ThoughTheEventSaidTheLeft(bool byAPress)
+    {
+        Focus();
+        Press(Key.RightAlt, InputModifiers.RightAlt);
+        if (byAPress)
+        {
+            PressTheRightButton(InputModifiers.LeftAlt);
+        }
+        else
+        {
+            Pan(RawTrackpadEventType.Started, InputModifiers.LeftAlt);
+            Pan(RawTrackpadEventType.Delta, InputModifiers.LeftAlt);
+        }
+
+        _output.Input.Update(default);
+        LetGo(Key.RightAlt);
+        _output.Input.Update(default);
+
+        Assert.That(_output.Input.IsKeyDown(Keys.Alt), Is.False);
+    }
+
+    // Alt whose release never came - it went to another window - is let go as the next pan or press comes without it.
+    [TestCase(false)]
+    [TestCase(true)]
+    public void AltWhoseReleaseWasLost_IsLetGo_ByWhatComesNext(bool byAPress)
+    {
+        Focus();
+        _output.Input.OnKeyboardInput(new KeyboardInput { Key = Keys.LeftAlt, InputType = InputType.Down });
+        _output.Input.Update(default);
+        var held = _output.Input.IsKeyDown(Keys.Alt);
+
+        if (byAPress)
+        {
+            PressTheRightButton(InputModifiers.None);
+        }
+        else
+        {
+            Pan(RawTrackpadEventType.Started, InputModifiers.None);
+            Pan(RawTrackpadEventType.Delta, InputModifiers.None);
+        }
+
+        _output.Input.Update(default);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(held, Is.True);
+            Assert.That(_output.Input.IsKeyDown(Keys.Alt), Is.False);
+        });
+    }
+
+    // Shift pressed while another element had the keyboard slides the camera as Alt so pressed orbits it.
+    [TestCase(Key.LeftShift, InputModifiers.LeftShift, Keys.Shift)]
+    [TestCase(Key.LeftAlt, InputModifiers.LeftAlt, Keys.Alt)]
+    public void AModifierPressedElsewhere_IsHeldInTheUniverse_AsTheFingersPan(Key key, InputModifiers modifier,
+        Keys held)
+    {
+        _window.SetIsActive(true);
+        Press(key, modifier);
+        Pan(RawTrackpadEventType.Started, modifier);
+        Pan(RawTrackpadEventType.Delta, modifier);
+        _output.Input.Update(default);
+
+        Assert.That(_output.Input.IsKeyDown(held), Is.True);
+    }
+
+    private void Focus()
+    {
+        _window.SetIsActive(true);
+        Assert.That(((RenderTargetPanel)_window.Content).Focus(), Is.True);
+    }
+
+    private void Press(Key key, InputModifiers modifiers) => SendKey(key, RawKeyboardEventType.KeyDown, modifiers);
+
+    private void LetGo(Key key) => SendKey(key, RawKeyboardEventType.KeyUp, InputModifiers.None);
+
+    private void SendKey(Key key, RawKeyboardEventType type, InputModifiers modifiers) =>
+        TreeLoop.Context.Keyboard.ProcessEvent(
+            new RawKeyboardEventArgs(key, type, new KeyPressInfo(), modifiers, 0, KeyPressOrigin.Application), _window);
+
+    private void Pan(RawTrackpadEventType type, InputModifiers modifiers) =>
+        TreeLoop.Context.Pointers.ProcessTrackpad(new RawTrackpadEventArgs(type, ManipulationKinds.Pan, _window,
+            new Vector2<double>(500, 300), modifiers, 0)
+        {
+            Translation = type == RawTrackpadEventType.Delta ? new Vector2<double>(5, 0) : default
+        });
+
+    private void PressTheRightButton(InputModifiers modifiers) =>
+        ((RenderTargetPanel)_window.Content).RaiseEvent(new PointerPressedEventArgs(
+            TreeLoop.Context.Pointers.MousePointer, MouseButtons.Right, modifiers | InputModifiers.RightMouseButton,
+            default)
+        {
+            RoutedEvent = PointerEvents.PointerPressedEvent
+        });
 
     private void Send(RawPointerEventType type, int finger, Vector2<double> at) =>
         TreeLoop.Context.Pointers.ProcessEvent(new RawPointerEventArgs(type, _window, at, InputModifiers.None, 0)

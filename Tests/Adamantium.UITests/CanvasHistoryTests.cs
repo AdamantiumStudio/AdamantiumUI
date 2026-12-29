@@ -38,6 +38,22 @@ public class CanvasHistoryTests
         });
     }
 
+    // What the next undo and redo are of is shown beside their buttons, and follows each step as the buttons do.
+    [Test]
+    public void WhatIsNext_IsToldWithEveryStep()
+    {
+        var scene = new CanvasScene();
+        var history = new CanvasHistory();
+        var told = new HashSet<string>();
+        history.PropertyChanged += (_, e) => told.Add(e.PropertyName);
+
+        history.Record(scene, "Route", () => scene.Add(Box(0, 0)));
+        history.Undo(scene);
+
+        Assert.That(told, Is.SupersetOf(new[] { nameof(CanvasHistory.NextUndo), nameof(CanvasHistory.NextRedo) }));
+        Assert.That(history.NextRedo, Is.EqualTo("Route"));
+    }
+
     // Something taken out comes back - in its own PLACE in paint order, not on top. Order here is what the drawing
     // looks like, so a step put back in the wrong order is a different drawing.
     [Test]
@@ -342,7 +358,7 @@ public class CanvasHistoryTests
         scene.Add(item);
 
         var grid = new PropertyGrid();
-        var definition = new NumericProperty { Header = "Thickness", Binding = new Binding("Thickness") };
+        var definition = new NumericDefinition { Header = "Thickness", Binding = new Binding("Thickness") };
         var history = new CanvasHistory();
 
         var was = grid.ValueOf(item, definition);
@@ -411,7 +427,7 @@ public class CanvasHistoryTests
     }
 
     // A COLOR is written INTO the item's own brush, so the brush held before the write holds the new color after it.
-    // Kept as it was, that step undid to the color it had just been given - and, being "no change", was not a step at
+    // Left as it was, that step undid to the color it had just been given - and, being "no change", was not a step at
     // all: nothing to undo, and nobody following the history told the item had changed.
     [Test]
     public void AColorWrittenIntoTheBrushIsUndone_AndRedone_ThroughSeveralEdits()
@@ -423,7 +439,7 @@ public class CanvasHistoryTests
         var item = new ShapeItem(CanvasShape.Rectangle, new Rect(0, 0, 10, 10), new SolidColorBrush(red), 1);
         scene.Add(item);
         var canvas = Sized(scene);
-        var stroke = new SolidColorBrushProperty { Header = "Stroke", Binding = new Binding("Stroke") };
+        var stroke = new SolidColorBrushDefinition { Header = "Stroke", Binding = new Binding("Stroke") };
         var grid = new PropertyGrid { Template = Chrome() };
         var section = new PropertySection { Header = "Shape", Target = item, IsExpanded = true };
         section.Properties.Add(stroke);
@@ -459,9 +475,9 @@ public class CanvasHistoryTests
         Assert.That(Held(), Is.EqualTo(blue), "an edit after a redo changed what the history keeps");
     }
 
-    private static PropertyGrid Built(object target, out NumericProperty thickness)
+    private static PropertyGrid Built(object target, out NumericDefinition thickness)
     {
-        thickness = new NumericProperty { Header = "Thickness", Binding = new Binding("Thickness") };
+        thickness = new NumericDefinition { Header = "Thickness", Binding = new Binding("Thickness") };
 
         var grid = new PropertyGrid { Template = Chrome() };
         var section = new PropertySection { Header = "Shape", Target = target, IsExpanded = true };
@@ -506,7 +522,7 @@ public class CanvasHistoryTests
     {
         var item = Box(0, 0);
         var grid = new PropertyGrid();
-        var definition = new NumericProperty { Header = "Thickness", Binding = new Binding("Thickness") };
+        var definition = new NumericDefinition { Header = "Thickness", Binding = new Binding("Thickness") };
         var history = new CanvasHistory();
 
         history.Push(new CanvasPropertyStep(grid, definition, [(item, 1.0, 1.0)]));
@@ -571,22 +587,44 @@ public class CanvasHistoryTests
     {
         var scene = new CanvasScene();
         var gone = Box(0, 0);
-        var kept = Box(40, 0);
+        var remaining = Box(40, 0);
         scene.Add(gone);
-        scene.Add(kept);
+        scene.Add(remaining);
         var canvas = Sized(scene);
         canvas.History.Record(scene, "Move gone", () => gone.Move(new Vector2<double>(5, 0)));
         canvas.History.Record(scene, "Take gone", () => scene.Remove(gone));
-        canvas.History.Record(scene, "Move kept", () => kept.Move(new Vector2<double>(5, 0)));
+        canvas.History.Record(scene, "Move remaining", () => remaining.Move(new Vector2<double>(5, 0)));
 
-        canvas.History.Remap(new ShiftedRemap(new Dictionary<ICanvasItem, ICanvasItem> { [kept] = kept },
+        canvas.History.Remap(new ShiftedRemap(new Dictionary<ICanvasItem, ICanvasItem> { [remaining] = remaining },
             new Vector2<double>(0, 0)));
 
         Assert.Multiple(() =>
         {
-            Assert.That(canvas.History.NextUndo, Is.EqualTo("Move kept"));
+            Assert.That(canvas.History.NextUndo, Is.EqualTo("Move remaining"));
             Assert.That(canvas.Undo(), Is.True);
-            Assert.That(canvas.History.CanUndo, Is.False, "steps holding what has no copy were kept");
+            Assert.That(canvas.History.CanUndo, Is.False, "steps holding what has no copy are still there");
+            Assert.That(canvas.History.ForgottenSteps, Is.EqualTo(2));
         });
+    }
+
+    // Undone to the end is not the drawing as it was at first once the oldest steps are gone: the history says so.
+    [Test]
+    public void StepsPastTheLimit_AreCountedAsForgotten()
+    {
+        var scene = new CanvasScene();
+        var item = Box(0, 0);
+        scene.Add(item);
+        var history = new CanvasHistory { Limit = 3 };
+        for (var step = 0; step < 5; step++)
+        {
+            history.Record(scene, "Move", () => item.Move(new Vector2<double>(1, 0)));
+        }
+
+        while (history.Undo(scene)) { }
+
+        Assert.That((history.ForgottenSteps, item.Bounds.X), Is.EqualTo((2, 2.0)));
+
+        history.Clear();
+        Assert.That(history.ForgottenSteps, Is.Zero);
     }
 }

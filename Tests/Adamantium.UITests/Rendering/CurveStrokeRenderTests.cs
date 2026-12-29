@@ -9,7 +9,6 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Rendering;
-using Adamantium.Vulkan.Core;
 using NUnit.Framework;
 
 namespace Adamantium.UITests.Rendering;
@@ -71,6 +70,24 @@ public class CurveStrokeRenderTests
     }
 
     [Test]
+    public void AWideLine_IsRoundAtItsOuterEdgeToo()
+    {
+        var circle = new EllipseGeometry(new Vector2<double>(160, 160), 110, 110);
+
+        var pixels = Render(circle, new Pen(Brushes.Black, 40), null);
+
+        var farthest = 0.0;
+        for (var y = 0; y < Dim; y++)
+        for (var x = 0; x < Dim; x++)
+        {
+            if (pixels[(y * Dim + x) * 4 + 3] < 128) continue;
+            farthest = Math.Max(farthest, new Vector2<double>(x + 0.5 - 160, y + 0.5 - 160).Length());
+        }
+
+        Assert.That(farthest, Is.EqualTo(130).Within(0.6), "no corners past the circle the edge is");
+    }
+
+    [Test]
     public void ASmallCircleZoomedIn_IsStrokedRound()
     {
         var circle = new EllipseGeometry(new Vector2<double>(5, 5), 5, 5);
@@ -88,7 +105,7 @@ public class CurveStrokeRenderTests
         public ITexture CreateTexture(TextureDescription description, byte[] pixelData) => throw new NotSupportedException();
         public ITexture CreateTextureArray(TextureDescription description, IReadOnlyList<byte[]> layers) => throw new NotSupportedException();
         public ITexture ImportSharedSurface(SharedSurfaceDescriptor descriptor) => throw new NotSupportedException();
-        public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, ImageLayout desiredLayout) => throw new NotSupportedException();
+        public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, TextureLayout desiredLayout) => throw new NotSupportedException();
         public FontRenderer GetFontRenderer(IGraphicsDevice graphicsDevice) => throw new NotSupportedException();
     }
 }

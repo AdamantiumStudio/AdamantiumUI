@@ -25,6 +25,8 @@
     <PaletteColor Key="ControlFillColorSecondary" Color="#15FFFFFF"/>
     <PaletteColor Key="ControlFillColorTertiary" Color="#08FFFFFF"/>
     <PaletteColor Key="ControlFillColorDisabled" Color="#0BFFFFFF"/>
+    <!-- The part not reached yet of a slider, a progress bar and a ring: seen on any ground, unlike the fills above. -->
+    <PaletteColor Key="SelectionControlFillColorOff" Color="#29FFFFFF"/>
     <PaletteColor Key="SubtleFillColorSecondary" Color="#0FFFFFFF"/>
     <PaletteColor Key="OnAccentOverlayPointerOver" Color="#40FFFFFF"/>
     <PaletteColor Key="OnAccentOverlayPressed" Color="#73FFFFFF"/>
@@ -41,7 +43,7 @@
          behind it - which is right for a static frame and wrong for a line that content scrolls under: what passes
          beneath shows through the hairline. This is ControlStrokeColorDefault already composited over the table's own
          CardBackgroundFillColorDefault, so the table looks the same and stops being see-through. -->
-    <PaletteColor Key="DataGridLineColor" Color="#3B3B3B"/>
+    <PaletteColor Key="DataGridLineColor" Color="#4D4D4D"/>
     <!-- What a search hit is washed with - see the macOS dark palette. -->
     <PaletteColor Key="DataGridSearchMatchColor" Color="#59FCE100"/>
     <!-- ...and the cell the search is ON - see the macOS dark palette. -->
@@ -63,10 +65,12 @@
     <PaletteColor Key="SystemFillColorSuccess" Color="#6CCB5F"/>
     <PaletteColor Key="SystemFillColorCaution" Color="#FCE100"/>
     <PaletteColor Key="SystemFillColorCritical" Color="#FF99A4"/>
-    <!-- A message's own colour and the ground it is written on - an InfoBar of each severity. -->
+    <!-- A message's own color and the ground it is written on - an InfoBar of each severity. -->
     <PaletteColor Key="SystemFillColorAttention" Color="#60CDFF"/>
     <PaletteColor Key="SystemFillColorAttentionBackground" Color="#1B2C40"/>
     <PaletteColor Key="SystemFillColorSuccessBackground" Color="#393D1B"/>
+    <!-- What is written on that ground: as the color itself, or darker where it is too pale to read. -->
+    <PaletteColor Key="TextFillColorSuccess" Color="#6CCB5F"/>
     <PaletteColor Key="SystemFillColorCautionBackground" Color="#433519"/>
     <PaletteColor Key="SystemFillColorCriticalBackground" Color="#442726"/>
     <!-- The mark cut in a severity icon: dark on these light fills. -->

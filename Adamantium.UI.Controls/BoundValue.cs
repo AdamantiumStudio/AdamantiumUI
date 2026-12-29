@@ -36,6 +36,28 @@ internal sealed class BoundValue : FundamentalUIComponent
         return value;
     }
 
+    /// <summary>Reads once what <paramref name="binding"/> answers on <paramref name="target"/>, and of what type that
+    /// is; false where it has no such member.</summary>
+    public static bool TryReadOnce(object target, BindingBase binding, out object value, out Type type)
+    {
+        value = null;
+        type = null;
+        if (target == null || binding == null)
+            return false;
+
+        var probe = new BoundValue();
+        probe.PointAt(target, binding);
+        var reads = probe.Reads;
+        if (reads)
+        {
+            value = probe.Value;
+            type = probe.SourceType;
+        }
+
+        probe.Release();
+        return reads;
+    }
+
     /// <summary>Writes <paramref name="value"/> to <paramref name="target"/> through <paramref name="binding"/>, once - on
     /// <paramref name="sourceThread"/> when one is given, the target living on another thread; false for either
     /// missing.</summary>
@@ -56,6 +78,17 @@ internal sealed class BoundValue : FundamentalUIComponent
 
         probe.Release();
         return true;
+    }
+
+    /// <summary>Takes away what was written to <paramref name="target"/> where <paramref name="binding"/> points, once;
+    /// false when nothing was.</summary>
+    public static bool ResetOnce(object target, BindingBase binding)
+    {
+        var probe = new BoundValue();
+        probe.PointAt(target, binding);
+        var dropped = probe.Reset();
+        probe.Release();
+        return dropped;
     }
 
     /// <summary>Whether the object this was pointed at HAS what the binding asks for. False is not "the value is
@@ -81,6 +114,19 @@ internal sealed class BoundValue : FundamentalUIComponent
 
     internal Type DeclaredType =>
         _converting == null && _expression?.SourceType is { } type && type != typeof(object) ? type : null;
+
+    /// <summary>Runs a change made inside the value held - an item added to a list - where the object lives, as a value
+    /// written here would go.</summary>
+    internal void ChangeSource(Action change)
+    {
+        if (_expression == null)
+        {
+            change();
+            return;
+        }
+
+        _expression.ChangeSource(change);
+    }
 
     internal int Slot { get; set; }
 
@@ -172,6 +218,7 @@ internal sealed class BoundValue : FundamentalUIComponent
         try
         {
             SetCurrentValue(ValueProperty, value);
+            _expression.ShowWhatWasTaken();
         }
         finally
         {

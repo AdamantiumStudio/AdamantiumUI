@@ -209,6 +209,40 @@ public class TabControlTests
         });
     }
 
+    // Data tabs chosen before the strip's template for them arrives - a style's, applied after the tabs were bound: the
+    // page shown is built with it, not left as the data's text.
+    [Test]
+    public void ATemplateSetAfterATabWasChosen_ReachesThePageShown()
+    {
+        var tc = new TabControl { UIContext = _loop.UIContext, ItemsSource = new[] { "a", "b" } };
+        Assume.That(tc.SelectedItem, Is.EqualTo("a"));
+        Assume.That(tc.SelectedContentTemplate, Is.Null);
+
+        var page = new DataTemplate();
+        tc.ContentTemplate = page;
+
+        Assert.That(tc.SelectedContentTemplate, Is.SameAs(page));
+
+        var choice = new DataTemplateSelector();
+        tc.ContentTemplateSelector = choice;
+        Assert.That(tc.SelectedContentTemplateSelector, Is.SameAs(choice));
+    }
+
+    // The chosen tab's own template, set after it was chosen, is its page's.
+    [Test]
+    public void ATabsOwnTemplateSetAfterItWasChosen_ReachesThePageShown()
+    {
+        var tc = WithTabs(("A", "a"), ("B", "b"));
+        tc.UIContext = _loop.UIContext;
+        var chosen = (TabItem)tc.SelectedItem;
+        Assume.That(tc.SelectedContentTemplate, Is.Null);
+
+        var page = new DataTemplate();
+        chosen.ContentTemplate = page;
+
+        Assert.That(tc.SelectedContentTemplate, Is.SameAs(page));
+    }
+
     private sealed class TabsVm
     {
         public System.Collections.ObjectModel.ObservableCollection<string> Tabs { get; } = new();
@@ -318,9 +352,9 @@ public class TabControlTests
 
         view.Filter = tab => tab is "B" or "D";
         view.Refresh();
-        Assert.That(_loop.UIContext.Parked.TryTake(tabs, "A", null, out var kept, out _, out _, out _), Is.True, "hidden, kept");
+        Assert.That(_loop.UIContext.Parked.TryTake(tabs, "A", null, out var parked, out _, out _, out _), Is.True, "hidden, still parked");
 
-        _loop.UIContext.Parked.Keep(tabs, "A", kept);
+        _loop.UIContext.Parked.Keep(tabs, "A", parked);
         vm.Tabs.Remove("A");
         Assert.That(_loop.UIContext.Parked.TryTake(tabs, "A", null, out _, out _, out _, out _), Is.False, "closed, let go of");
         _loop.UIContext.Parked.Clear();
@@ -452,7 +486,7 @@ public class TabControlTests
     // Closed from code - a key, a page that closes itself - the tab shown gives way to the one after it, or the one
     // before when it was the last, as a click on its × does.
     [Test]
-    public void TheTabShown_ClosedFromCode_GivesWayToItsNeighbour()
+    public void TheTabShown_ClosedFromCode_GivesWayToItsNeighbor()
     {
         var list = new TrackingCollection<string>(["A", "B", "C"]);
         var tabs = new TabControl { UIContext = _loop.UIContext, ItemsSource = list, SelectedItem = "B" };
@@ -620,7 +654,7 @@ public class TabControlTests
     }
 
     // A tab put in before the selected one - a torn-off tab carried back - moves the selected one's index, not the
-    // selection: keeping the index selected its neighbour.
+    // selection: keeping the index selected its neighbor.
     [Test]
     public void ATabInsertedBeforeTheSelectedOne_LeavesTheSelectionOnIt()
     {
@@ -678,6 +712,19 @@ public class TabControlTests
             Assert.That(tc.SelectedContent, Is.EqualTo("c"));
             Assert.That(t2.IsSelected, Is.True);
         });
+    }
+
+    // A tab picked by hand is the control's own current value, not a Local one: a Local one would mask whatever
+    // SelectedIndex is bound to, and the strip would stop following it after the first click.
+    [Test]
+    public void SelectTab_LeavesABoundSelectedIndexBound()
+    {
+        var tc = WithTabs(("A", "a"), ("B", "b"), ("C", "c"));
+        var t2 = (TabItem)tc.ItemContainerGenerator.Realize(2);
+
+        tc.SelectTab(t2);
+
+        Assert.That(tc.GetValueSource(Selector.SelectedIndexProperty), Is.Not.EqualTo(ValuePriority.Local));
     }
 
     [Test]

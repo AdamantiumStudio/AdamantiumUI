@@ -50,11 +50,11 @@ public class PropertyGridInLayoutTests
     private static PropertyGrid Inspector()
     {
         var section = new PropertySection { Header = "General", Target = new Target(), IsExpanded = true };
-        section.Properties.Add(new StringProperty
+        section.Properties.Add(new StringDefinition
         {
             Header = "Name", Binding = new Adamantium.UI.Core.Data.Binding("Name")
         });
-        section.Properties.Add(new NumericProperty
+        section.Properties.Add(new NumericDefinition
         {
             Header = "Scale", Binding = new Adamantium.UI.Core.Data.Binding("Scale")
         });

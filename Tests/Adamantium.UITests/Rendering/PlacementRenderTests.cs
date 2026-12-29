@@ -8,7 +8,6 @@ using Adamantium.Mathematics;
 using Adamantium.ProceduralGeometry;
 using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Media.Animation;
-using Adamantium.Vulkan.Core;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Graphics;
@@ -127,7 +126,7 @@ public class PlacementRenderTests
         public ITexture CreateTexture(TextureDescription description, byte[] pixelData) => _textures.CreateTexture(description, pixelData);
         public ITexture CreateTextureArray(TextureDescription description, IReadOnlyList<byte[]> layers) => _textures.CreateTextureArray(description, layers);
         public ITexture ImportSharedSurface(SharedSurfaceDescriptor descriptor) => _textures.ImportSharedSurface(descriptor);
-        public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, ImageLayout desiredLayout) =>
+        public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, TextureLayout desiredLayout) =>
             _textures.CreateRenderTarget(width, height, msaa, format, desiredLayout);
         public FontRenderer GetFontRenderer(IGraphicsDevice graphicsDevice) => _fonts ??= new FontRenderer(graphicsDevice);
     }

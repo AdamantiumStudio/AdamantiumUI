@@ -87,12 +87,22 @@ public sealed class PointerDevice
 
             case RawPointerEventType.Wheel:
                 var wheel = (RawPointerWheelEventArgs)e;
-                Wheel(pointer, e.RootComponent, e.Position, e.InputModifiers, e.Timestamp, wheel.WheelDelta, wheel.IsHorizontal);
+                wheel.IsHandled = Wheel(pointer, e.RootComponent, e.Position, e.InputModifiers, e.Timestamp,
+                    wheel.WheelDelta, wheel.IsHorizontal);
                 break;
 
             case RawPointerEventType.Cancel:
                 Cancel(pointer, e.InputModifiers, e.Timestamp);
                 break;
+        }
+    }
+
+    /// <summary>What the pointer pressed is not held on for a long press: it carries a window now, say.</summary>
+    internal void EndHold(uint pointerId, uint timestamp)
+    {
+        if (_pointers.TryGetValue(pointerId, out var pointer))
+        {
+            Holding.Cancel(pointer, timestamp);
         }
     }
 
@@ -250,9 +260,9 @@ public sealed class PointerDevice
         }
 
         pointer = new Pointer(e.PointerId, e.PointerType, e.IsPrimary);
-        if (e.PointerType == PointerType.Touch && _lastTap != null)
+        if (_lastTap?.Type == e.PointerType)
         {
-            // Every touch is a new pointer, so a double tap is counted from the finger lifted just before.
+            // A finger, or a pen that was out of range, is a new pointer: a double tap is counted from the one before.
             pointer.ClickCount = _lastTap.ClickCount;
             pointer.LastClickTime = _lastTap.LastClickTime;
             pointer.LastClicked = _lastTap.LastClicked;
@@ -289,6 +299,17 @@ public sealed class PointerDevice
         {
             Manipulations.Up(pointer, modifiers, timestamp);
             _pointers.Remove(pointer.Id);
+            _lastTap = pointer;
+            ShowMouseCursor();
+        }
+    }
+
+    // The pen that went showed the cursor of what it was over; the mouse standing still is told of nothing.
+    private void ShowMouseCursor()
+    {
+        if ((MousePointer.Captured ?? MousePointer.DirectlyOver) is { } over)
+        {
+            CursorState.Of(over)?.Show(over, over.ShownCursor);
         }
     }
 
@@ -445,19 +466,20 @@ public sealed class PointerDevice
         pointer.Capture(null);
         ChangePointerOver(pointer, null, modifiers, timestamp);
         _pointers.Remove(pointer.Id);
+        ShowMouseCursor();
         if (pointer.Type == PointerType.Touch && tapped)
         {
             _lastTap = pointer;
         }
     }
 
-    private void Wheel(Pointer pointer, IInputComponent root, Vector2<double> p, InputModifiers modifiers, uint timestamp, int delta,
-        bool isHorizontal)
+    private bool Wheel(Pointer pointer, IInputComponent root, Vector2<double> p, InputModifiers modifiers,
+        uint timestamp, int delta, bool isHorizontal)
     {
         var hit = HitTestTopmost(root, p);
         if (hit == null)
         {
-            return;
+            return false;
         }
 
         var args = new PointerWheelEventArgs(pointer, modifiers, delta, timestamp, isHorizontal)
@@ -467,5 +489,6 @@ public sealed class PointerDevice
         hit.RaiseEvent(args);
         args.RoutedEvent = PointerEvents.PointerWheelChangedEvent;
         hit.RaiseEvent(args);
+        return args.Handled;
     }
 }

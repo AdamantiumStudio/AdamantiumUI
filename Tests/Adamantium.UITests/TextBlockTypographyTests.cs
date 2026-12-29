@@ -19,6 +19,7 @@ using Adamantium.Localization;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Extensions;
+using Adamantium.UI.Input;
 using Adamantium.UITests.Rendering;
 using NUnit.Framework;
 
@@ -53,7 +54,7 @@ public class TextBlockTypographyTests
     {
         host ??= new Border();
         host.Child = text;
-        var window = new Window { UIContext = IUIContext.Create(new UIDispatcher(), null, null), Width = 600, Height = 300, Content = host };
+        var window = new Window { UIContext = IUIContext.Create(new UIDispatcher(), null, null, new DragSession()), Width = 600, Height = 300, Content = host };
         for (var i = 0; i < 5; i++)
         {
             WindowExtension.UpdateTree(window);
@@ -254,7 +255,7 @@ public class TextBlockTypographyTests
         var theme = new Theme("Missing font") { FontFamily = new FontFamily("No Such Default 91aa") };
         themes.AddTheme(theme.Name, theme);
         themes.SetTheme(theme);
-        var context = IUIContext.Create(new UIDispatcher(), themes, resources);
+        var context = IUIContext.Create(new UIDispatcher(), themes, resources, new DragSession());
 
         var font = new TextBlock { UIContext = context }.ResolveFont(new FontFamily("No Such Family 4f2c"));
 

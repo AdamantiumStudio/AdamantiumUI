@@ -115,7 +115,7 @@ internal sealed class PdfStepPlaces
         _ => Everywhere,
     };
 
-    // A stroke reaches past the path by half its width; a mitred corner by up to its miter limit times that, a square
+    // A stroke reaches past the path by half its width; a mitered corner by up to its miter limit times that, a square
     // cap across a slanted end by the square root of two times it; and a stroke's edge is smoothed a little past that -
     // the thinnest line, of no width, is drawn a device pixel wide.
     private static Rect Stroked(Rect box, Pen stroke) => stroke == null

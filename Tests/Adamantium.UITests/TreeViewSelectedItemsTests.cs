@@ -5,11 +5,12 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Templates;
+using Adamantium.UI.Input;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
 
-/// <summary>A tree's SelectedItems kept in step with a view-model's list both ways: what is written into it is selected,
+/// <summary>A tree's SelectedItems held in step with a view-model's list both ways: what is written into it is selected,
 /// down in closed branches too, and what the user selects is written into it.</summary>
 [TestFixture]
 public class TreeViewSelectedItemsTests
@@ -31,7 +32,7 @@ public class TreeViewSelectedItemsTests
 
     private static TreeView Tree(params Node[] roots) => new()
     {
-        UIContext = IUIContext.Create(new UIDispatcher(), null, null),
+        UIContext = IUIContext.Create(new UIDispatcher(), null, null, new DragSession()),
         ItemTemplate = new HierarchicalDataTemplate(() => new TemplateResult { RootComponent = new Border() })
         {
             ItemsSource = new Binding(nameof(Node.Children))

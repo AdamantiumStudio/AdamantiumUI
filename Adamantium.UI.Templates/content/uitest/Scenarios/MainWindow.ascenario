@@ -3,5 +3,5 @@
   <!-- A selector finds by id (an element's AutomationId, else its x:Name), by name or by type: id=Save,
        name=Save as, type=Button,name=OK, a path: id=Toolbar/id=Save. -->
   <Wait Target="id=MainWindow" />
-  <Expect Target="id=MainWindow" Type="Window" Name="APP_NAME" />
+  <Expect Target="id=MainWindow" Type="Window" Name="ROOT_NAMESPACE" />
 </Scenario>

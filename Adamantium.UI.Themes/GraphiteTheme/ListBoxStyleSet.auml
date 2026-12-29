@@ -23,6 +23,7 @@
                         <!-- Scrollbar policy comes from ScrollViewer attached properties set on the list (owner-qualified
                              paths). CanContentScroll lets the virtualizing panel scroll by item. -->
                         <ScrollViewer x:Name="PART_ScrollHost" CanContentScroll="True"
+                                      FollowsEnd="{TemplateBinding (ScrollViewer.FollowsEnd)}"
                                       HorizontalScrollBarVisibility="{TemplateBinding (ScrollViewer.HorizontalScrollBarVisibility)}"
                                       VerticalScrollBarVisibility="{TemplateBinding (ScrollViewer.VerticalScrollBarVisibility)}">
                             <ItemsPresenter x:Name="PART_ItemsPresenter"/>

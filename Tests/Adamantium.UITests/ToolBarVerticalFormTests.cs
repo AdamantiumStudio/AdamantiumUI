@@ -9,6 +9,7 @@ using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Extensions;
+using Adamantium.UI.Input;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
@@ -98,7 +99,7 @@ public class ToolBarVerticalFormTests
         side.Window = new Window
         {
             Width = 600, Height = height, DataContext = side.Data,
-            UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null),
+            UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null, new DragSession()),
             Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { side.Tray } }
         };
         Show(side);
@@ -408,7 +409,7 @@ public class ToolBarVerticalFormTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(author.Form, Is.EqualTo(ToolBarItemForm.Shown), "kept, however wide");
+            Assert.That(author.Form, Is.EqualTo(ToolBarItemForm.Shown), "still shown, however wide");
             Assert.That(side.Bar.RenderSize.Width, Is.GreaterThanOrEqualTo(side.Author.Width), "the column grows to it");
             Assert.That(bold.Form, Is.EqualTo(ToolBarItemForm.Folded), "folded, however narrow");
             Assert.That(((ToolBarFoldButton)Inline(bold).Content).Content, Is.EqualTo("B"),

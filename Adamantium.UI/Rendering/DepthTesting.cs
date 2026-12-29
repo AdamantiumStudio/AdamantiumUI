@@ -1,6 +1,5 @@
 using Adamantium.Graphics.Core;
 using Adamantium.UI.Core.Graphics;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.Rendering;
 
@@ -17,8 +16,8 @@ internal static class DepthTesting
 
     /// <summary>How a draw compares its depth with what is drawn: always passing in a window; in a scene, where nothing
     /// nearer stands - its depth is reversed.</summary>
-    public static CompareOp CompareOf(UIDepthTest test) =>
-        test == UIDepthTest.Scene ? CompareOp.GreaterOrEqual : CompareOp.Always;
+    public static CompareFunction CompareOf(UIDepthTest test) =>
+        test == UIDepthTest.Scene ? CompareFunction.GreaterOrEqual : CompareFunction.Always;
 
     /// <summary>Whether a draw writes its depth: in a window; not in a scene, whose depth stays its own.</summary>
     public static bool Writes(UIDepthTest test) => test == UIDepthTest.PaintOrder;

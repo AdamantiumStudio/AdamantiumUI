@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
-using Adamantium.MacOS.CoreGraphics;
-using Adamantium.MacOS.Foundation;
-using Adamantium.MacOS.ObjectiveC;
+using Adamantium.Apple.CoreGraphics;
+using Adamantium.Apple.Foundation;
+using Adamantium.Apple.ObjectiveC;
 
 namespace Adamantium.UI.Platforms.MacOS.Accessibility;
 
@@ -15,7 +15,7 @@ internal static unsafe class MacOSAccessibilityElement
     private const string Object = "@@:";
     private const string Boolean = "B@:";
 
-    // NSAccessibilityElement is AppKit's: loaded before the class is made under it, or it is made under nothing.
+    // NSAccessibilityElement is AppKit's: loaded before the class is made under it.
     private static readonly IntPtr AppKit = NativeLibrary.Load("/System/Library/Frameworks/AppKit.framework/AppKit");
 
     private static readonly IntPtr AutoreleaseSelector = ObjCRuntime.RegisterSelector("autorelease");

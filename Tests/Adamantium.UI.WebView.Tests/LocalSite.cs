@@ -193,7 +193,7 @@ internal sealed class LocalSite : IDisposable
         }
         catch (Exception exception) when (exception is IOException or OperationCanceledException or ObjectDisposedException)
         {
-            // The browser cancelled, or the site stopped.
+            // The browser canceled, or the site stopped.
         }
     }
 }

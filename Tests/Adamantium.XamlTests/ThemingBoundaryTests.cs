@@ -4,6 +4,7 @@ using Adamantium.Core.DependencyInjection;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Controls;
+using Adamantium.UI.Input;
 using NUnit.Framework;
 
 namespace Adamantium.XamlTests;
@@ -24,7 +25,7 @@ public class ThemingBoundaryTests
         var theme = new Adamantium.UI.Core.Resources.Theme("plain");
         themes.AddTheme(theme.Name, theme);
         themes.SetTheme(theme);
-        return IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), themes, resources);
+        return IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), themes, resources, new DragSession());
     }
 
     // A control whose theming fails the way a bad attribute makes it fail.

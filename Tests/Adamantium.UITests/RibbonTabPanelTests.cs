@@ -247,7 +247,7 @@ public class RibbonTabPanelTests
         });
     }
 
-    // The author's order is kept WITHIN a group. List.Sort is not stable, so ordering by activation alone let a group's
+    // The author's order stays WITHIN a group. List.Sort is not stable, so ordering by activation alone let a group's
     // own tabs shuffle among themselves.
     [Test]
     public void AGroupsTabsKeepTheOrderTheyWereWrittenIn()

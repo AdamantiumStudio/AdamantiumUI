@@ -1,7 +1,7 @@
 ### Added
 
 - CEF for macOS on Apple silicon, built by us like the Windows and Linux ones: `native/cef-build/build-mac.sh` builds
-  it with the proprietary codecs (H.264, AAC) in a component FFmpeg kept apart, `ffmpeg-without-codecs-mac.sh` makes
+  it with the proprietary codecs (H.264, AAC) in a separate component FFmpeg, `ffmpeg-without-codecs-mac.sh` makes
   the free FFmpeg the release archive carries, and `fetch-cef` stages `cef-156.0.26-2-macosarm64`.
 
 ### Changed

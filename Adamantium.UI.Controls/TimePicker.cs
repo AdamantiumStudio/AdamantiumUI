@@ -9,7 +9,7 @@ namespace Adamantium.UI.Controls;
 
 /// <summary>A time entered part by part, or picked in what the button opens - a list of times a
 /// <see cref="TimeInterval"/> apart, columns, or a clock face (<see cref="PopupStyle"/>). The date of
-/// <see cref="DateTimeField.Value"/> is kept; with none it is today.</summary>
+/// <see cref="DateTimeField.Value"/> is preserved; with none it is today.</summary>
 public class TimePicker : DateTimePickerBase
 {
     public static readonly AdamantiumProperty TimeIntervalProperty = AdamantiumProperty.Register(nameof(TimeInterval),

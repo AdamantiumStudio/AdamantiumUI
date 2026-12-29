@@ -190,7 +190,7 @@ public class Popup : MeasurableUIComponent, IContainer
         set => SetValue(FlipToFitProperty, value);
     }
 
-    /// <summary>Kept wholly on its side of the target: the child is measured against the room there - below the target
+    /// <summary>Held wholly on its side of the target: the child is measured against the room there - below the target
     /// for <see cref="PlacementMode.Bottom"/>, above it for Top, beside it for Left and Right - instead of the whole
     /// window, so keeping it inside the window never pushes it over what it belongs to. What does not fit is the
     /// content's to scroll or shrink. For a drawer opening out of a strip, which must leave the strip in sight.</summary>
@@ -688,8 +688,11 @@ public class Popup : MeasurableUIComponent, IContainer
         return false;
     }
 
+    /// <summary>The window <paramref name="anchor"/> stands in - walked up the tree, or the one whose overlay holds it -,
+    /// for what it shows over itself there: a card on an element in a second window goes on that one. Null for an element
+    /// in no window.</summary>
     // Also used by a menu to find its window (for capping submenu scroll height) - its overlay rows have no visual path back.
-    internal static IPopupHost FindPopupHost(IUIComponent anchor)
+    public static IPopupHost FindPopupHost(IUIComponent anchor)
     {
         for (var node = anchor; node != null; node = node.VisualParent)
         {

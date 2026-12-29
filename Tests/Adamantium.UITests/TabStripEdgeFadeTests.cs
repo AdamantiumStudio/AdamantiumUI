@@ -110,6 +110,31 @@ public class TabStripEdgeFadeTests
             "panned to the end of what the strip SHOWS, not of what it was measured with");
     }
 
+    [TestCase(39.0, 360 + 39 - 300)]
+    [TestCase(0.0, 60)]
+    [TestCase(200.0, 360 + 90 - 300)]
+    public void ATabScrolledTo_StandsClearOfTheFade(double fade, double expected)
+    {
+        var control = Strip(6, 300);
+        var scroller = ScrollerOf(control);
+        scroller.EdgeFadeExtent = fade;
+
+        var wasThere = scroller.ScrollIntoView(240, 120);
+        for (var pass = 0; pass < 3; pass++)
+        {
+            ((IMeasurableComponent)control).Measure(new Size<double>(300, 40));
+            ((IMeasurableComponent)control).Arrange(new Rect(0, 0, 300, 40));
+            Adamantium.UI.Extensions.WindowExtension.UpdateTree(control);
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(wasThere, Is.False, "the third tab ends past the strip");
+            Assert.That(((IUIComponent)scroller.Child).Bounds.X, Is.EqualTo(-expected).Within(0.5));
+            Assert.That(scroller.ScrollIntoView(240, 120), Is.True, "and is where it is wanted");
+        });
+    }
+
     [Test]
     public void ATabAddedToAFittingStripMakesItOverflow()
     {

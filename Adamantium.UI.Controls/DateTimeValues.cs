@@ -48,7 +48,7 @@ internal static class DateTimeValues
 
         if (type == typeof(DateTimeOffset))
         {
-            var offset = original is DateTimeOffset kept && kept != default ? kept.Offset : TimeZoneInfo.Local.GetUtcOffset(edited);
+            var offset = original is DateTimeOffset old && old != default ? old.Offset : TimeZoneInfo.Local.GetUtcOffset(edited);
             var clock = DateTime.SpecifyKind(edited, DateTimeKind.Unspecified);
             var utc = clock.Ticks - offset.Ticks;
             return utc >= DateTime.MinValue.Ticks && utc <= DateTime.MaxValue.Ticks
@@ -317,7 +317,7 @@ internal static class DateTimeValues
 
     private static object HeldIn(object current, TimeSpan offset) => current switch
     {
-        DateTimeOffset kept => kept == default ? null : kept.ToOffset(offset).DateTime,
+        DateTimeOffset moment => moment == default ? null : moment.ToOffset(offset).DateTime,
         DateTime { Kind: not DateTimeKind.Unspecified } clock => new DateTimeOffset(clock).ToOffset(offset).DateTime,
         _ => current,
     };
@@ -354,8 +354,8 @@ internal static class DateTimeValues
 
             month = Math.Min(month, calendar.GetMonthsInYear(year, era));
             day = Math.Min(day, calendar.GetDaysInMonth(year, month, era));
-            var kept = calendar.ToDateTime(year, month, day, hour, minute, second, 0, era).AddTicks(below);
-            return DateTime.SpecifyKind(kept, DateTimeKind.Unspecified);
+            var combined = calendar.ToDateTime(year, month, day, hour, minute, second, 0, era).AddTicks(below);
+            return DateTime.SpecifyKind(combined, DateTimeKind.Unspecified);
         }
         catch (ArgumentOutOfRangeException)
         {
@@ -426,7 +426,7 @@ internal static class DateTimeValues
         var type = Nullable.GetUnderlyingType(target) ?? target;
         if (type == typeof(DateTimeOffset))
         {
-            return original is DateTimeOffset kept && kept != default ? moment.ToOffset(kept.Offset) : moment;
+            return original is DateTimeOffset old && old != default ? moment.ToOffset(old.Offset) : moment;
         }
 
         var clock = original switch
@@ -492,9 +492,9 @@ internal static class DateTimeValues
                 ticks += count * shown[i].Unit;
             }
 
-            if (basis is { } kept)
+            if (basis is { } origin)
             {
-                var held = kept.Ticks == long.MinValue ? long.MaxValue : Math.Abs(kept.Ticks);
+                var held = origin.Ticks == long.MinValue ? long.MaxValue : Math.Abs(origin.Ticks);
                 decimal rest = held % shown[0].Unit;
                 foreach (var part in shown.Skip(1))
                 {
@@ -549,7 +549,7 @@ internal static class DateTimeValues
         }
 
         var magnitude = value.Ticks == long.MinValue ? long.MaxValue : Math.Abs(value.Ticks);
-        var kept = 0L;
+        var total = 0L;
         var top = true;
         foreach (var (part, unit, above, _) in Units)
         {
@@ -558,11 +558,11 @@ internal static class DateTimeValues
                 continue;
             }
 
-            kept += (top ? magnitude / unit : magnitude / unit % above) * unit;
+            total += (top ? magnitude / unit : magnitude / unit % above) * unit;
             top = false;
         }
 
-        return TimeSpan.FromTicks(value.Ticks < 0 ? -kept : kept);
+        return TimeSpan.FromTicks(value.Ticks < 0 ? -total : total);
     }
 
     public static (string Days, string Time) DurationText(TimeSpan value, DurationParts parts, CultureInfo culture)

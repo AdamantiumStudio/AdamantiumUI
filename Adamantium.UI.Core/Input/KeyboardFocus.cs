@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using Adamantium.UI.Core.Automation;
+using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Core.Input;
@@ -16,7 +17,7 @@ public sealed class KeyboardFocus
    // What had the focus last in each focus scope, and in each window outside every scope; weak both ways.
    private readonly ConditionalWeakTable<IUIComponent, WeakReference<IInputComponent>> _focusedInScope = new();
 
-   // Weakly keyed: a scope dropped without leaving the tree is not kept by having once held the focus.
+   // Weakly keyed: a scope dropped without leaving the tree is not held by having once held the focus.
    private readonly ConditionalWeakTable<IInputComponent, IInputComponent> _focusScopes = new();
 
    // The last focused element per window, restored when that window is activated; weak so closed windows can go.
@@ -39,7 +40,7 @@ public sealed class KeyboardFocus
    public bool IsReturning { get; private set; }
 
    /// <summary>True while <see cref="LeaveWindow"/> lets the focus go: the element will get it back when the window is
-   /// activated again, so what it holds for the keyboard - a selection, say - is kept.</summary>
+   /// activated again, so what it holds for the keyboard - a selection, say - stays.</summary>
    public bool IsLeavingWindow { get; private set; }
 
    /// <summary>Raised once the focus has moved - the elements told, the keyboard's keys going to the new one - wherever
@@ -229,9 +230,11 @@ public sealed class KeyboardFocus
    }
 
    /// <summary>The window is no longer active: remember where the focus was in it and let it go, so the ring goes out
-   /// and the focused element does not point into a window that no longer receives keys.</summary>
+   /// and the focused element does not point into a window that no longer receives keys. The keys held in it are let go.
+   /// </summary>
    public void LeaveWindow(IUIComponent root)
    {
+      CommandManager.LetGoHeldKeys(root);
       if (Focused == null || !ReferenceEquals(FocusManager.WindowOf(Focused), root))
          return;
 
@@ -292,6 +295,26 @@ public sealed class KeyboardFocus
       }
 
       return GetFocusedElement(scope);
+   }
+
+   // The entry being edited: around the focus, or while its context menu has the focus, the one the menu is of.
+   internal ITextEntry FindEditedEntry()
+   {
+      var focused = Focused as IUIComponent;
+      if (CommandManager.EntryAround(focused) is { } entry)
+      {
+         return entry;
+      }
+
+      for (var node = focused; node != null; node = FocusManager.ParentOf(node))
+      {
+         if (node is IContextMenu && FocusManager.ParentOf(node) is { } owner)
+         {
+            return CommandManager.EntryAround(GetFocusedElement(FocusManager.GetFocusScope(owner)) as IUIComponent);
+         }
+      }
+
+      return null;
    }
 
    private static IEnumerable<IInputComponent> GetFocusScopeAncestors(IInputComponent scope)

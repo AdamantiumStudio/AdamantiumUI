@@ -6,6 +6,7 @@ using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Controls.Buttons;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Templates;
@@ -85,6 +86,28 @@ public class RibbonTests
 
         Assert.That(header.Content, Is.EqualTo("Главная"));
     }
+
+    // Automation finds a tab's header whatever the language says: by the id written on the tab, or by the tab's name.
+    [Test]
+    public void TheHeadersAutomationId_IsItsTabs()
+    {
+        var ribbon = WithTabs("Home", "View");
+        AutomationProperties.SetAutomationId((RibbonTab)ribbon.Items[0], "HomeTab");
+        ((RibbonTab)ribbon.Items[1]).Name = "ViewTab";
+        ribbon.Measure(new Size<double>(800, 200));
+        ribbon.Arrange(new Rect(0, 0, 800, 200));
+
+        ((RibbonTab)ribbon.Items[0]).Header = "Главная";
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(HeaderAt(ribbon, 0).GetAutomationPeer().AutomationId, Is.EqualTo("HomeTab"));
+            Assert.That(HeaderAt(ribbon, 1).GetAutomationPeer().AutomationId, Is.EqualTo("ViewTab"));
+        });
+    }
+
+    private static RibbonTabHeader HeaderAt(Ribbon ribbon, int index) =>
+        (RibbonTabHeader)ribbon.ItemContainerGenerator.ContainerFromIndex(index);
 
     // Selecting reflects onto the strip: exactly one header is lit, and it is the open tab's.
     [Test]
@@ -650,4 +673,38 @@ public class RibbonTests
             Assert.That(wide.Bounds.Width, Is.EqualTo(120));
         });
     }
+
+    // Tabs given as data, one of them of a context: in the strip while it is active, and the open tab goes to an
+    // ordinary one as it leaves.
+    [Test]
+    public void ATabGivenAsData_IsInTheStripWhileItsContextIsActive()
+    {
+        var group = new RibbonContextualGroup { Key = "Plant" };
+        var ribbon = new Ribbon
+        {
+            Template = RibbonTemplate(),
+            ItemsPanel = new ItemsPanelTemplate(() => new TemplateResult { RootComponent = new RibbonTabPanel() })
+        };
+        ribbon.ContextualGroups.Add(group);
+        var plant = new ContextualTab("Plant");
+        ribbon.ItemsSource = new List<object> { "Home", "View", plant };
+        ribbon.Measure(new Size<double>(800, 200));
+        ribbon.Arrange(new Rect(0, 0, 800, 200));
+        var header = (RibbonTabHeader)ribbon.ItemContainerGenerator.ContainerFromIndex(2);
+        var before = header.Visibility;
+
+        group.IsActive = true;
+        var during = header.Visibility;
+        ribbon.SelectedIndex = 2;
+        group.IsActive = false;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((before, during, header.Visibility),
+                Is.EqualTo((Visibility.Collapsed, Visibility.Visible, Visibility.Collapsed)));
+            Assert.That(ribbon.SelectedItem, Is.EqualTo("View"));
+        });
+    }
+
+    private sealed record ContextualTab(string ContextualGroupKey) : IRibbonContextualTab;
 }

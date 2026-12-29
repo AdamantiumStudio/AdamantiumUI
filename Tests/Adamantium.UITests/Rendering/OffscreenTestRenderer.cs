@@ -8,7 +8,6 @@ using Adamantium.Mathematics;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Rendering;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UITests.Rendering;
 
@@ -25,9 +24,8 @@ internal sealed class OffscreenTestRenderer : IDisposable
     private readonly RenderCache _renderCache;
     private readonly RenderCache _adornerCache;
     private GraphicsPresenter _presenter;
-    private PresenterType _presenterKind;
-    private Viewport _viewport;
-    private Rect2D _scissor;
+    private Viewport<float> _viewport;
+    private Rectangle<int> _scissor;
 
     public OffscreenTestRenderer(IGraphicsDevice device, IRenderUnitFactory renderUnitFactory, uint width, uint height,
         MSAALevel msaa = MSAALevel.None)
@@ -74,24 +72,17 @@ internal sealed class OffscreenTestRenderer : IDisposable
     /// <summary>The rendered frame - read this back or <see cref="Save"/> it.</summary>
     public IRenderTarget RenderTarget => _presenter.RenderTarget;
 
-    /// <summary>Which presenter was actually chosen (Headless where the extension exists, else RenderTarget).</summary>
-    public PresenterType PresenterKind => _presenterKind;
-
     private void CreatePresenter(uint width, uint height, MSAALevel msaa)
     {
-        _presenterKind = HeadlessSurfaceAvailable() ? PresenterType.Headless : PresenterType.RenderTarget;
-        var parameters = new PresentationParameters(_presenterKind, width, height, IntPtr.Zero, msaa);
-        _presenter = GraphicsPresenter.Create(_device, parameters, "Offscreen_presenter");
+        var parameters = new PresentationParameters(PresenterType.Headless, width, height, IntPtr.Zero, msaa);
+        _presenter = _device.CreatePresenter(parameters, "Offscreen_presenter");
         UpdateViewportScissor(width, height);
     }
 
-    private bool HeadlessSurfaceAvailable() =>
-        _device.MainDevice.VulkanInstance.IsExtensionEnabled(Constants.VK_EXT_HEADLESS_SURFACE_EXTENSION_NAME);
-
     private void UpdateViewportScissor(uint width, uint height)
     {
-        _viewport = new Viewport { Width = width, Height = height, MinDepth = 0, MaxDepth = 1 };
-        _scissor = new Rect2D { Offset = new Offset2D(), Extent = new Extent2D { Width = width, Height = height } };
+        _viewport = new Viewport<float>(0, 0, width, height, 0, 1);
+        _scissor = new Rectangle<int>(0, 0, (int)width, (int)height);
     }
 
     /// <summary>Renders a clean frame without rebuilding, replaying the recorded op stream as an idle window does.</summary>
@@ -150,7 +141,7 @@ internal sealed class OffscreenTestRenderer : IDisposable
         // Out-of-render-pass work recorded BEFORE the render pass begins (the same hook the WindowRenderService uses):
         // the GPU stroke expander dispatches its compute here to fill the vertex buffer. Both content and adorner
         // stages dispatch their compute here.
-        if (!_device.BeginDraw(beforeRenderPass: _ =>
+        if (!_device.BeginDraw(beforeRenderPass: () =>
             {
                 _renderCache.PreRender();
                 if (hasAdorners) _adornerCache.PreRender();

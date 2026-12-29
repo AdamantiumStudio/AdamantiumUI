@@ -29,26 +29,26 @@ public sealed class RadialGradientBrush : GradientBrush
     public Vector2<double> Center
     {
         get => GetValue<Vector2<double>>(CenterProperty);
-        set { if (IsFrozen) return; SetValue(CenterProperty, value); }
+        set { SetValue(CenterProperty, value); }
     }
 
     /// <summary>Where offset 0 sits (relative). Defaults to the center; move it for an off-center "spotlight".</summary>
     public Vector2<double> GradientOrigin
     {
         get => GetValue<Vector2<double>>(GradientOriginProperty);
-        set { if (IsFrozen) return; SetValue(GradientOriginProperty, value); }
+        set { SetValue(GradientOriginProperty, value); }
     }
 
     public double RadiusX
     {
         get => GetValue<double>(RadiusXProperty);
-        set { if (IsFrozen) return; SetValue(RadiusXProperty, value); }
+        set { SetValue(RadiusXProperty, value); }
     }
 
     public double RadiusY
     {
         get => GetValue<double>(RadiusYProperty);
-        set { if (IsFrozen) return; SetValue(RadiusYProperty, value); }
+        set { SetValue(RadiusYProperty, value); }
     }
 
     public static readonly AdamantiumProperty GradientOriginRadiusProperty = AdamantiumProperty.Register(
@@ -63,7 +63,7 @@ public sealed class RadialGradientBrush : GradientBrush
     public double GradientOriginRadius
     {
         get => GetValue<double>(GradientOriginRadiusProperty);
-        set { if (IsFrozen) return; SetValue(GradientOriginRadiusProperty, value); }
+        set { SetValue(GradientOriginRadiusProperty, value); }
     }
 
     public override PrintForm PrintForm => PrintForm.Vector;

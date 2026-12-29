@@ -14,7 +14,7 @@ namespace Adamantium.UITests;
 /// <summary>
 /// A tab that is its own container, taken out of one tab strip and put into another, keeps its bindings. The strip it
 /// left parked it as though it would come back - hidden, bindings closed - and the strip it went to showed it with them
-/// closed: a docking tab's label kept the size of the moment it was between panels.
+/// closed: a docking tab's label stayed at the size of the moment it was between panels.
 /// </summary>
 [TestFixture]
 public class MovedTabKeepsItsBindingsTests

@@ -1,3 +1,4 @@
+using System;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Themes.MacOsTheme;
@@ -102,5 +103,33 @@ public class MacOsGlassMaterialTests
     {
         Assert.That(Surface("TooltipSurfaceFill").Refraction,
             Is.LessThan(Surface("FlyoutSurfaceFill").Refraction));
+    }
+
+    // The text of a menu against its ground at the ground's worst: the light one over black, the dark one over white.
+    [TestCase("FlyoutSurfaceFill", false, 0)]
+    [TestCase("FlyoutSurfaceFill", true, 255)]
+    [TestCase("TooltipSurfaceFill", false, 0)]
+    [TestCase("TooltipSurfaceFill", true, 255)]
+    public void ItsTextIsRead_OverAnythingBehind(string key, bool dark, int behind)
+    {
+        using var loop = TreeLoop.AsLoopThread();
+        Surface(key);
+        _app.ResourceManager.FlushResourceChanges();
+        _app.ThemeManager.SetVariant(dark ? ThemeVariant.Dark : ThemeVariant.Light);
+        _app.ResourceManager.FlushResourceChanges();
+        var surface = (MaterialBrush)_app.ResourceManager.FindResource(key);
+        var ground = behind + (surface.TintColor.R - behind) * surface.TintOpacity;
+        var text = ((SolidColorBrush)_app.ResourceManager.FindResource("TextFillColorPrimary")).Color;
+        var letters = ground + (text.R - ground) * text.A / 255.0;
+
+        var (brighter, darker) = (Math.Max(Luminance(ground), Luminance(letters)), Math.Min(Luminance(ground), Luminance(letters)));
+
+        Assert.That((brighter + 0.05) / (darker + 0.05), Is.GreaterThan(4.5));
+
+        static double Luminance(double value)
+        {
+            var part = value / 255;
+            return part <= 0.04045 ? part / 12.92 : Math.Pow((part + 0.055) / 1.055, 2.4);
+        }
     }
 }

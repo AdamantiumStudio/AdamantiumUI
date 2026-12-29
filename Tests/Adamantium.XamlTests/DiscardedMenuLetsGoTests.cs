@@ -12,7 +12,7 @@ using NUnit.Framework;
 
 namespace Adamantium.XamlTests;
 
-/// <summary>A menu item discarded lets go of the items its submenu was given: a view-model's element, kept by the
+/// <summary>A menu item discarded lets go of the items its submenu was given: a view-model's element, held by the
 /// view-model, must not keep the discarded menu - and all it holds - alive.</summary>
 [TestFixture]
 public class DiscardedMenuLetsGoTests

@@ -44,13 +44,14 @@ public sealed class LanguageFileContext
         var project = LanguageProject.Of(path);
         var file = LanguageFileParser.Parse(path, text, project?.ProjectDir ?? Path.GetDirectoryName(path));
         var neutral = project?.NeutralLanguage ?? "en";
-        if (file.Table == null || string.Equals(file.Language, neutral, StringComparison.OrdinalIgnoreCase))
+        if (file.Table == null || (!file.IsOverride && string.Equals(file.Language, neutral, StringComparison.OrdinalIgnoreCase)))
         {
             return new LanguageFileContext(file, project, file.Table != null, null, []);
         }
 
+        // An override's base is the library's table, never a file beside it.
         var basePath = LanguageProject.Sibling(path, file.Table, neutral);
-        var baseText = openText(basePath) ?? ReadOrNull(basePath);
+        var baseText = file.IsOverride ? null : openText(basePath) ?? ReadOrNull(basePath);
         if (baseText != null)
         {
             var baseFile = LanguageFileParser.Parse(basePath, baseText, project?.ProjectDir ?? Path.GetDirectoryName(path));

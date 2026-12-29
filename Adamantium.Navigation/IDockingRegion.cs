@@ -28,7 +28,7 @@ public interface IDockingRegion
 
     IReadOnlyList<object> Floating { get; }
 
-    /// <summary>The tools closed and kept, to be brought back with <see cref="Activate"/>.</summary>
+    /// <summary>The tools closed but not dropped, to be brought back with <see cref="Activate"/>.</summary>
     IReadOnlyList<object> Hidden { get; }
 
     /// <summary>Every panel - the document area's groups and the tools' - in layout order, as descriptions.</summary>
@@ -82,6 +82,10 @@ public interface IDockingRegion
     /// <summary>Brings its pane to the front - back into the layout if it is a closed tool.</summary>
     bool Activate(object viewModel);
 
+    /// <summary>Puts its pane at the front of its panel while the user goes on working where they are: the active pane
+    /// stays active, unless it is the one covered. A panel put away stays so; false for a closed tool.</summary>
+    bool BringToFront(object viewModel);
+
     /// <summary>Closes its pane the way the close button does: the application is asked first.</summary>
     Task<bool> CloseAsync(object viewModel);
 
@@ -107,5 +111,6 @@ public interface IDockingRegion
     /// <summary>A pane went to another zone, or folded away, or came back from its strip.</summary>
     event EventHandler<DockingPaneEventArgs> PlacementChanged;
 
+    /// <summary><see cref="ActivePane"/> or <see cref="ActiveDocument"/> is another one now.</summary>
     event EventHandler ActivePaneChanged;
 }

@@ -3,9 +3,12 @@ using Adamantium.Core.DependencyInjection;
 using Adamantium.Mathematics;
 using Adamantium.ProceduralGeometry;
 using Adamantium.UI.Controls;
+using Adamantium.UI.Controls.Buttons;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Controls;
+using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Resources;
+using Adamantium.UI.Core.Templates;
 using Adamantium.UI.Universes;
 using NUnit.Framework;
 
@@ -289,7 +292,7 @@ public class VirtualWindowChromeTests
             Assert.That(window.Bounds.Size, Is.EqualTo(new Size<double>(window.ClientWidth, window.ClientHeight)));
             Assert.That(refitted, Is.GreaterThan(fitted.Width), "and fitted again when the content grew");
             Assert.That(window.SizeToContent, Is.EqualTo(SizeToContent.Manual), "a size given from outside ends the fitting");
-            Assert.That(window.ClientWidth, Is.EqualTo(700), "and is kept");
+            Assert.That(window.ClientWidth, Is.EqualTo(700), "and stays");
         });
     }
 
@@ -308,6 +311,282 @@ public class VirtualWindowChromeTests
         window.UpdateClientSizeFromPlatform(first.Width - 0.2, first.Height - 0.4);
 
         Assert.That(window.SizeToContent, Is.EqualTo(SizeToContent.WidthAndHeight));
+    }
+
+    // Made at a size of its own, the window hears of it from the system only after it was fitted.
+    [Test]
+    public void TheSizeItWasMadeAt_ToldLate_DoesNotEndTheFitting()
+    {
+        var window = Attached("Fluent", customChrome: true);
+        window.SizeToContent = SizeToContent.WidthAndHeight;
+        window.Renderer = new UndrawnRenderer();
+        window.Content = new Adamantium.UI.Controls.Text.TextBlock { Text = "Apply?" };
+        Settle(window);
+        var fitted = window.ClientWidth;
+
+        window.UpdateClientSizeFromPlatform(800, 600);
+        Settle(window);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(window.SizeToContent, Is.EqualTo(SizeToContent.WidthAndHeight));
+            Assert.That(window.ClientWidth, Is.EqualTo(fitted).And.LessThan(800));
+        });
+    }
+
+    // 147 at a scale of 1.5 is 220.5 pixels: the platform gives 221 and tells 147.33.
+    [Test]
+    public void AFittedSize_RoundedToPixels_IsNotAskedForAgain()
+    {
+        var window = Attached("Fluent", customChrome: true);
+        window.DpiScale = new Vector2<double>(1.5, 1.5);
+        window.SizeToContent = SizeToContent.WidthAndHeight;
+        window.Content = new Adamantium.UI.Controls.Text.TextBlock { Text = "Apply?" };
+        Settle(window);
+        var rounded = window.ClientHeight + 1 / 3.0;
+
+        window.UpdateClientSizeFromPlatform(window.ClientWidth, rounded);
+        Settle(window);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(window.SizeToContent, Is.EqualTo(SizeToContent.WidthAndHeight));
+            Assert.That(window.ClientHeight, Is.EqualTo(rounded));
+        });
+    }
+
+    [TestCase("Fluent")]
+    [TestCase("Graphite")]
+    public void ACenteredTitle_MovesAside_RatherThanIsCut(string theme)
+    {
+        var window = Attached(theme, customChrome: true);
+        window.TitleAlignment = HorizontalAlignment.Center;
+        window.Title = "Helm: autopilot";
+        window.RightWindowCommands = Enumerable.Range(0, 5).Select(_ => new WindowCommand { Label = "Horn" }).ToList();
+        for (var pass = 0; pass < 3; pass++)
+        {
+            Settle(window);
+            window.Measure(new Size<double>(640, 340));
+            window.Arrange(new Rect(0, 0, 640, 340));
+        }
+
+        var bar = TitleBarOf(window);
+        var row = (UIComponent)bar.GetTemplateChild("PART_TitleRow");
+        var area = (UIComponent)bar.GetTemplateChild("PART_DragArea");
+        var left = row.WorldTransform.M41 - area.WorldTransform.M41;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(left, Is.GreaterThanOrEqualTo(-0.5));
+            Assert.That(left + row.RenderSize.Width, Is.LessThanOrEqualTo(area.RenderSize.Width + 0.5));
+        });
+    }
+
+    // An iPad lays its own buttons over the corner of a window smaller than the screen: the caption has only its
+    // background there, and all goes back once the window fills the screen.
+    [TestCase("Fluent")]
+    [TestCase("Graphite")]
+    [TestCase("MacOs")]
+    public void TheSystemsButtons_AreLeftRoomBeside(string theme)
+    {
+        const double room = 96;
+        var window = Attached(theme, customChrome: true);
+        window.LeftWindowCommands = Enumerable.Range(1, 2)
+            .Select(index => new WindowCommand { Label = $"Horn {index}" }).ToList();
+        var bar = TitleBarOf(window);
+        LayOut();
+        var usual = LeftmostButton();
+        var usualWidth = bar.RenderSize.Width;
+
+        window.SystemButtonsInset = new Thickness(room, 0, 0, 0);
+        LayOut();
+        var beside = LeftmostButton();
+        var width = bar.RenderSize.Width;
+        var dragged = window.CaptionDragRect;
+
+        window.SystemButtonsInset = default;
+        LayOut();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(usual, Is.LessThan(room), "the caption begins at the window's edge");
+            Assert.That(beside, Is.EqualTo(usual + room).Within(0.5));
+            Assert.That(dragged.X, Is.GreaterThanOrEqualTo(room));
+            Assert.That(width, Is.EqualTo(usualWidth), "the background is under the system's buttons too");
+            Assert.That(LeftmostButton(), Is.EqualTo(usual).Within(0.5));
+        });
+
+        double LeftmostButton() => bar.GetVisualDescendants().OfType<Button>()
+            .Where(button => button.RenderSize.Width > 0).Min(button => button.WorldTransform.M41);
+
+        void LayOut()
+        {
+            for (var pass = 0; pass < 3; pass++)
+            {
+                Settle(window);
+                window.Measure(new Size<double>(800, 340));
+                window.Arrange(new Rect(0, 0, 800, 340));
+            }
+        }
+    }
+
+    [TestCase("Fluent")]
+    [TestCase("Graphite")]
+    public void TheRightCommands_GiveWayToTheSystemsButtons(string theme)
+    {
+        var window = Attached(theme, customChrome: true);
+        window.Title = "Helm";
+        window.RightWindowCommands = Enumerable.Range(1, 5)
+            .Select(index => new WindowCommand { Label = $"Horn {index}" }).ToList();
+        var bar = TitleBarOf(window);
+        var close = (UIComponent)bar.GetTemplateChild("PART_CloseButton");
+        LayOut();
+        var usual = bar.HasOverflowWindowCommands;
+
+        window.SystemButtonsInset = new Thickness(200, 0, 0, 0);
+        LayOut();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(usual, Is.False, "all of them fit");
+            Assert.That(bar.HasOverflowWindowCommands, Is.True);
+            Assert.That(close.WorldTransform.M41 + close.RenderSize.Width, Is.LessThanOrEqualTo(560.5));
+        });
+
+        void LayOut()
+        {
+            window.ClientWidth = 560;
+            for (var pass = 0; pass < 3; pass++)
+            {
+                Settle(window);
+                window.Measure(new Size<double>(560, 340));
+                window.Arrange(new Rect(0, 0, 560, 340));
+            }
+        }
+    }
+
+    // The "..." button is there only for the commands that have no room, and its menu holds those alone.
+    [TestCase("Fluent")]
+    [TestCase("Graphite")]
+    public void TheRightCommandsWithNoRoom_GoIntoTheMenu_AndComeBack(string theme)
+    {
+        var window = Attached(theme, customChrome: true);
+        window.Title = "Helm";
+        var commands = Enumerable.Range(1, 5).Select(i => new WindowCommand { Label = $"Horn {i}" }).ToList();
+        window.RightWindowCommands = commands;
+        var bar = TitleBarOf(window);
+        var more = (UIComponent)bar.GetTemplateChild("PART_RightOverflowButton");
+        var menu = (ContextMenu)bar.GetTemplateChild("PART_RightOverflowMenu");
+        var close = (UIComponent)bar.GetTemplateChild("PART_CloseButton");
+
+        LayOut(800);
+        Assert.Multiple(() =>
+        {
+            Assert.That(more.Visibility, Is.EqualTo(Visibility.Collapsed), "all of them fit");
+            Assert.That(bar.HasOverflowWindowCommands, Is.False);
+        });
+
+        LayOut(380);
+        var hidden = bar.OverflowWindowCommands.Cast<WindowCommand>().ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(more.Visibility, Is.EqualTo(Visibility.Visible));
+            Assert.That(hidden, Is.Not.Empty.And.Count.LessThan(5));
+            Assert.That(hidden, Is.EqualTo(commands.Skip(5 - hidden.Count)), "the last ones");
+            Assert.That(menu.ItemsSource, Is.EqualTo(hidden));
+            Assert.That(close.WorldTransform.M41 + close.RenderSize.Width, Is.LessThanOrEqualTo(380.5),
+                "the window's own buttons stay in it");
+        });
+
+        LayOut(800);
+        Assert.That(more.Visibility, Is.EqualTo(Visibility.Collapsed), "there is room again");
+
+        void LayOut(double width)
+        {
+            window.ClientWidth = width;
+            for (var pass = 0; pass < 3; pass++)
+            {
+                Settle(window);
+                window.Measure(new Size<double>(width, 340));
+                window.Arrange(new Rect(0, 0, width, 340));
+            }
+        }
+    }
+
+    // A theme changes the row that lays them out: the new one tells the caption what it has, all of them shown too.
+    [Test]
+    public void AnotherRowWithRoomForAll_TakesTheMenuAway()
+    {
+        var window = Attached("Fluent", customChrome: true);
+        window.Title = "Helm";
+        window.RightWindowCommands = Enumerable.Range(1, 5).Select(i => new WindowCommand { Label = $"Horn {i}" }).ToList();
+        LayOut(380);
+        var bar = TitleBarOf(window);
+        Assume.That(bar.HasOverflowWindowCommands, Is.True);
+
+        var commands = (ItemsControl)bar.GetTemplateChild("PART_RightCommands");
+        commands.ItemsPanel = new ItemsPanelTemplate(() => new TemplateResult
+        {
+            RootComponent = new Adamantium.UI.Controls.Panels.WindowCommandsPanel(),
+        });
+        LayOut(900);
+
+        Assert.That(TitleBarOf(window).HasOverflowWindowCommands, Is.False);
+
+        void LayOut(double width)
+        {
+            window.ClientWidth = width;
+            for (var pass = 0; pass < 3; pass++)
+            {
+                Settle(window);
+                window.Measure(new Size<double>(width, 340));
+                window.Arrange(new Rect(0, 0, width, 340));
+            }
+        }
+    }
+
+    // What was drawn on the pixels of the old scale is drawn again, though nothing in the layout changed.
+    [Test]
+    public void AnotherScale_DrawsEverythingAgain()
+    {
+        var window = Attached("Fluent", customChrome: true);
+        var text = new DrawnMark();
+        window.Content = text;
+        Settle(window);
+        text.MarkDrawn();
+
+        window.DpiScale = new Vector2<double>(1.5, 1.5);
+
+        Assert.That(text.IsGeometryValid, Is.False);
+    }
+
+    // Filled with the accent, as the caption of an active window is, the chosen one could not be told from it.
+    [TestCase("Fluent")]
+    [TestCase("MacOs")]
+    [TestCase("Graphite")]
+    public void TheChosenSegmentInACaption_StandsOut(string theme)
+    {
+        var window = Attached(theme, customChrome: true);
+        var segments = new SegmentedControl();
+        var chosen = new SegmentedControlItem { Content = "Autopilot" };
+        segments.Items.Add(chosen);
+        segments.Items.Add(new SegmentedControlItem { Content = "By hand" });
+        window.TitleBarLeadingContent = segments;
+        window.SetIsActive(true);
+        Settle(window);
+
+        segments.SelectedIndex = 0;
+        Settle(window);
+        var chrome = (Adamantium.UI.Controls.Decorators.Border)chosen.GetTemplateChild("Chrome");
+
+        AssertStandsOut();
+
+        window.SetIsActive(false);
+        Settle(window);
+        AssertStandsOut();
+
+        void AssertStandsOut() => Assert.That(((SolidColorBrush)chrome.Background).Color,
+            Is.Not.EqualTo(((SolidColorBrush)TitleBarOf(window).Background).Color));
     }
 
     [Test]

@@ -157,12 +157,22 @@ public class TreeViewItem : ItemsControl, IHeaderedItemsControl, ISpringLoadable
     internal static TreeViewItem CreateContainer(Style itemContainerStyle)
     {
         var container = new TreeViewItem();
-        if (itemContainerStyle != null)
-        {
-            container.Styles.Add(itemContainerStyle);
-        }
-
+        container.Wear(itemContainerStyle);
         return container;
+    }
+
+    // The container style this row wears, the owner's for its level.
+    private Style _containerStyle;
+
+    /// <summary>Puts <paramref name="style"/> on in place of the container style the row wore: a flat tree hands one row
+    /// to a node of another level as it scrolls, and each level may be styled its own way.</summary>
+    internal void Wear(Style style)
+    {
+        if (ReferenceEquals(style, _containerStyle)) return;
+
+        if (_containerStyle != null) Styles.Remove(_containerStyle);
+        _containerStyle = style;
+        if (style != null) Styles.Add(style);
     }
 
     /// <summary>Binds this container to a flat <paramref name="row"/>: draw its node via <paramref name="headerTemplate"/>,
@@ -201,7 +211,7 @@ public class TreeViewItem : ItemsControl, IHeaderedItemsControl, ISpringLoadable
         }
         // Track hover on the HEADER row only. Root's mouse enter/leave is exactly "over this node's own row" - unlike
         // IsPointerOver, which would stay true over descendants (though the flat design has none nested, this stays correct).
-        // NAMED handlers kept in fields, not lambdas: RemoveHandler matches on the delegate, so a lambda - or a freshly
+        // NAMED handlers in fields, not lambdas: RemoveHandler matches on the delegate, so a lambda - or a freshly
         // made one - could never be taken off again.
         _rowRoot = GetTemplateChild("Root") as IInputComponent;
         if (_rowRoot != null)
@@ -252,13 +262,13 @@ public class TreeViewItem : ItemsControl, IHeaderedItemsControl, ISpringLoadable
 
         // The right button picks the node before its release opens the menu, so the menu is about the node pressed -
         // as a finger's hold does. A node already among those chosen keeps the choice, so a menu can act on them all.
-        if (e.ChangedButton == MouseButtons.Right && IsPointerOverHeader)
+        if (e.ChangedButton == MouseButtons.Right && IsOnHeader(e))
         {
             FindOwnerTreeView()?.ChooseForMenu(this);
             return;
         }
 
-        if (e.ChangedButton != MouseButtons.Left || !IsPointerOverHeader)
+        if (e.ChangedButton != MouseButtons.Left || !IsOnHeader(e))
         {
             return;
         }
@@ -294,6 +304,19 @@ public class TreeViewItem : ItemsControl, IHeaderedItemsControl, ISpringLoadable
         // Route the click (with its Ctrl/Shift modifiers) to the owner TreeView - the Single/Multiple/Extended policy lives
         // there, since it must reach across rows to clear or range-select the others.
         owner?.OnItemClicked(this, e.Modifiers);
+    }
+
+    private bool IsOnHeader(PointerPressedEventArgs e)
+    {
+        for (var pressed = e.OriginalSource as IUIComponent; pressed != null && pressed != this; pressed = pressed.VisualParent)
+        {
+            if (ReferenceEquals(pressed, _rowRoot))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // The TreeView hosting this node; its SelectionMode decides the click policy and it owns the flat-list expansion.

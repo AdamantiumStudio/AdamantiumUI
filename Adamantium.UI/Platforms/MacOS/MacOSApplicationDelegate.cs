@@ -1,6 +1,6 @@
 using System;
 using System.Runtime.InteropServices;
-using Adamantium.MacOS.ObjectiveC;
+using Adamantium.Apple.ObjectiveC;
 using Adamantium.UI.Core;
 
 namespace Adamantium.UI.Platforms.MacOS;

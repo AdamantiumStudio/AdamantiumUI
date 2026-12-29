@@ -35,6 +35,8 @@ public partial class TreeDataGrid : Selector
     {
         FindCommand = new AdamantiumCommand<string>(Find);
         FindPreviousCommand = new AdamantiumCommand<string>(FindPrevious);
+        ExportCommand = new AdamantiumAsyncCommand<string>((name, _) => ExportToFileAsync(name),
+            _ => FileDialog.IsAvailable);
         Columns.CollectionChanged += OnColumnsChanged;
         GroupDescriptions.CollectionChanged += OnGroupDescriptionsChanged;
         SortDescriptions.CollectionChanged += OnSortDescriptionsChanged;
@@ -235,7 +237,18 @@ public partial class TreeDataGrid : Selector
     /// <summary>Height of one row, or <c>NaN</c> to take the height of what is in them. A number makes the vertical
     /// window arithmetic rather than a measurement, which is what a big table needs; the theme sets one.</summary>
     public static readonly AdamantiumProperty RowHeightProperty = AdamantiumProperty.Register(nameof(RowHeight),
-        typeof(Double), typeof(TreeDataGrid), new PropertyMetadata(Double.NaN, PropertyMetadataOptions.AffectsMeasure));
+        typeof(Double), typeof(TreeDataGrid), new PropertyMetadata(Double.NaN, PropertyMetadataOptions.AffectsMeasure,
+            OnRowHeightChanged));
+
+    // A row takes the height as it is bound: those in sight are bound again, and their host counts by the new one.
+    private static void OnRowHeightChanged(AdamantiumComponent d, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (d is not TreeDataGrid grid) return;
+
+        grid.RefreshRowExceptionHeights();
+        grid.RefreshRealizedRows();
+        (grid.ItemsHostPanel as IMeasurableComponent)?.InvalidateMeasure();
+    }
 
     public Double RowHeight
     {
@@ -325,7 +338,7 @@ public partial class TreeDataGrid : Selector
         var rows = Rows;
         if (rows == null || item == null) return null;
 
-        // A scan, and deliberately: this answers a click, not a layout pass, and a dictionary would have to be kept in
+        // A scan, and deliberately: this answers a click, not a layout pass, and a dictionary would have to stay in
         // step with every splice for no gain at the rate a person can toggle rows.
         for (var i = 0; i < rows.Count; i++)
         {
@@ -715,7 +728,7 @@ public partial class TreeDataGrid : Selector
     public DataGridSortDescriptions SortDescriptions { get; } = new();
 
     /// <summary>The column the rows are sorted by FIRST, or null for the source's own order. The one-key view of
-    /// <see cref="SortDescriptions"/>, kept because most tables have exactly one key and most callers only ever ask
+    /// <see cref="SortDescriptions"/>, there because most tables have exactly one key and most callers only ever ask
     /// about it.</summary>
     public DataGridColumn SortColumn => SortDescriptions.Count > 0 ? SortDescriptions[0].Column : null;
 
@@ -851,7 +864,7 @@ public partial class TreeDataGrid : Selector
     }
 
     /// <summary>Keeps only rows the predicate accepts - AND their ancestors, because a match nobody can reach is not a
-    /// match. An ancestor kept this way is a signpost, not a result.</summary>
+    /// match. An ancestor shown this way is a signpost, not a result.</summary>
     public void SetFilter(Func<object, bool> filter)
     {
         Filter = filter;
@@ -1266,7 +1279,7 @@ public partial class TreeDataGrid : Selector
         return count;
     }
 
-    // What each open panel MEASURED, by the record it belongs to. Kept apart from the flat list because a panel's height
+    // What each open panel MEASURED, by the record it belongs to. Separate from the flat list because a panel's height
     // is a property of its content, not of where the row happens to sit: a sort moves the row and the panel is the same
     // height it was.
     private readonly Dictionary<object, double> _detailsHeights = new();
@@ -1639,12 +1652,32 @@ public partial class TreeDataGrid : Selector
     /// (<c>DragDrop.AllowDrop</c>) marks the place between its rows and names the row and the side in its drop command.
     /// </summary>
     public static readonly AdamantiumProperty CanUserDragRowsProperty = AdamantiumProperty.Register(
-        nameof(CanUserDragRows), typeof(bool), typeof(TreeDataGrid), new PropertyMetadata(false));
+        nameof(CanUserDragRows), typeof(bool), typeof(TreeDataGrid), new PropertyMetadata(false, OnCanUserDragRowsChanged));
 
     public bool CanUserDragRows
     {
         get => GetValue<bool>(CanUserDragRowsProperty);
         set => SetValue(CanUserDragRowsProperty, value);
+    }
+
+    private static readonly PointerPressedEventHandler RowPressHandler = (sender, e) => DragDrop.PressRow((IInputComponent)sender, e);
+
+    // The drag hears the presses its rows took - handled ones too: the row has picked its cells by then, and a press it
+    // gave to a column's line or a cell's editor holds the pointer or the editor.
+    private static void OnCanUserDragRowsChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (component is not IInputComponent grid)
+        {
+            return;
+        }
+
+        grid.RemoveHandler(PointerEvents.PointerPressedEvent, RowPressHandler);
+        if (e.NewValue is true)
+        {
+            grid.AddHandler(PointerEvents.PointerPressedEvent, RowPressHandler, handledEventsToo: true);
+        }
+
+        DragDrop.PressChanged(grid);
     }
 
     /// <summary>Whether the headers offer filter funnels at all; it can only take a funnel away, never override a column's
@@ -2570,7 +2603,7 @@ public partial class TreeDataGrid : Selector
         (ItemsHostPanel as IMeasurableComponent)?.InvalidateMeasure();
 
         // EVERY strip placed by the width pass, not just the headers: each one measures its parts at the columns'
-        // widths, and a measure nobody invalidates never runs. The strip of totals kept the width it had, so a widened
+        // widths, and a measure nobody invalidates never runs. The strip of totals held the width it had, so a widened
         // column left its total trimmed to an ellipsis.
         RefreshStrips();
 
@@ -2691,6 +2724,7 @@ public partial class TreeDataGrid : Selector
         if (_chooserPopup != null) _chooserPopup.PlacementTarget = _chooserButton as UIComponent;
 
         _dropIndicator = GetTemplateChild("PART_DropIndicator") as MeasurableUIComponent;
+        TakeExportProblem(GetTemplateChild("PART_ExportProblem") as InfoBar);
 
         if (_scroll != null)
         {
@@ -2721,6 +2755,7 @@ public partial class TreeDataGrid : Selector
         _chooserButton = null;
         _chooserPopup = null;
         _columnChooser = null;
+        TakeExportProblem(null);
     }
 
     // The rows scroll sideways inside their scroller; the HEADER strip is outside it (it must not scroll away
@@ -2795,7 +2830,7 @@ public partial class TreeDataGrid : Selector
 
     // The rows and strips place their cells by the widths, and a star column taking up what an Auto one gained leaves
     // them as wide as they were: measured again - text is trimmed where it is measured - when the widths moved since
-    // they were laid out.
+    // they were laid out. So does the strip of numbers grown by a digit, which moves every column.
     private void RelayRowsAndStripsIfWidthsMoved()
     {
         if (_laidOutWidths.Length != Columns.Count)
@@ -2803,7 +2838,8 @@ public partial class TreeDataGrid : Selector
             _laidOutWidths = new double[Columns.Count];
         }
 
-        var moved = false;
+        var moved = !_laidOutLeading.Equals(LeftStripsLeading);
+        _laidOutLeading = LeftStripsLeading;
         for (var i = 0; i < Columns.Count; i++)
         {
             moved |= !_laidOutWidths[i].Equals(Columns[i].ActualWidth);
@@ -2815,13 +2851,16 @@ public partial class TreeDataGrid : Selector
             return;
         }
 
+        // A row of a given height does not pass a change on, and its host tells the scroller how wide the table is.
         InvalidateRealizedRows();
+        (ItemsHostPanel as IMeasurableComponent)?.InvalidateMeasure();
         RefreshStrips();
     }
 
     private bool _autoWidthGrew;
     private bool _measuringRows;
     private double[] _laidOutWidths = [];
+    private double _laidOutLeading;
 
     /// <summary>Total width of the columns as the last pass sized them.</summary>
     public double ColumnsWidth { get; private set; }
@@ -2876,7 +2915,7 @@ public partial class TreeDataGrid : Selector
     public double RowNumberWidth { get; private set; }
 
     // What the WIDTH PASS is given: the measured width while the strip is shown, nought while it is not. The measured
-    // number is kept either way, so switching the strip off and on again does not have to discover it a second time -
+    // number is stored either way, so switching the strip off and on again does not have to discover it a second time -
     // and the pass in which it was still being discovered is exactly when the numbers were drawn over the first column.
     internal double NumberStripLeading => ShowRowNumbers ? RowNumberWidth : 0;
 
@@ -3044,7 +3083,7 @@ public partial class TreeDataGrid : Selector
     private readonly DataGridEditHistory _history = new();
 
     /// <summary>How many acts the table can take back. ZERO turns the history off and stops it recording anything -
-    /// which is the honest way to say no to it: a history that is kept and refused is a list nobody can reach.</summary>
+    /// which is the honest way to say no to it: a history that is recorded and refused is a list nobody can reach.</summary>
     public int UndoLimit
     {
         get => _history.Limit;
@@ -3091,7 +3130,7 @@ public partial class TreeDataGrid : Selector
         return true;
     }
 
-    /// <summary>Everything the table holds. ONE rectangle and not a range per row: the selection is kept as ranges, and
+    /// <summary>Everything the table holds. ONE rectangle and not a range per row: the selection is held as ranges, and
     /// a table of ten thousand rows would otherwise buy ten thousand of them for a single keystroke.</summary>
     public void SelectAll()
     {
@@ -3299,8 +3338,8 @@ public partial class TreeDataGrid : Selector
         e.Handled = true;
     }
 
-    /// <summary>Walks the table with the arrows, Shift extending from the anchor; on a caption, Left and Right close and open
-    /// it. False for other keys.</summary>
+    /// <summary>Walks the table with the arrows, Shift extending from the anchor; on a caption and in the expander's column,
+    /// Left and Right first close and open the row. False for other keys.</summary>
     public bool Walk(Key key, bool extend = false)
     {
         var rows = Rows;
@@ -3330,6 +3369,20 @@ public partial class TreeDataGrid : Selector
             }
         }
 
+        if (!extend && StandsOnExpander())
+        {
+            switch (key)
+            {
+                case Key.RightArrow when rows[ActiveRow] is { HasChildren: true, IsExpanded: false } shut:
+                    ExpandRow(shut);
+                    return true;
+
+                case Key.LeftArrow when rows[ActiveRow].IsExpanded:
+                    CollapseRow(rows[ActiveRow]);
+                    return true;
+            }
+        }
+
         switch (key)
         {
             case Key.UpArrow: MoveActive(-1, 0, extend); return true;
@@ -3338,6 +3391,16 @@ public partial class TreeDataGrid : Selector
             case Key.RightArrow: MoveActive(0, 1, extend); return true;
             default: return false;
         }
+    }
+
+    private bool StandsOnExpander()
+    {
+        if (ActiveRow < 0 || ActiveRow >= Rows.Count || !HoldsCells(Rows[ActiveRow].Node)) return false;
+
+        // Whole rows are walked there, and which column the frame is in is not seen.
+        if (SelectionUnit == DataGridSelectionUnit.FullRow) return true;
+
+        return ActiveColumn >= 0 && ActiveColumn < Columns.Count && ReferenceEquals(Columns[ActiveColumn], ExpanderColumn);
     }
 
     /// <summary>Takes the whole row - what pressing its number does. A row is a RECTANGLE across every column, which is
@@ -3465,7 +3528,7 @@ public partial class TreeDataGrid : Selector
         return CommitEdit();
     }
 
-    /// <summary>What a copy would put on the clipboard, kept current as the selection changes - so a view can show it
+    /// <summary>What a copy would put on the clipboard, up to date as the selection changes - so a view can show it
     /// without a command. Big selections report their size instead of their contents: building a string for a million
     /// cells to display it is not something a selection change should do.</summary>
     public string SelectionText { get; private set; } = string.Empty;
@@ -4097,8 +4160,8 @@ public partial class TreeDataGrid : Selector
 
         // ONE width pass for the whole grid, before anything is measured against it: the header and every row read these
         // same numbers. Two calculations are how a table's header and body drift apart. The width is the one the rows
-        // are seen in - less the strip a vertical bar beside them takes.
-        var seen = Math.Max(0, availableSize.Width - _barStrip);
+        // are seen in - less what the template keeps beside them: its border, a vertical bar, the column chooser's rail.
+        var seen = Math.Max(0, availableSize.Width - BesideRows());
         ColumnsWidth = DataGridColumnLayout.Arrange(Columns, seen, out var frozen, out var pinnedRight,
             LeftStripsLeading);
         FrozenWidth = frozen;
@@ -4139,6 +4202,14 @@ public partial class TreeDataGrid : Selector
         }
 
         return desired;
+    }
+
+    private double BesideRows()
+    {
+        var rail = GetTemplateChild("PART_ChooserRail") is MeasurableUIComponent { Visibility: Visibility.Visible } shown
+            ? shown.Width
+            : 0;
+        return BorderThickness.Left + BorderThickness.Right + (double.IsNaN(rail) ? 0 : rail) + _barStrip;
     }
 
     protected internal override bool IsItemItsOwnContainer(object item) => false;

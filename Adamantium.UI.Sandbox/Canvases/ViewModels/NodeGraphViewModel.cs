@@ -21,8 +21,6 @@ public partial class NodeGraphViewModel : CanvasPageViewModel
 {
     public NodeGraphViewModel() : base("NodeGraph", "node-graph-layout.json")
     {
-        Tools.Add(NodeTool);
-
         // A GRAPH THAT WORKS, there from the start: two colors and an amount go into a mix, the mix is dimmed, and the
         // output shows what came out. Not behind a switch, because it is the point - a graph that computes something is
         // the difference between this page and a picture of a node editor.
@@ -32,10 +30,6 @@ public partial class NodeGraphViewModel : CanvasPageViewModel
 
         Restore();
     }
-
-    /// <summary>The graph's node tool: a press asks which kind from the page's list, and the pick adds the node to the
-    /// page's collection.</summary>
-    public ICanvasTool NodeTool { get; } = new NodeTool { Description = "put a node on the plane" };
 
     /// <summary>THE GRAPH: this page's own objects. The graph shows them and writes into them - a node made on the plane
     /// arrives here, one deleted leaves - so this is the whole account of the graph and there is no second copy of it
@@ -191,92 +185,7 @@ public partial class NodeGraphViewModel : CanvasPageViewModel
         if (!holder.Inputs.Remove(socket)) holder.Outputs.Remove(socket);
     }
 
-    /// <summary>What has been typed into the list of kinds. The list itself, when it is open and where, is the graph's -
-    /// see its PaletteFace and PickedKind; this is only the narrowing.</summary>
-    [Bindable] private string _nodeSearch = string.Empty;
-
-    partial void OnNodeSearchChanged(string value)
-    {
-        RaisePropertyChanged(nameof(FoundKinds));
-        RaisePropertyChanged(nameof(FoundGroups));
-        RaisePropertyChanged(nameof(SearchFace));
-    }
-
-    /// <summary>The palette's sections, each holding its kinds - what the list actually shows. Built from the kinds the
-    /// search leaves, so a section with nothing left in it simply is not there.</summary>
-    public IReadOnlyList<Models.GraphKindGroup> FoundGroups
-    {
-        get
-        {
-            var groups = new List<Models.GraphKindGroup>();
-            var byName = new Dictionary<string, List<ICanvasNodeKind>>();
-
-            foreach (var kind in FoundKinds)
-            {
-                var name = string.IsNullOrEmpty(kind.Group) ? "Other" : kind.Group;
-
-                if (byName.TryGetValue(name, out var family))
-                {
-                    family.Add(kind);
-                    continue;
-                }
-
-                byName[name] = [kind];
-                groups.Add(new Models.GraphKindGroup(name, byName[name], true));
-            }
-
-            return groups;
-        }
-    }
-
-    /// <summary>The cross that empties the search, shown only while there is something to empty: a cross on an empty
-    /// field offers to undo nothing.</summary>
-    public Visibility SearchFace =>
-        string.IsNullOrEmpty(NodeSearch) ? Visibility.Collapsed : Visibility.Visible;
-
-    [Command]
-    private void ClearNodeSearch() => NodeSearch = string.Empty;
-
-    /// <summary>The kinds the search leaves. Everything when nothing has been typed, which is what a list opened by a
-    /// gesture should show first - the search is for narrowing, not for making the list appear.</summary>
-    public IReadOnlyList<ICanvasNodeKind> FoundKinds
-    {
-        get
-        {
-            var found = new List<ICanvasNodeKind>();
-            foreach (var kind in NodeKinds)
-            {
-                if (string.IsNullOrWhiteSpace(NodeSearch)
-                    || kind.Title.Contains(NodeSearch, StringComparison.OrdinalIgnoreCase))
-                {
-                    found.Add(kind);
-                }
-            }
-
-            // BY SECTION, then by name inside it. The list is read top to bottom by somebody looking for a sort of node,
-            // and sorts of node are what the sections are.
-            found.Sort((left, right) =>
-            {
-                var section = string.CompareOrdinal(left.Group, right.Group);
-
-                return section != 0 ? section : string.CompareOrdinal(left.Title, right.Title);
-            });
-
-            return found;
-        }
-    }
-
-    /// <summary>Shuts the list without choosing. Closing is the graph's state, the narrowing is the page's, so this
-    /// clears both.</summary>
-    [Command]
-    private void CloseNodes(object which)
-    {
-        if (which is NodeGraph graph) graph.IsPaletteOpen = false;
-
-        NodeSearch = string.Empty;
-    }
-
-    /// <summary>Where the graph is kept between runs.</summary>
+    /// <summary>Where the graph is saved between runs.</summary>
     public string GraphPath { get; set; } =
         System.IO.Path.Combine(System.IO.Path.GetTempPath(), "adamantium-graph.json");
 

@@ -9,7 +9,6 @@ using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Media.Imaging;
 using Adamantium.UI.FX;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.Rendering.RenderUnits;
 
@@ -46,6 +45,7 @@ public sealed class GpuStrokeRenderComponent : UIRenderComponent
         public uint RoundSegments;   // the triangles a point keeps for its join - depends on the join only (caps are analytic)
         public uint PointCount;
         public uint VertexCount;     // the draw's vertex count
+        public float LongestMiter = 1f;   // how far its joins reach past the points, in half thicknesses
         public float[] PointsData;   // x,y interleaved - re-uploaded to the current ring slot when stale
         public ReusableBuffer PointsBuffer;
         public float[] ControlsData; // each point's piece's control, x,y interleaved; null when every piece is straight
@@ -149,57 +149,84 @@ public sealed class GpuStrokeRenderComponent : UIRenderComponent
     // bends: its pieces' quads are their own, so a miter is a wedge of two.
     private void SetJoinTriangles(Contour c)
     {
+        var anyPastLimit = false;
+        c.LongestMiter = _joinType == 0u ? LongestMiter(c, out anyPastLimit) : 1f;
         c.RoundSegments = _joinType switch
         {
             2u => RoundSegmentsCount,
             1u => 2u,
-            _ => c.ControlsData != null || AnyCornerPastLimit(c) ? 2u : 0u,
+            _ => c.ControlsData != null || anyPastLimit ? 2u : 0u,
         };
         c.VertexCount = c.PointCount * (6u + c.RoundSegments * 3u);
     }
 
-    private bool AnyCornerPastLimit(Contour c)
+    /// <summary>How far past its points the ribbon's joins reach, in half thicknesses: the point of its sharpest corner
+    /// within the miter limit, one where it has none.</summary>
+    internal float LongestJoin
     {
-        var limit = MiterLimitValue;
+        get
+        {
+            var longest = 1f;
+            foreach (var c in _contours)
+            {
+                longest = MathF.Max(longest, c.LongestMiter);
+            }
+
+            return longest;
+        }
+    }
+
+    private float LongestMiter(Contour c, out bool anyPastLimit)
+    {
+        anyPastLimit = false;
         if (!c.Batched)
-            return AnyCornerPastLimit(c.PointsData, c.ControlsData, 0, (int)c.PointCount, c.IsClosed, limit);
+            return LongestMiter(c, 0, (int)c.PointCount, c.IsClosed, ref anyPastLimit);
+
+        var longest = 1f;
         for (var k = 0; k + 2 < c.ContoursData.Length; k += 3)
         {
-            if (AnyCornerPastLimit(c.PointsData, c.ControlsData, (int)c.ContoursData[k], (int)c.ContoursData[k + 1],
-                    c.ContoursData[k + 2] != 0, limit))
-            {
-                return true;
-            }
+            longest = MathF.Max(longest, LongestMiter(c, (int)c.ContoursData[k], (int)c.ContoursData[k + 1],
+                c.ContoursData[k + 2] != 0, ref anyPastLimit));
         }
 
-        return false;
+        return longest;
     }
 
     // The shader's test (StrokeEffect.fx PastMiterLimit): the cosine of half the turn times the limit below 1 - with a
     // little room, so a corner the shader's float arithmetic bevels always has its two triangles. The turn is the
     // tangents': into a point from its piece's control before, out of it toward its own.
-    private static bool AnyCornerPastLimit(float[] points, float[] controls, int first, int count, bool closed,
-        float limit)
+    private float LongestMiter(Contour c, int first, int count, bool closed, ref bool anyPastLimit)
     {
+        var limit = MiterLimitValue;
+        var points = c.PointsData;
+        var controls = c.ControlsData;
+        var bends = controls ?? points;
+        var longest = 1f;
         for (var i = 0; i < count; i++)
         {
             if (!closed && (i == 0 || i == count - 1)) continue;
             var previous = first + (i + count - 1) % count;
             var here = first + i;
             var next = first + (i + 1) % count;
-            var bends = controls ?? points;
             var outAt = controls != null ? here : next;
             var inX = points[2 * here] - bends[2 * previous];
             var inY = points[2 * here + 1] - bends[2 * previous + 1];
             var outX = bends[2 * outAt] - points[2 * here];
             var outY = bends[2 * outAt + 1] - points[2 * here + 1];
             var lengths = MathF.Sqrt(inX * inX + inY * inY) * MathF.Sqrt(outX * outX + outY * outY);
-            if (lengths <= 0) return true;
-            var halfTurnCos = MathF.Sqrt(MathF.Max(0f, (1f + (inX * outX + inY * outY) / lengths) / 2f));
-            if (halfTurnCos * limit < 1.001f) return true;
+            var halfTurnCos = lengths <= 0 ? 0f
+                : MathF.Sqrt(MathF.Max(0f, (1f + (inX * outX + inY * outY) / lengths) / 2f));
+            if (halfTurnCos * limit < 1.001f)
+            {
+                anyPastLimit = true;
+                // Within the room left for the shader's arithmetic, it may be a miter still.
+                if (halfTurnCos * limit < 0.999f) continue;
+            }
+
+            longest = MathF.Max(longest, 1f / halfTurnCos);
         }
 
-        return false;
+        return longest;
     }
 
     private float MiterLimitValue => (float)Pen.ClampMiterLimit(_pen.MiterLimit);
@@ -636,7 +663,7 @@ public sealed class GpuStrokeRenderComponent : UIRenderComponent
     }
 
     // The least local->window scale over the corners of the contours' extent, w-divided as the rasterizer divides.
-    // The extent is the one kept with the contours, not walked again: a batch's record asks every frame.
+    // The extent is the one stored with the contours, not walked again: a batch's record asks every frame.
     private float LeastProjectedScale(Matrix4x4F t)
     {
         var minX = _localBounds.X;
@@ -721,7 +748,7 @@ public sealed class GpuStrokeRenderComponent : UIRenderComponent
 
         // Points are in geometry-local space: WVP = transform(local->world) * projection(world->clip). The pen color
         // and transform are shared by every contour, so set them once, then draw each contour's expanded ribbon.
-        _effect.Projection.SetValue(RenderData.TransformMatrix * RenderData.ProjectionMatrix);
+        _effect.Projection.SetValue(_device.ToClipSpace(RenderData.TransformMatrix * RenderData.ProjectionMatrix));
         // StrokePS reads these for the analytic-AA coverage (distance vs HalfThickness +/- Fringe/2).
         var half = HalfThickness();
         _effect.UHalfThickness.SetValue(half);
@@ -730,8 +757,8 @@ public sealed class GpuStrokeRenderComponent : UIRenderComponent
         if (!SetBrush(half, out var draw, out var unionDraw, out var opaque, out var invisible)) return;
 
         _device.VertexType = null;   // the stroke is read by address
-        _device.PolygonMode = PolygonMode.Fill;
-        _device.PrimitiveTopology = PrimitiveTopology.TriangleList;
+        _device.PolygonMode = FillMode.Solid;
+        _device.PrimitiveTopology = PrimitiveType.TriangleList;
         _device.ColorBlendEquation = ColorBlendEquations.AlphaBlend;
         _device.DepthTestEnabled = true;
 
@@ -853,12 +880,11 @@ public sealed class GpuStrokeRenderComponent : UIRenderComponent
     private float _farPixel;
     private float _farPixelPlane;
 
-    /// <summary>Whether its brush flows with the shared noise clock.</summary>
-    internal bool DrawsMoving => _pen.Brush is NoiseBrush { Animate: true };
+    internal bool DrawsMoving => _pen.Brush is NoiseBrush { Animate: true } or FractalBrush { Animate: true };
 
-    /// <summary>The phase an animated noise flows at for the frame being drawn, given by the cache before it renders.
-    /// </summary>
     internal double NoisePhase { get; set; }
+
+    internal double FractalPhase { get; set; }
 
     /// <summary>Where a picture brush finds its texture; none, and a picture stroke draws nothing.</summary>
     internal IResourceFactory ResourceFactory { get; set; }
@@ -895,6 +921,12 @@ public sealed class GpuStrokeRenderComponent : UIRenderComponent
                 unionDraw = _effect.StrokePatternUnionDrawPass;
                 return true;
 
+            case FractalBrush fractal:
+                SetFractal(fractal, alpha, out opaque);
+                draw = _effect.StrokeFractalDrawPass;
+                unionDraw = _effect.StrokeFractalUnionDrawPass;
+                return true;
+
             case TileBrush picture:
                 if (!SetPicture(picture, alpha, half, out var layer)) return false;
                 draw = layer ? _effect.StrokeLayerDrawPass : _effect.StrokeTextureDrawPass;
@@ -926,6 +958,22 @@ public sealed class GpuStrokeRenderComponent : UIRenderComponent
         _effect.PAnim.SetValue(new Vector4F((float)record.PhaseOffset, (float)record.FrozenPhase, 0, 0));
         _effect.Time.SetValue((float)NoisePhase);   // an animated noise reads its instance's flow clock
         opaque = elementAlpha > 0f && c1.W >= 1f && c2.W >= 1f && (c3.W <= 0f || c3.W >= 1f);
+    }
+
+    private void SetFractal(FractalBrush fractal, float alpha, out bool opaque)
+    {
+        var c1 = fractal.Color1.ToVector4(); c1.W *= alpha;
+        var c2 = fractal.Color2.ToVector4(); c2.W *= alpha;
+        _effect.FParams.SetValue(new Vector4F(0, (int)fractal.Fractal, 0, fractal.Iterations));
+        // The whole center, coarse and fine, as the fill's float path takes it: a pen has no reference orbit.
+        _effect.FGeom.SetValue(new Vector4F((float)(fractal.Center.X + fractal.CenterFine.X),
+            (float)(fractal.Center.Y + fractal.CenterFine.Y), (float)fractal.Zoom, (float)fractal.Power));
+        _effect.FJulia.SetValue(new Vector4F((float)fractal.C.X, (float)fractal.C.Y, fractal.Animate ? 1f : 0f, 0));
+        _effect.FColor1.SetValue(c1);
+        _effect.FColor2.SetValue(c2);
+        _effect.FFormula.SetValue((int)fractal.Formula);
+        _effect.Time.SetValue((float)FractalPhase);
+        opaque = c1.W >= 1f && c2.W >= 1f;
     }
 
     // A picture laid out by TileBrushLayout over the brush's box: the whole stroke's bounds - the shape's, grown by the half
@@ -986,14 +1034,13 @@ public sealed class GpuStrokeRenderComponent : UIRenderComponent
         effect.SourceSampler.SetResource(GraphicsResource.UnboundResource);
     }
 
-    // The one color a brush with no form along a line is drawn in: its main color, or a fractal's two blended. False for
-    // a brush that paints nothing here (CurrentColor outside a drawing).
     private static bool TryFlatColor(Brush brush, out Color color)
     {
+        // A brush with no form along a line is drawn in its main color; false for one that paints nothing here
+        // (CurrentColor outside a drawing).
         switch (brush)
         {
             case SolidColorBrush solid: color = solid.Color; return true;
-            case FractalBrush fractal: color = Halfway(fractal.Color1, fractal.Color2); return true;
             case MaterialBrush material: color = material.TintColor; return true;
             case NineSliceBrush nineSlice: color = nineSlice.Tint; return true;
             case InkBrush ink: color = ink.Color; return true;
@@ -1001,15 +1048,12 @@ public sealed class GpuStrokeRenderComponent : UIRenderComponent
             case CanvasArrowBrush arrow: color = arrow.Color; return true;
             default: color = default; return false;
         }
-
-        static Color Halfway(Color a, Color b) => new((byte)((a.R + b.R) / 2), (byte)((a.G + b.G) / 2),
-            (byte)((a.B + b.B) / 2), (byte)((a.A + b.A) / 2));
     }
 
     // This stroke's footprint in DEVICE pixels - the rectangle whose depth it may use as scratch. Built from the raw
     // contour points padded by the widest thing the expander can put around them (half a thickness, the miter clamp's
     // 4x reach on a sharp corner, the AA feather), then transformed and clamped to the viewport.
-    private bool TryDeviceBounds(out Rect2D bounds)
+    private bool TryDeviceBounds(out Rectangle<int> bounds)
     {
         bounds = default;
 

@@ -21,6 +21,9 @@
     <!-- A link stands out in the accent color, on top of its underline. -->
     <Style Selector="Hyperlink">
         <Setter Property="Foreground" Value="{ThemeResource AccentFillColorDefault}"/>
+        <PropertyTrigger Property="IsEnabled" Value="false">
+            <Setter Property="Foreground" Value="{ObservableResource TextFillColorDisabled}"/>
+        </PropertyTrigger>
     </Style>
 
 </StyleSet>

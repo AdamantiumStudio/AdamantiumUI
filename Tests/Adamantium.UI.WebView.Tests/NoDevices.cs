@@ -10,13 +10,13 @@ internal sealed class NoDevices : IGraphicsDeviceService
 {
     public bool IsInDebugMode { get; set; }
 
-    public IGraphicsDeviceFactory GraphicsDeviceFactory => null;
+    public IGraphicsDeviceFactory GraphicsDeviceFactory { get; set; }
 
     public bool IsReady => false;
 
     public bool DeviceUpdateNeeded { get; set; }
 
-    public MainGraphicsDevice MainGraphicsDevice => null;
+    public IMainGraphicsDevice MainGraphicsDevice => null;
 
     public IGraphicsDevice ResourceLoaderDevice => null;
 

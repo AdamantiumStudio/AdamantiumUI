@@ -100,6 +100,17 @@ public partial class RenderCache
     // The glyph-arrival version this cache has adopted; per cache, since arrival is global and adoption is not.
     private int _seenGlyphVersion;
 
+    private bool HasEveryGlyph
+    {
+        get
+        {
+            // Letters another cache took in after this one looked are not in its texts yet, though none is on its way: a
+            // texture held as finished then would stay without them.
+            return !Adamantium.Graphics.Fonts.FontAtlasStore.HasPendingGlyphs &&
+                   _seenGlyphVersion == Adamantium.Graphics.Fonts.FontAtlasStore.LandedVersion;
+        }
+    }
+
     // Texts whose letters landed this frame; patched or walked once the frame's packets are applied.
     private readonly List<IUIComponent> _glyphArrivals = new();
     private readonly HashSet<IUIComponent> _glyphArrivalSet = new();
@@ -178,7 +189,7 @@ public partial class RenderCache
     // The components this packet's patch will re-bake - packet.PartialDirty, as a set (StreamSurvives asks per entry).
     private readonly HashSet<IUIComponent> _rebakedThisPacket = new();
 
-    /// <summary>Index of the first group ranked AFTER <paramref name="order"/>, by bisection - `_groups` is kept sorted by
+    /// <summary>Index of the first group ranked AFTER <paramref name="order"/>, by bisection - `_groups` stays sorted by
     /// paint rank, so nothing needs to be scanned to find a place in it.</summary>
     private int FirstGroupAfter(long order)
     {
@@ -296,7 +307,7 @@ public partial class RenderCache
         }
 
         // Something left the tree since the last build. Withdrawing what it drew is the reconcile's job, and it used to
-        // ride on a FULL walk - which the redesign made rare, so a detached view kept its place in the order and the
+        // ride on a FULL walk - which the redesign made rare, so a detached view held its place in the order and the
         // retained op stream went on re-issuing it, frozen at the size it had when it left.
         if (packet.Reconcile && packet.Kind != RenderBuildKind.Full)
         {
@@ -571,7 +582,7 @@ public partial class RenderCache
         _partialSpliced = true;
         // (Re)insert into the paint order when the group is NEW *or* exists but has fallen OUT of the order - the same
         // check ApplyStructural makes. Without the InOrder half, a container that was hidden (its group left the order,
-        // units kept) then rebound and re-recorded here got its units rebuilt but was never put back in _groups, so it
+        // units left) then rebound and re-recorded here got its units rebuilt but was never put back in _groups, so it
         // drew NOWHERE: the "dead" selection/hover highlight on a scrolled-then-returned list row (recycled container).
         var needsInsert = group is not { InOrder: true };
 
@@ -585,7 +596,7 @@ public partial class RenderCache
         if (needsInsert)
         {
             // Insert by paint rank, before the first group that ranks after it. Existing groups never move; the rank came
-            // WITH the draw. Found by BISECTION, not by a scan: the list is kept sorted by rank, and a scan from the front
+            // WITH the draw. Found by BISECTION, not by a scan: the list is always sorted by rank, and a scan from the front
             // is O(scene) for every control that starts drawing - which, now that an arrival is patched instead of walked,
             // happens on the cheap path where a scene-sized loop has no business being.
             _groups.Insert(FirstGroupAfter(order), group);
@@ -615,7 +626,7 @@ public partial class RenderCache
         {
             if (_groupById.TryGetValue(component.RenderId, out var hidden)) RemoveFromOrder(hidden, "undrawn");
             _applySnap.Remove(component);
-            // ...and the stand-in kept for a snapshot being re-captured: an animation still ticking under a hidden element
+            // ...and the stand-in for a snapshot being re-captured: an animation still ticking under a hidden element
             // put its snapshot back from it, and its chain was then read live off the interface thread.
             _compositedFallback.Remove(component);
         }
@@ -686,7 +697,7 @@ public partial class RenderCache
             if (replace) QueueInsert(group);
         }
 
-        // 4. Kept its units, but its place changed (a recycled container, one shown again, or everything at once after a
+        // 4. Units as they were, but its place changed (a recycled container, one shown again, or everything at once after a
         //    renumber): nothing to re-record - just put its group back where the tree now says it belongs.
         foreach (var (component, order) in packet.Reranks)
         {
@@ -767,7 +778,7 @@ public partial class RenderCache
         }
     }
 
-    // A group in the order sits where its rank says: _groups is kept sorted by rank and the walk draws it in that order.
+    // A group in the order sits where its rank says: _groups stays sorted by rank and the walk draws it in that order.
     // A new rank with no move left a group drawing from its old place - over what the tree puts on top of it.
     private void PlaceAt(ControlGroup group, long order)
     {

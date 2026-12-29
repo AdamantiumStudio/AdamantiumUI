@@ -30,6 +30,6 @@ public interface IUndoableTriggerAction : ITriggerAction
     /// <param name="context">The trigger's execution context.</param>
     /// <param name="target">The component the action was actually INVOKED on, remembered by the activator. Re-resolving
     /// the name here would be wrong on a template swap: by teardown time it resolves to the NEW part, so the animation
-    /// would be stopped on a part that never started one while the old part kept ticking forever.</param>
+    /// would be stopped on a part that never started one while the old part went on ticking forever.</param>
     void Undo(ITriggerExecutionContext context, IAdamantiumComponent target);
 }

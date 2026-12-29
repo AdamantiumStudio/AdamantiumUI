@@ -5,12 +5,12 @@
     <!-- The circular gauge: the shared unset groove as track, and a thin (3) ring. -->
 
     <Style Selector="RingProgressBar">
-        <Setter Property="MinWidth" Value="{ResourceReference RingSize}"/>
-        <Setter Property="MinHeight" Value="{ResourceReference RingSize}"/>
+        <Setter Property="Diameter" Value="{ResourceReference RingSize}"/>
         <Setter Property="RingThickness" Value="3"/>
         <Setter Property="HorizontalAlignment" Value="Center"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
         <Setter Property="Foreground" Value="{ObservableResource TextFillColorPrimary}"/>
+        <Setter Property="IndicatorBrush" Value="{ThemeResource AccentFillColorDefault}"/>
     </Style>
 
     <Style Selector="RingProgressBar">
@@ -25,7 +25,7 @@
                                  RingThickness="{TemplateBinding RingThickness}"
                                  EllipseType="Sector"/>
                         <Ellipse x:Name="PART_Indicator"
-                                 Fill="{ThemeResource AccentFillColorDefault}"
+                                 Fill="{TemplateBinding IndicatorBrush}"
                                  RingThickness="{TemplateBinding RingThickness}"
                                  EllipseType="Sector"
                                  SweepAngle="0"/>

@@ -1,4 +1,5 @@
 using Adamantium.Mathematics;
+using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Core.Media;
 
@@ -40,10 +41,10 @@ public sealed class FractalBrush : Brush
         typeof(Color), typeof(FractalBrush), new PropertyMetadata(new Color(34, 211, 238, 255), PropertyMetadataOptions.AffectsPaint));
 
     public static readonly AdamantiumProperty AnimateProperty = AdamantiumProperty.Register(nameof(Animate),
-        typeof(bool), typeof(FractalBrush), new PropertyMetadata(false, PropertyMetadataOptions.AffectsPaint));
+        typeof(bool), typeof(FractalBrush), new PropertyMetadata(false, PropertyMetadataOptions.AffectsPaint, OnAnimateChanged));
 
     public static readonly AdamantiumProperty MorphSpeedProperty = AdamantiumProperty.Register(nameof(MorphSpeed),
-        typeof(double), typeof(FractalBrush), new PropertyMetadata(1.0, PropertyMetadataOptions.AffectsPaint));
+        typeof(double), typeof(FractalBrush), new PropertyMetadata(1.0, PropertyMetadataOptions.AffectsPaint, OnMorphSpeedChanged));
 
     public static readonly AdamantiumProperty FormulaProperty = AdamantiumProperty.Register(nameof(Formula),
         typeof(FractalFormula), typeof(FractalBrush), new PropertyMetadata(FractalFormula.Quadratic, PropertyMetadataOptions.AffectsPaint));
@@ -58,7 +59,6 @@ public sealed class FractalBrush : Brush
         get => GetValue<FractalType>(FractalProperty);
         set
         {
-            if (IsFrozen) return;
             SetValue(FractalProperty, value);
         }
     }
@@ -70,7 +70,6 @@ public sealed class FractalBrush : Brush
         get => GetValue<FractalFormula>(FormulaProperty);
         set
         {
-            if (IsFrozen) return;
             SetValue(FormulaProperty, value);
         }
     }
@@ -83,7 +82,6 @@ public sealed class FractalBrush : Brush
         get => GetValue<double>(PowerProperty);
         set
         {
-            if (IsFrozen) return;
             SetValue(PowerProperty, value);
         }
     }
@@ -94,7 +92,6 @@ public sealed class FractalBrush : Brush
         get => GetValue<Vector2<double>>(CenterProperty);
         set
         {
-            if (IsFrozen) return;
             SetValue(CenterProperty, value);
         }
     }
@@ -106,7 +103,6 @@ public sealed class FractalBrush : Brush
         get => GetValue<Vector2<double>>(CenterFineProperty);
         set
         {
-            if (IsFrozen) return;
             SetValue(CenterFineProperty, value);
         }
     }
@@ -117,7 +113,6 @@ public sealed class FractalBrush : Brush
         get => GetValue<double>(ZoomProperty);
         set
         {
-            if (IsFrozen) return;
             SetValue(ZoomProperty, value);
         }
     }
@@ -128,7 +123,6 @@ public sealed class FractalBrush : Brush
         get => GetValue<int>(IterationsProperty);
         set
         {
-            if (IsFrozen) return;
             SetValue(IterationsProperty, value);
         }
     }
@@ -139,7 +133,6 @@ public sealed class FractalBrush : Brush
         get => GetValue<Vector2<double>>(CProperty);
         set
         {
-            if (IsFrozen) return;
             SetValue(CProperty, value);
         }
     }
@@ -150,7 +143,6 @@ public sealed class FractalBrush : Brush
         get => GetValue<Color>(Color1Property);
         set
         {
-            if (IsFrozen) return;
             SetValue(Color1Property, value);
         }
     }
@@ -161,7 +153,6 @@ public sealed class FractalBrush : Brush
         get => GetValue<Color>(Color2Property);
         set
         {
-            if (IsFrozen) return;
             SetValue(Color2Property, value);
         }
     }
@@ -173,20 +164,23 @@ public sealed class FractalBrush : Brush
         get => GetValue<bool>(AnimateProperty);
         set
         {
-            if (IsFrozen) return;
-            var was = GetValue<bool>(AnimateProperty);
             SetValue(AnimateProperty, value);
-            if (_suppressClock || value == was) return;
-            if (value)
-            {
-                GiveSpeed(MorphSpeed);   // seed the morph speed before the phase starts advancing
-                _clocks.Flow(true);
-            }
-            else
-            {
-                _clocks.Flow(false);
-            }
         }
+    }
+
+    // On the property, not its setter: a style, a binding or an inspector writes it without the setter.
+    private static void OnAnimateChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (component is not FractalBrush brush || brush._suppressClock) return;
+
+        var animate = (bool)e.NewValue;
+        if (animate) brush.GiveSpeed(brush.MorphSpeed);   // the speed first, before the phase starts advancing
+        brush._clocks.Flow(animate);
+    }
+
+    private static void OnMorphSpeedChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (component is FractalBrush { _suppressClock: false, Animate: true } brush) brush.GiveSpeed((double)e.NewValue);
     }
 
     /// <summary>How fast the auto-morph drifts C. Default 1. Changing it while morphing accelerates/decelerates the current
@@ -196,9 +190,7 @@ public sealed class FractalBrush : Brush
         get => GetValue<double>(MorphSpeedProperty);
         set
         {
-            if (IsFrozen) return;
             SetValue(MorphSpeedProperty, value);
-            if (!_suppressClock && Animate) GiveSpeed(value);
         }
     }
 
@@ -224,10 +216,17 @@ public sealed class FractalBrush : Brush
         if (!_suppressClock && owner is IFundamentalUIComponent element) _clocks.Leave(element);
     }
 
-    protected override Brush CreateClone() =>
-        new FractalBrush
+    /// <inheritdoc />
+    /// <remarks>It morphs on, as this one does.</remarks>
+    public override Brush Copy() => MakeCopy(suppressClock: false);
+
+    // The frozen snapshot must not ref-count the shared morph clock.
+    protected override Brush CreateClone() => MakeCopy(suppressClock: true);
+
+    private FractalBrush MakeCopy(bool suppressClock) =>
+        new()
         {
-            _suppressClock = true,   // the frozen snapshot must not ref-count the shared morph clock
+            _suppressClock = suppressClock,
             Fractal = Fractal,
             Formula = Formula,
             Power = Power,

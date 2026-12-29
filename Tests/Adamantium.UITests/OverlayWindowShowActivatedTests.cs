@@ -255,7 +255,7 @@ public class OverlayWindowShowActivatedTests
         overlay.Close();
     }
 
-    // Kept to the bottom-right, its grip grows it from its top-left, as anywhere else - not from the corner it opened at.
+    // Anchored at the bottom-right, its grip grows it from its top-left, as anywhere else - not from the corner it opened at.
     [Test]
     public void ResizedAtTheBottomRight_ItsTopLeftStaysPut()
     {
@@ -292,7 +292,7 @@ public class OverlayWindowShowActivatedTests
     // resizes - where at the bottom-right it is placed by its top-left.
     [TestCase(OverlayStartupLocation.TopRight, PlacementCorner.TopRight)]
     [TestCase(OverlayStartupLocation.BottomRight, PlacementCorner.TopLeft)]
-    public void Collapsed_KeepsToATopCorner_AndLeavesABottomOne(OverlayStartupLocation opensAt, PlacementCorner keptTo)
+    public void Collapsed_KeepsToATopCorner_AndLeavesABottomOne(OverlayStartupLocation opensAt, PlacementCorner staysAt)
     {
         var (window, overlay) = ShownAt(opensAt);
         var left = overlay.WorldTransform.TranslationVector.X;
@@ -302,7 +302,7 @@ public class OverlayWindowShowActivatedTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(overlay.HostPopup.RelativeCorner, Is.EqualTo(keptTo));
+            Assert.That(overlay.HostPopup.RelativeCorner, Is.EqualTo(staysAt));
             Assert.That(overlay.WorldTransform.TranslationVector.X, Is.EqualTo(left).Within(0.5));
         });
         overlay.Close();

@@ -41,6 +41,11 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
     public static readonly AdamantiumProperty IsReadOnlyProperty = AdamantiumProperty.Register(nameof(IsReadOnly),
         typeof(bool), typeof(TextBoxBase), new PropertyMetadata(false));
 
+    /// <summary>Whether all the text is selected as the keyboard comes to the box, so what is typed replaces it: a name
+    /// being changed, a value of a form. A press puts the caret where it lands instead. Off by default.</summary>
+    public static readonly AdamantiumProperty SelectsAllOnFocusProperty = AdamantiumProperty.Register(nameof(SelectsAllOnFocus),
+        typeof(bool), typeof(TextBoxBase), new PropertyMetadata(false));
+
     public static readonly AdamantiumProperty MaxLengthProperty = AdamantiumProperty.Register(nameof(MaxLength),
         typeof(int), typeof(TextBoxBase), new PropertyMetadata(0));   // 0 = unlimited
 
@@ -254,6 +259,12 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
         set => SetValue(IsReadOnlyProperty, value);
     }
 
+    public bool SelectsAllOnFocus
+    {
+        get => GetValue<bool>(SelectsAllOnFocusProperty);
+        set => SetValue(SelectsAllOnFocusProperty, value);
+    }
+
     bool Adamantium.UI.Core.Input.ITextEntry.TakesTyping => !IsReadOnly;
 
     bool Adamantium.UI.Core.Input.ITextEntry.IsBeforeCaret(string text) =>
@@ -461,7 +472,39 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
     {
         var size = base.ArrangeOverride(finalSize);
         KeepTheRightEdge();
+        RedrawForHeightShown();
         return size;
+    }
+
+    private double _lastHeightShown = double.NaN;
+
+    // The surface is as high as its line at least, and is not drawn again for a field that got lower than that.
+    private void RedrawForHeightShown()
+    {
+        if (_presenter == null)
+        {
+            return;
+        }
+
+        var shown = ComputeHeightShown(_presenter.RenderSize.Height);
+        if (shown.Equals(_lastHeightShown))
+        {
+            return;
+        }
+
+        _lastHeightShown = shown;
+        InvalidateSurface();
+    }
+
+    // How much of the surface's height is seen: a single line does not scroll up and down, so it is centered in that.
+    private double ComputeHeightShown(double surfaceHeight)
+    {
+        if (_scrollViewer == null || Vertical || !HoldsOneLine)
+        {
+            return surfaceHeight;
+        }
+
+        return Math.Min(surfaceHeight, _scrollViewer.ViewportSize.Height);
     }
 
     private double _lastExtentWidth = double.NaN;
@@ -621,6 +664,7 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
     private const double CaretPadding = 2.0;   // keep the caret this far from the viewport edge when auto-scrolling
 
     private bool _caretVisible = true;
+    private bool _leftWithWindow;
     private bool _caretSuppressed;   // an owner has taken the press for something that is not typing - see SuppressCaret
     private bool _blinking;
     private double _blinkAccum;
@@ -1326,7 +1370,7 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
     /// <summary>Keys not handled by the shared editing map (e.g. Enter) - a concrete control overrides to react.</summary>
     protected virtual void OnUnhandledKey(KeyEventArgs e) { }
 
-    /// <summary>Whether newline characters are kept in the buffer (multi-line control). When false, pasted newlines
+    /// <summary>Whether newline characters stay in the buffer (multi-line control). When false, pasted newlines
     /// collapse to spaces. A concrete control ties this to its own AcceptsReturn-style option.</summary>
     protected virtual bool AcceptsNewLines => false;
 
@@ -1342,7 +1386,23 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
         ReplaceSelection(string.Empty);
     }
 
-    protected virtual void PasteFromClipboard() => Paste(Clipboard.GetText());
+    protected virtual void PasteFromClipboard()
+    {
+        var reading = Clipboard.GetTextAsync();
+        if (reading.IsCompletedSuccessfully)
+        {
+            Paste(reading.Result);
+            return;
+        }
+
+        _ = PasteOnceReadAsync(reading);
+    }
+
+    private async Task PasteOnceReadAsync(Task<string> reading)
+    {
+        var text = await reading;
+        PostToLoop(() => Paste(text));
+    }
 
     /// <summary>Puts pasted text in place of the selection: from the clipboard, or the primary selection a middle click
     /// pastes.</summary>
@@ -1543,15 +1603,16 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
                 : _textWidth + CaretWidth;
             // Mixed paragraphs laid across the surface already stand at their own edges.
             ox = rightToLeft && double.IsNaN(_alignWidth) ? Math.Floor(Math.Max(0, size.Width - contentWidth)) : 0;
-            var textAreaH = size.Height - stripH;
-            // On a baseline grid the lines keep the grid's rows: a single line is not centered off them.
-            var vOffset = !AcceptsNewLines && ContentHeight < textAreaH && _lastShapedGrid == null
+            var textAreaH = ComputeHeightShown(size.Height) - stripH;
+            // On a baseline grid the lines keep the grid's rows: a single line is not centered off them. Higher than the
+            // field, it is cut above and below alike.
+            var vOffset = (HoldsOneLine || (!AcceptsNewLines && ContentHeight < textAreaH)) && _lastShapedGrid == null
                 ? (textAreaH - ContentHeight) / 2
                 : 0;
             // WHOLE pixels. The glyph pipeline snaps the vertical origin it is handed (it rounds the baseline and the
             // ascender line to whole rows), so a fractional offset moves the caret and the selection while leaving the
             // text where it was: centering a 15.8-tall line in a 17.4-tall surface handed the text 0.8 it silently dropped
-            // and the caret 0.8 it kept, and the caret drew a visible row below the letters. One snapped origin for all.
+            // and the caret 0.8 it held on to, and the caret drew a visible row below the letters. One snapped origin for all.
             oy = Math.Floor(stripH + vOffset);
         }
 
@@ -1811,14 +1872,17 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
         var floatFs = FontSize + (FontSize * FloatScale - FontSize) * t;
         EnsurePlaceholderShaped(floatFs);
         var (x, y) = PlaceholderAt(size);
-        // Rest (t=0): at the text; floated (t=1): in the strip - above horizontal lines, right of vertical ones.
+        // Rest (t=0): in the middle of a single-line field, its strip counted in, or on the first of several lines;
+        // floated (t=1): in the strip - above horizontal lines, right of vertical ones.
+        var intoStrip = !AcceptsNewLines && _lastShapedGrid == null ? FloatStripHeight() / 2 : 0;
         if (Vertical)
         {
+            x += intoStrip;
             x += (size.Width - _placeholderLayout.CalculatedLayoutSize.Width - x) * t;
         }
         else
         {
-            y -= y * t;
+            y = (y - intoStrip) * (1 - t);
         }
 
         var brush = FloatLabelBrush(t);
@@ -1846,6 +1910,14 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
     protected override void OnGotFocus(RoutedEventArgs e)
     {
         base.OnGotFocus(e);
+        // Back with its window, the box has the caret and the selection it was left with.
+        if (SelectsAllOnFocus && !_leftWithWindow && e is not KeyboardGotFocusEventArgs { NavigationMethod: NavigationMethod.Mouse })
+        {
+            SelectAll();
+        }
+
+        _leftWithWindow = false;
+
         StartBlink();
         UpdateFloatState();
         InvalidateSurface();
@@ -1855,6 +1927,7 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
     protected override void OnLostFocus(RoutedEventArgs e)
     {
         base.OnLostFocus(e);
+        _leftWithWindow = UIContext?.Focus.IsLeavingWindow == true;
         _caretVisible = false;
         EndComposition();
         UpdateFloatState();
@@ -1939,6 +2012,7 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
         if (tb.SelectionStart > len) tb.SetCurrentValue(SelectionStartProperty, len);
         if (tb.SelectionStart + tb.SelectionLength > len)
             tb.SetCurrentValue(SelectionLengthProperty, Math.Max(0, len - tb.SelectionStart));
+        tb.PushScrollSettings();
         tb.UpdateFloatState();
         tb.InvalidateSurface(measure: true);
         CommandManager.InvalidateRequerySuggestedIfTargeted(tb);
@@ -1968,7 +2042,7 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
     // A property that changes how the text lays out (e.g. wrapping, the floating-label strip): drop the shaping cache,
     // resolve the label state, and re-measure (InvalidateSurface re-measures the box + Border + presenter so the strip
     // change actually reaches the presenter - see InvalidateSurface).
-    private static void OnLayoutAffectingChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
+    private protected static void OnLayoutAffectingChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
     {
         if (a is not TextBoxBase tb) return;
         tb._lastShapedText = null;
@@ -1982,16 +2056,20 @@ public abstract partial class TextBoxBase : Control, ITextStyleUser, Adamantium.
 
     // Forward our policy to the internal ScrollViewer. A wrapping box must NOT scroll along its lines (the content is bound
     // to the viewport's length there so it wraps), so we force Disabled on that axis - the horizontal one, or the vertical
-    // one down vertical lines - regardless of the set visibility.
+    // one down vertical lines - regardless of the set visibility. Nor across its lines one that holds a single line.
     private void PushScrollSettings()
     {
         if (_scrollViewer == null) return;
-        var wraps = TextWrapping != TextWrapping.NoWrap;
+        var scrollsAlong = TextWrapping == TextWrapping.NoWrap;
+        var scrollsAcross = !HoldsOneLine;
         _scrollViewer.HorizontalScrollBarVisibility =
-            wraps && !Vertical ? ScrollBarVisibility.Disabled : HorizontalScrollBarVisibility;
+            (Vertical ? scrollsAcross : scrollsAlong) ? HorizontalScrollBarVisibility : ScrollBarVisibility.Disabled;
         _scrollViewer.VerticalScrollBarVisibility =
-            wraps && Vertical ? ScrollBarVisibility.Disabled : VerticalScrollBarVisibility;
+            (Vertical ? scrollsAlong : scrollsAcross) ? VerticalScrollBarVisibility : ScrollBarVisibility.Disabled;
     }
+
+    // Neither typing nor wrapping gives it a second line, and the text set from code has none.
+    private bool HoldsOneLine => !AcceptsNewLines && TextWrapping == TextWrapping.NoWrap && !EditedText.Contains('\n');
 
     internal static readonly Brush DefaultSelectionBrush = new SolidColorBrush(new Color(0x33, 0x99, 0xFF, 0x66));
 }

@@ -359,4 +359,10 @@ public partial class LayoutViewModel : TabPageViewModel
     // genuine trade with no universally right answer: measured here, 6 ms binds ~357 slots a pass and defers ~4487, so a
     // big window at the minimum cell never catches up - while a small window is better off binding everything at once.
     [Bindable] private double _bindBudgetMs = 6;
+
+    [Bindable] private double _flexLineLength = 700;
+    [Bindable] private bool _blueYieldsFirst;
+    [Bindable] private int _bluePriority;
+
+    partial void OnBlueYieldsFirstChanged(bool value) => BluePriority = value ? -1 : 0;
 }

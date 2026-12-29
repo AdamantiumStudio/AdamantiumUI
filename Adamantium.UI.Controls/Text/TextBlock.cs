@@ -10,10 +10,12 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Graphics;
+using Adamantium.UI.Core.Graphics.Vector;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.RoutedEvents;
 using Adamantium.UI.Core.Text;
+using TextOutline = Adamantium.UI.Core.Media.TextOutline;
 
 namespace Adamantium.UI.Controls.Text;
 
@@ -31,7 +33,8 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
     
     public static readonly AdamantiumProperty HorizontalTextAlignmentProperty = AdamantiumProperty.Register(nameof(HorizontalTextAlignment),
         typeof(HorizontalTextAlignment), typeof(TextBlock),
-        new PropertyMetadata(HorizontalTextAlignment.Left, PropertyMetadataOptions.AffectsRender, TextParametersChangedCallback));
+        new PropertyMetadata(HorizontalTextAlignment.Left,
+            PropertyMetadataOptions.AffectsArrange | PropertyMetadataOptions.AffectsRender, TextParametersChangedCallback));
     
     public static readonly AdamantiumProperty TextTransformProperty = AdamantiumProperty.Register(nameof(TextTransform),
         typeof(TextTransform), typeof(TextBlock),
@@ -143,7 +146,7 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         // Foreground is the inherited property from UIComponent; keep the White default + render flag a TextBlock had,
         // and preserve Inherits so an ancestor's set Foreground cascades into unstyled text. NOT two-way: a brush is
         // something text is PAINTED with, never something it edits, and a color written back into whatever supplied it
-        // is how a selected tab's label kept the selected color after the tab lost selection.
+        // is how a selected tab's label stayed in the selected color after the tab lost selection.
         ForegroundProperty.OverrideMetadata(typeof(TextBlock),
             new PropertyMetadata(Brushes.White,
                 PropertyMetadataOptions.Inherits | PropertyMetadataOptions.AffectsRender));
@@ -279,7 +282,7 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
     // The overflows the text runs on into, in order, and how many of the layout's frames are the block's own: none
     // while it runs into no overflow.
     private List<TextBlockOverflow> _overflows = [];
-    // Kept as numbers: a room not yet known is NaN, and Size's equality would never find it the same.
+    // Stored as numbers: a room not yet known is NaN, and Size's equality would never find it the same.
     private readonly List<(double Width, double Height, double Phase)> _lastRooms = [];
     private int _ownFrames;
     private const int MostColumnGrowth = 200;
@@ -384,11 +387,12 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         _textLayout.BalanceLines = BalanceLines;
         _textLayout.LineBounds = TextLineBounds;
 
-        // Boundary: an explicit Width, else the available width for wrapping or trimming blocks; plain NoWrap labels stay
-        // unbounded. NaN means unbounded. Vertical lines run down, so there the height bounds them.
+        // Boundary: an explicit Width, else the available width for wrapping or trimming blocks; plain NoWrap labels are
+        // measured unbounded, then aligned in their slot. NaN means unbounded. Vertical lines are bounded by the height.
         var width = Width;
         var height = Height;
-        var bounded = TextWrapping != TextWrapping.NoWrap || TextTrimming != TextTrimming.None;
+        var bounded = TextWrapping != TextWrapping.NoWrap || TextTrimming != TextTrimming.None
+                      || (AlignsInSlot && !measuring);
         if (!vertical && double.IsNaN(width) && bounded && !double.IsInfinity(_lastConstraint.Width))
         {
             width = _lastConstraint.Width;
@@ -450,12 +454,13 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
             : CharacterStyle != null || ParagraphStyle != null ? StyledAttributedText(text, shaping)
             : shaping == null ? null : new AttributedText(text, shaping);
         _inlineBrushes.Take();
-        if (_links.Count > 0 && !Focusable && GetValueSource(FocusableProperty) == ValuePriority.Default)
+        var takesKeyboard = NextLink(-1, 1) >= 0;
+        if (takesKeyboard && !Focusable && GetValueSource(FocusableProperty) == ValuePriority.Default)
         {
             SetCurrentValue(FocusableProperty, true);
             _madeFocusable = true;
         }
-        else if (_links.Count == 0 && _madeFocusable)
+        else if (!takesKeyboard && _madeFocusable)
         {
             ClearValue(FocusableProperty, ValuePriority.Binding);
             _madeFocusable = false;
@@ -1433,7 +1438,7 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
 
     // Each paragraph is a stretch of the text ended by U+2029. The inlines between two paragraphs make one of their own,
     // as text outside a p does in HTML, unless they hold nothing but white space. Where each top-level inline starts is
-    // kept, so the attributes go where its text went; -1 for one left out.
+    // recorded, so the attributes go where its text went; -1 for one left out.
     private string InlineText()
     {
         if (_inlinesDirty || _inlineText == null)
@@ -1951,6 +1956,7 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
             ObjectSize = objectSize,
             FontSize = double.IsNaN(fontSize) ? null : fontSize,
             Foreground = (foreground as SolidColorBrush)?.Color,
+            Paint = foreground.AsTextPaint(),
             Background = (background as SolidColorBrush)?.Color,
             Decorations = decorations == TextDecorations.None && !styleLines ? null : decorations,
             DecorationLines = lines,
@@ -1968,6 +1974,7 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
             return;
         }
 
+        List<TextGlyph> glyphs = null;
         foreach (var adornment in _textLayout.GetAdornments())
         {
             if ((adornment.Kind == TextAdornmentKind.Background) != backgrounds || !Touches(window, adornment.Rect))
@@ -1975,7 +1982,9 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
                 continue;
             }
 
-            var brush = adornment.Color is { } color ? new SolidColorBrush(color) : Foreground;
+            var brush = adornment.Color is { } color
+                ? new SolidColorBrush(color)
+                : adornment.Paint as Brush ?? Foreground;
             var rect = adornment.Rect;
             rect.X += shift.X;
             rect.Y += shift.Y;
@@ -1996,6 +2005,17 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
                 if (adornment.Dashes != null)
                 {
                     DashedLine.Draw(session, band, brush, adornment.Dashes, down);
+                }
+                else if (brush is GradientBrush or PatternBrush or NoiseBrush)
+                {
+                    // One brush over the letters and the line: it spans the letters, and runs on under them.
+                    glyphs ??= TextGlyph.Of(null, _textLayout, said: false);
+                    if (TextOutlines.InkOf(glyphs, adornment.Paint as Brush) is { } ink)
+                    {
+                        ink.X += shift.X;
+                        ink.Y += shift.Y;
+                        session.DrawGeometry(brush, new CurveGeometry(new RectangleGeometry(band).CurvesForDrawing, ink));
+                    }
                 }
                 else
                 {
@@ -2178,12 +2198,15 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         }
     }
 
+    // Lines are aligned in the block's slot; one that neither wraps nor trims is measured by its text alone.
+    private bool AlignsInSlot => HorizontalTextAlignment != HorizontalTextAlignment.Left;
+
     // A trimmed block trims to its slot; a horizontal wrapping one, asking only for its longest line, is laid out to the
     // slot it got, so its alignment works within the width it stands in.
     private bool UseSlot(Size<double> slot)
     {
         var vertical = WritingMode == WritingMode.VerticalRightToLeft;
-        if (TextTrimming == TextTrimming.None && (TextWrapping == TextWrapping.NoWrap || vertical))
+        if (TextTrimming == TextTrimming.None && !AlignsInSlot && (TextWrapping == TextWrapping.NoWrap || vertical))
         {
             return false;
         }
@@ -2195,7 +2218,7 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
                 return false;
             }
 
-            _lastConstraint = new Size<double>(_lastConstraint.Width, slot.Height);
+            _lastConstraint = new Size<double>(_lastConstraint.Width, RoomIn(slot).Height);
             return true;
         }
 
@@ -2204,8 +2227,20 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
             return false;
         }
 
-        _lastConstraint = new Size<double>(slot.Width, _lastConstraint.Height);
+        _lastConstraint = new Size<double>(RoomIn(slot).Width, _lastConstraint.Height);
         return true;
+    }
+
+    // A line that neither wraps nor trims keeps its length in a slot too short for it: the layout drops what is past it.
+    private Size<double> RoomIn(Size<double> slot)
+    {
+        if (TextWrapping != TextWrapping.NoWrap || TextTrimming != TextTrimming.None)
+        {
+            return slot;
+        }
+
+        var text = EnsureLayout(measuring: true);
+        return new Size<double>(Math.Max(slot.Width, text.Width), Math.Max(slot.Height, text.Height));
     }
 
     internal float LinesShift()
@@ -2238,7 +2273,7 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
             JustifyLastLine = JustifyLastLine,
             TextTrimming = TextTrimming,
             TextWrapping = TextWrapping,
-            Color = ((SolidColorBrush)Foreground).Color,
+            Color = (Foreground as SolidColorBrush)?.Color ?? Colors.White,
             TextArea = new Rectangle<int>(textPos.As<int>(), size.As<int>())
         };
     }
@@ -2353,13 +2388,22 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         brushes?.Add(effect.Foreground);
     }
 
+    private bool HasPaint => Foreground.AsTextPaint() != null ||
+        _textLayout?.AttributedText?.Runs.Any(run => run.Attributes.Paint != null) == true;
+
+    private bool IsThickened => _textLayout?.AttributedText?.Runs.Any(run =>
+        run.Attributes.Synthesis is { } synthesis && (synthesis & FontSynthesis.Weight) != 0) == true;
+
     private void EffectsChanged()
     {
         _effectBrushes.Clear();
         _resolvedEffects.Clear();
         ResolveEffects(_resolvedEffects, _effectBrushes, new Vector2F(LinesShift(), 0));
         _effectBrushes.Take();
-        if (_resolvedEffects.Count > 0 != _drawnEffects.Length > 0)
+        // Letters filled by a brush are drawn where the effects put them; quads read the effects from the table.
+        var paints = HasPaint || _resolvedEffects.Exists(effect => effect.Paint != null) ||
+                     Array.Exists(_drawnEffects, effect => effect.Paint != null);
+        if (_resolvedEffects.Count > 0 != _drawnEffects.Length > 0 || _drawnEffects.Length > 0 && paints)
         {
             InvalidateRender(false);
         }
@@ -2373,7 +2417,16 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
     {
         if (sender is Brush brush)
         {
-            if (_inlineBrushes.Contains(brush))
+            // A run's color is laid out with it; what fills the letters by their outlines is read as they are drawn, but
+            // for a synthesized bold's opacity, which a group round the letters is recorded with.
+            if (brush.AsTextPaint() != null)
+            {
+                if (IsThickened)
+                {
+                    InvalidateRender(false);
+                }
+            }
+            else if (_inlineBrushes.Contains(brush))
             {
                 _inlinesDirty = true;
                 InvalidateMeasure();
@@ -2446,7 +2499,8 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         SelectLogical(from, (int)Math.Clamp((long)from + length, 0, size));
     }
 
-    private bool CanSelect => IsTextSelectionEnabled;
+    // A press that drags the text is not one that selects in it.
+    private bool CanSelect => IsTextSelectionEnabled && !DragDrop.PressDrags(this);
 
     private bool HoldsAnchor => CanSelect && _selectedIn != null && _selectedIn == _lastText;
 
@@ -2839,7 +2893,7 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
 
         _focusableForSelection = false;
         ClearValue(KeyboardNavigation.IsTabStopProperty, ValuePriority.Binding);
-        if (_links.Count > 0)
+        if (NextLink(-1, 1) >= 0)
         {
             _madeFocusable = true;
         }
@@ -2849,9 +2903,9 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         }
     }
 
-    private Cursor ShownCursor => CanSelect && GetValueSource(CursorProperty) is ValuePriority.Inherited or ValuePriority.Default
-        ? Cursors.IBeam
-        : Cursor;
+    /// <summary>Over a link, the hand; over text to select, the I-beam, unless the text sets a cursor of its own.</summary>
+    public override Cursor ShownCursor =>
+        _overLink ? Cursors.Of(CursorType.Hand) : CanSelect && HasNoCursorOfItsOwn ? Cursors.IBeam : base.ShownCursor;
 
     private static void OnTextSelectionEnabledChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
     {
@@ -2911,7 +2965,7 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
     internal void FocusLink(Hyperlink link)
     {
         var index = _links.FindIndex(candidate => ReferenceEquals(candidate.Link, link));
-        if (index < 0 || !Focus())
+        if (index < 0 || !link.IsEnabled || !Focus())
         {
             return;
         }
@@ -2919,6 +2973,21 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         _focusedLink = index;
         InvalidateRender(false);
     }
+
+    private int NextLink(int from, int step)
+    {
+        for (var i = from + step; i >= 0 && i < _links.Count; i += step)
+        {
+            if (_links[i].Link.IsEnabled)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private int EndLink(bool backwards) => backwards ? NextLink(_links.Count, -1) : NextLink(-1, 1);
 
     internal IReadOnlyList<Rect> LinkRects(Hyperlink link)
     {
@@ -2965,7 +3034,7 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         {
             if (hit.Index >= start && hit.Index < end)
             {
-                return link;
+                return link.IsEnabled ? link : null;
             }
         }
 
@@ -2988,12 +3057,13 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         if (overLink != _overLink)
         {
             _overLink = overLink;
-            CursorState.Of(this)?.Show(this, overLink ? Cursors.Of(CursorType.Hand) : ShownCursor);
-        }
-        else if (!overLink && Shows(e.OriginalSource) && e.Pointer.Type != PointerType.Touch &&
-                 !ReferenceEquals(CursorState.Of(this)?.Cursor, ShownCursor))
-        {
             CursorState.Of(this)?.Show(this, ShownCursor);
+        }
+        // Back from something that showed its own cursor; while the block's is shown, whatever changes it shows it again.
+        else if (!overLink && Shows(e.OriginalSource) && e.Pointer.Type != PointerType.Touch &&
+                 CursorState.Of(this) is { } state && !ReferenceEquals(state.AskedBy, this))
+        {
+            state.Show(this, ShownCursor);
         }
 
         if (Drag(e))
@@ -3322,7 +3392,7 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
             !_selectionHoldsFocus)
         {
             var backwards = (FocusManager.ModifiersOf(e) & (InputModifiers.LeftShift | InputModifiers.RightShift)) != 0;
-            _focusedLink = backwards ? _links.Count - 1 : 0;
+            _focusedLink = EndLink(backwards);
             InvalidateRender(false);
         }
     }
@@ -3414,9 +3484,9 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         const InputModifiers others = InputModifiers.LeftControl | InputModifiers.RightControl | InputModifiers.LeftAlt |
                                       InputModifiers.RightAlt;
         if (!e.Handled && ReferenceEquals(e.OriginalSource, this) && e.Key == Key.Tab && _focusedLink < 0 &&
-            _links.Count > 0 && _selectionHoldsFocus && (e.Modifiers & others) == 0)
+            _selectionHoldsFocus && (e.Modifiers & others) == 0 && EndLink((e.Modifiers & shift) != 0) is >= 0 and var end)
         {
-            _focusedLink = (e.Modifiers & shift) != 0 ? _links.Count - 1 : 0;
+            _focusedLink = end;
             if (UIContext?.Focus.Reveal() != true)
             {
                 RaiseEvent(new RoutedEventArgs(FocusManager.FocusRevealedEvent));
@@ -3441,10 +3511,10 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         switch (e.Key)
         {
             case Key.Tab:
-                var step = (modifiers & shift) != 0 ? -1 : 1;
-                if (_focusedLink + step >= 0 && _focusedLink + step < _links.Count)
+                var next = NextLink(_focusedLink, (modifiers & shift) != 0 ? -1 : 1);
+                if (next >= 0)
                 {
-                    _focusedLink += step;
+                    _focusedLink = next;
                     InvalidateRender(false);
                     e.Handled = true;
                 }

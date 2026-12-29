@@ -4,6 +4,7 @@ using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Media;
+using Adamantium.UI.Core.Media.Drawings;
 using Adamantium.UI.Core.Resources;
 using NUnit.Framework;
 
@@ -30,6 +31,113 @@ public class BrushResourceAnchorTests
         border.Background = brush;
 
         Assert.That(brush.Color, Is.EqualTo(Colors.Red));
+    }
+
+    [Test]
+    public void ABindingOnAGradientStop_FollowsTheDataOfTheElementThatDrawsWithTheBrush()
+    {
+        var stop = new GradientStop();
+        stop.SetBinding(GradientStop.ColorProperty, new Binding("Accent"));
+        var border = new Border { DataContext = new Palette { Accent = Colors.Red } };
+
+        border.Background = new LinearGradientBrush { GradientStops = { stop } };
+        Assert.That(stop.Color, Is.EqualTo(Colors.Red));
+
+        border.DataContext = new Palette { Accent = Colors.Blue };
+        Assert.That(stop.Color, Is.EqualTo(Colors.Blue));
+    }
+
+    [Test]
+    public void AStopAddedToABrushAlreadyDrawnWith_FollowsTheDataToo()
+    {
+        var brush = new LinearGradientBrush { GradientStops = { new GradientStop(Colors.White, 0) } };
+        var border = new Border { DataContext = new Palette { Accent = Colors.Red }, Background = brush };
+        var first = CreateBoundStop();
+        var second = CreateBoundStop();
+
+        brush.GradientStops.Add(first);
+        brush.GradientStops.Add(second);
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.Color, Is.EqualTo(Colors.Red));
+            Assert.That(second.Color, Is.EqualTo(Colors.Red));
+        });
+
+        border.DataContext = new Palette { Accent = Colors.Blue };
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.Color, Is.EqualTo(Colors.Blue));
+            Assert.That(second.Color, Is.EqualTo(Colors.Blue));
+        });
+    }
+
+    [Test]
+    public void AStopBoundAfterTheBrushTookIt_FollowsTheData()
+    {
+        var stop = new GradientStop();
+        var brush = new LinearGradientBrush { GradientStops = { stop } };
+        stop.SetBinding(GradientStop.ColorProperty, new Binding("Accent"));
+
+        _ = new Border { DataContext = new Palette { Accent = Colors.Red }, Background = brush };
+
+        Assert.That(stop.Color, Is.EqualTo(Colors.Red));
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void AStopTakenOut_IsLetGo(bool clears)
+    {
+        var stop = CreateBoundStop();
+        var brush = new LinearGradientBrush { GradientStops = { stop } };
+        var border = new Border { DataContext = new Palette { Accent = Colors.Red }, Background = brush };
+        Assert.That(stop.InheritanceParent, Is.SameAs(brush));
+
+        if (clears) brush.GradientStops.Clear();
+        else brush.GradientStops.Remove(stop);
+        var changes = 0;
+        brush.Changed += (_, _) => changes++;
+        border.DataContext = new Palette { Accent = Colors.Blue };
+        stop.Offset = 0.5;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(stop.InheritanceParent, Is.Null);
+            Assert.That(stop.Color, Is.Not.EqualTo(Colors.Blue));
+            Assert.That(changes, Is.Zero, "the brush still listens to it");
+        });
+    }
+
+    [Test]
+    public void AStopOfABrushInADrawing_FollowsTheElementTheDrawingIsShownBy()
+    {
+        var stop = CreateBoundStop();
+        var drawing = new GeometryDrawing { Brush = new LinearGradientBrush { GradientStops = { stop } } };
+
+        drawing.Attach(new Border { DataContext = new Palette { Accent = Colors.Red } });
+
+        Assert.That(stop.Color, Is.EqualTo(Colors.Red));
+    }
+
+    [Test]
+    public void AGradientWithNothingBound_IsNeverAnchored()
+    {
+        var stop = new GradientStop(Colors.Red, 0);
+        var brush = new LinearGradientBrush { GradientStops = { stop } };
+
+        new Border().Background = brush;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(brush.InheritanceParent, Is.Null);
+            Assert.That(stop.InheritanceParent, Is.Null);
+        });
+    }
+
+    private static GradientStop CreateBoundStop()
+    {
+        var stop = new GradientStop();
+        stop.SetBinding(GradientStop.ColorProperty, new Binding("Accent"));
+        return stop;
     }
 
     /// <summary>A theme brush is shared by thousands of elements. The FIRST owner wins, so assigning it again does not
@@ -76,7 +184,7 @@ public class BrushResourceAnchorTests
     }
 
     /// <summary>A RESOURCE reference on a brush property - the case this whole thing exists for. It is not a binding and
-    /// is kept nowhere near them, which is exactly how a fix tested only with {Binding} could look green and still leave
+    /// is stored nowhere near them, which is exactly how a fix tested only with {Binding} could look green and still leave
     /// the brush empty. A resource declared on a VIEW is reachable only by walking the tree, and a brush has no place in
     /// it until an element takes it.</summary>
     [Test]

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Threading.Tasks;
+using Adamantium.Core.Collections;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.UI.Automation;
 using Adamantium.UI.Controls;
@@ -85,6 +86,43 @@ public class TreeViewModelExpansionTests
     }
 
     [Test]
+    public async Task ANodeOpenBeforeItHasChildren_ComesOpenWithItsFirst()
+    {
+        var folder = new Node("Folder") { IsExpanded = true };
+        var containerStyle = new Style { Selector = new StyleSelector { Types = { typeof(TreeViewItem) } } };
+        containerStyle.Setters.Add(new Setter(nameof(TreeViewItem.IsExpanded), new Binding(nameof(Node.IsExpanded)) { Mode = BindingMode.TwoWay }));
+        var tree = new TreeView
+        {
+            Name = "Tree",
+            ItemContainerStyle = containerStyle,
+            ItemTemplate = new HierarchicalDataTemplate(() =>
+            {
+                var title = new TextBlock();
+                title.SetBinding(TextBlock.TextProperty, new Binding(nameof(Node.Title)));
+                return new TemplateResult { RootComponent = title };
+            })
+            {
+                ItemsSource = new Binding(nameof(Node.Children))
+            },
+            ItemsSource = new List<Node> { folder }
+        };
+        var window = new Window { Width = 400, Height = 300, ClientWidth = 400, ClientHeight = 300, Content = tree };
+        await using var session = AutomationSession.InProcess(window);
+        await session.WaitForIdleAsync();
+
+        folder.Children.Add(new Node("File"));
+        await session.WaitForIdleAsync();
+        var file = await session.Find(By.Id("Tree")).Find(By.Name("File")).ExistsAsync();
+        var row = await session.Find(By.Id("Tree")).Find(By.Name("Folder")).GetAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(file, Is.True, "its first child is shown");
+            Assert.That(row.ExpandCollapseState, Is.EqualTo("Expanded"), "and its arrow says so");
+        });
+    }
+
+    [Test]
     public async Task ALeafOfAnotherKind_WithoutTheMember_IsNoBrokenBinding_AndTheViewModelStillOpensItsBranch()
     {
         var folder = new Node("Folder");
@@ -152,7 +190,7 @@ public class TreeViewModelExpansionTests
 
         public string Title { get; }
 
-        public List<Node> Children { get; }
+        public TrackingCollection<Node> Children { get; }
 
         public List<object> Kinds { get; } = [];
 

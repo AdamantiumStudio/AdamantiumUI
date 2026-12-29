@@ -10,7 +10,7 @@ using NUnit.Framework;
 namespace Adamantium.UITests;
 
 /// <summary>A group has to be able to say what it would COST at each of its variants before anything picks one. The
-/// answers are measured, so they are also kept - the search asks the same question many times per layout pass.</summary>
+/// answers are measured, so they are also cached - the search asks the same question many times per layout pass.</summary>
 [TestFixture]
 public class RibbonGroupWidthTests
 {

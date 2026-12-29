@@ -70,7 +70,7 @@ public class CanvasNodesSourceTests
 
         public CanvasPaint Accent { get; init; }
 
-        public object Icon { get; init; }
+        public string Icon { get; init; }
 
         public ICanvasNodeSpecialization Create() => new Body(Kind, _inputs, _outputs);
 
@@ -145,7 +145,7 @@ public class CanvasNodesSourceTests
         Assert.That(canvas.ItemsHere().OfType<ElementItem>(), Is.Empty, "the node is gone from the data and still shown");
     }
 
-    // The MODEL is where the place is kept: moved on the plane, it is written back - otherwise the collection is a
+    // The MODEL is where the place is stored: moved on the plane, it is written back - otherwise the collection is a
     // display and not the account of the graph.
     [Test]
     public void DraggingANodeWritesItsPlaceBackIntoTheModel()
@@ -560,6 +560,99 @@ public class CanvasNodesSourceTests
         Assert.That(changes, Is.Zero);
     }
 
+    // A NODE DUPLICATED is the application's node's copy, in the graph and wired as the originals were between them -
+    // not a strip the graph does not hold. Undone, it leaves the graph again.
+    [Test]
+    public void NodesDuplicated_JoinTheGraph_WiredAsTheyWere()
+    {
+        var (canvas, _, nodes) = Stage();
+        var left = Made("Add", 0, 0);
+        var right = Made("Add", 200, 0);
+        nodes.Add(left);
+        nodes.Add(right);
+        _ = new CanvasConnection(left.Outputs[0], right.Inputs[0]);
+        canvas.SelectMany([canvas.ItemOf(left), canvas.ItemOf(right)], false);
+
+        canvas.Duplicate();
+        _loop.Drain();
+
+        var copies = nodes.OfType<GraphNode>().Where(node => node != left && node != right).ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(copies, Has.Count.EqualTo(2));
+            Assert.That(copies.Select(copy => canvas.ItemOf(copy)), Has.None.Null, "a copy is not on the plane");
+            Assert.That(copies.Select(copy => copy.Left), Is.EquivalentTo(new[] { canvas.CopyOffset, 200 + canvas.CopyOffset }));
+            var wire = copies.SelectMany(copy => copy.Outputs[0].Connections).SingleOrDefault();
+            Assert.That(wire?.To.Node, Is.Not.Null.And.Not.SameAs(right), "the copies were not wired between them");
+        });
+
+        canvas.Undo();
+        _loop.Drain();
+
+        Assert.That(nodes, Is.EquivalentTo(new[] { left, right }));
+    }
+
+    // Copied and pasted twice, each paste is a node of its own.
+    [Test]
+    public void ANodePastedTwice_IsTwoNodes()
+    {
+        var (canvas, _, nodes) = Stage();
+        var node = Made("Add", 0, 0);
+        nodes.Add(node);
+        canvas.SelectMany([canvas.ItemOf(node)], false);
+
+        canvas.Copy();
+        canvas.Paste();
+        canvas.Paste();
+        _loop.Drain();
+
+        Assert.That(nodes.Distinct().Count(), Is.EqualTo(3));
+    }
+
+    // A GROUP of nodes duplicated: its copies join the graph and stand in the new group only - not on the plane as well.
+    [Test]
+    public void AGroupOfNodesDuplicated_StandsInItsGroupOnly()
+    {
+        var (canvas, scene, nodes) = Stage();
+        var left = Made("Add", 0, 0);
+        var right = Made("Add", 200, 0);
+        nodes.Add(left);
+        nodes.Add(right);
+        canvas.SelectMany([canvas.ItemOf(left), canvas.ItemOf(right)], false);
+        canvas.GroupSelection();
+
+        canvas.Duplicate();
+        _loop.Drain();
+
+        var groups = scene.Items.OfType<GroupItem>().ToList();
+        Assert.Multiple(() =>
+        {
+            Assert.That(nodes.Distinct().Count(), Is.EqualTo(4));
+            Assert.That(groups, Has.Count.EqualTo(2));
+            Assert.That(scene.Items.OfType<ElementItem>(), Is.Empty, "a node in a group stands on the plane as well");
+        });
+    }
+
+    // A node the application gives no copy of is left out of what is duplicated.
+    [Test]
+    public void ANodeGivingNoCopy_IsNotDuplicated()
+    {
+        var (canvas, scene, nodes) = Stage();
+        var node = Made("Add", 0, 0);
+        node.GivesCopies = false;
+        nodes.Add(node);
+        canvas.SelectMany([canvas.ItemOf(node)], false);
+
+        canvas.Duplicate();
+        _loop.Drain();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(nodes, Is.EqualTo(new[] { node }));
+            Assert.That(scene.Items.OfType<ElementItem>().Count(), Is.EqualTo(1));
+        });
+    }
+
     // A GRAPH EMPTIED from the application leaves the plane in one change, its wires cut out of the graph with it.
     [Test]
     public void AGraphEmptiedByTheApplication_LeavesThePlaneAtOnce()
@@ -622,9 +715,9 @@ public class CanvasNodesSourceTests
         nodes.Add(left);
         nodes.Add(middle);
         nodes.Add(right);
-        var kept = new CanvasConnection(left.Outputs[0], middle.Inputs[0]);
+        var intact = new CanvasConnection(left.Outputs[0], middle.Inputs[0]);
         var cut = new CanvasConnection(middle.Outputs[0], right.Inputs[0]);
-        var keptLine = scene.Items.OfType<ConnectionItem>().Single(line => line.ToItem == canvas.ItemOf(middle));
+        var intactLine = scene.Items.OfType<ConnectionItem>().Single(line => line.ToItem == canvas.ItemOf(middle));
         var changes = 0;
         scene.Changed += (_, _) => changes++;
 
@@ -633,11 +726,11 @@ public class CanvasNodesSourceTests
         var rightPins = ((CanvasNode)canvas.ItemOf(right).Element).InputPins;
         Assert.Multiple(() =>
         {
-            Assert.That(scene.Items.OfType<ConnectionItem>().ToList(), Is.EqualTo(new[] { keptLine }),
-                "the cut wire's line stayed, or the kept one was drawn anew");
+            Assert.That(scene.Items.OfType<ConnectionItem>().ToList(), Is.EqualTo(new[] { intactLine }),
+                "the cut wire's line stayed, or the intact one was drawn anew");
             Assert.That(changes, Is.EqualTo(1));
             Assert.That(rightPins[0].IsConnected, Is.False, "the socket of the cut wire is still taken");
-            Assert.That(kept.To.Connections, Has.Count.EqualTo(1));
+            Assert.That(intact.To.Connections, Has.Count.EqualTo(1));
         });
     }
 
@@ -1260,7 +1353,7 @@ public class CanvasNodesSourceTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(pin.Shape, Is.EqualTo(CanvasSocketShape.Square), "the socket changed kind and kept the outline");
+            Assert.That(pin.Shape, Is.EqualTo(CanvasSocketShape.Square), "the socket changed kind but not the outline");
             Assert.That(pin.WireDash, Is.EqualTo(CanvasWireDash.Dotted));
             Assert.That(wire.Width, Is.EqualTo(wire.Thickness), "a kind that names no thickness left the old one");
         });
@@ -1303,42 +1396,6 @@ public class CanvasNodesSourceTests
             Assert.That(((Adamantium.UI.Core.Media.SolidColorBrush)node.InputPins[0].Color).Color,
                 Is.EqualTo(Colors.Yellow));
             Assert.That(node.OutputPins[0].Color, Is.Null, "a socket that carries anything was painted anyway");
-        });
-    }
-
-    // A PRESS ON SOMETHING ALREADY THERE is about that thing. The node tool put a new node on top of the one that was
-    // clicked, which is the one thing a press on a node cannot mean.
-    [Test]
-    public void TheNodeToolDoesNotPutANodeOnTopOfOne()
-    {
-        var (canvas, _, nodes) = Stage();
-        canvas.NodeKinds = new TrackingCollection<ICanvasNodeKind> { new Sort("Add") };
-
-        var select = new SelectTool();
-        canvas.DefaultTool = select;
-
-        var tool = new NodeTool();
-        canvas.Tool = tool;
-
-        var model = Made("Add", 0, 0);
-        nodes.Add(model);
-
-        var item = canvas.ItemsHere().OfType<ElementItem>().Single();
-        var middle = new Vector2<double>(item.World.X + item.World.Width / 2, item.World.Y + item.World.Height / 2);
-
-        tool.OnPressed(canvas, new CanvasPointerEventArgs
-        {
-            World = middle,
-            Pointer = middle,
-            Button = Adamantium.UI.Core.Input.MouseButtons.Left,
-            ClickCount = 1
-        });
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(canvas.IsPaletteOpen, Is.False, "it offered to make a node on top of the one pressed");
-            Assert.That(nodes, Has.Count.EqualTo(1));
-            Assert.That(canvas.Selection, Has.Count.EqualTo(1), "the press did not take hold of what it landed on");
         });
     }
 
@@ -1401,7 +1458,7 @@ public class CanvasNodesSourceTests
         model.Kind = "Lerp";
         TreeLoop.Flush(node);
 
-        Assert.That(node.Accent, Is.Null, "a node turned into a kind with no brush kept the old one");
+        Assert.That(node.Accent, Is.Null, "a node turned into a kind with no brush still has the old one");
     }
 
     // A KIND'S MARK is on every node of that kind: whether the catalog came before the nodes or after them, and when a
@@ -1419,28 +1476,28 @@ public class CanvasNodesSourceTests
 
         canvas.NodeKinds = new TrackingCollection<ICanvasNodeKind>
         {
-            new Sort("Add") { Icon = "M0,6 L12,6 M6,0 L6,12" },
-            new Sort("Lerp") { Icon = "M0,0 L12,12" },
+            new Sort("Add") { Icon = "AddIcon" },
+            new Sort("Lerp") { Icon = "LerpIcon" },
             new Sort("Output")
         };
 
-        Assert.That(node.Icon, Is.EqualTo("M0,6 L12,6 M6,0 L6,12"), "the catalog came after the node and never marked it");
+        Assert.That(node.Icon, Is.EqualTo("AddIcon"), "the catalog came after the node and never marked it");
 
         model.Kind = "Lerp";
         TreeLoop.Flush(node);
 
-        Assert.That(node.Icon, Is.EqualTo("M0,0 L12,12"), "the node changed kind and kept the old mark");
+        Assert.That(node.Icon, Is.EqualTo("LerpIcon"), "the node changed kind but not the mark");
 
         model.Kind = "Output";
         TreeLoop.Flush(node);
 
-        Assert.That(node.Icon, Is.Null, "a kind with no mark kept the last one");
+        Assert.That(node.Icon, Is.Null, "a kind with no mark still has the last one");
 
         var later = Made("Add", 200, 0);
         later.Title = "Later";
         nodes.Add(later);
 
-        Assert.That(Shown(canvas, later).Icon, Is.EqualTo("M0,6 L12,6 M6,0 L6,12"), "a node added after the catalog is bare");
+        Assert.That(Shown(canvas, later).Icon, Is.EqualTo("AddIcon"), "a node added after the catalog is bare");
     }
 
     // A node LEAVING the graph takes its wires, both ends of each - nothing is left pointing at a node nobody holds.
@@ -1461,26 +1518,101 @@ public class CanvasNodesSourceTests
         Assert.That(sink.Inputs[0].Connections, Is.Empty, "the far end still holds a wire from a node that is gone");
     }
 
-    // The list of kinds opens where a wire was let go over nothing, and PICKING is the answer: writing a kind puts that
-    // node on the plane and closes the list. What the wire does when it lands is asked where nodes really lay out -
+    // Asking for a node turns the panel to the list of kinds; a kind placed with no point of its own goes where it was
+    // asked for, and the list stays for the next. What the wire does when it lands is asked where nodes really lay out -
     // sockets are template parts, and a theme is what gives a node one (CanvasConnectionTests).
     [Test]
-    public void PickingAKindPutsThatNodeOnThePlane()
+    public void AKindPlacedGoesWhereItWasAskedFor()
     {
         var (canvas, _, nodes) = Stage();
         var lerp = new Sort("Lerp");
         canvas.NodeKinds = new TrackingCollection<ICanvasNodeKind> { new Sort("Add"), lerp };
-        canvas.PaletteAt = new Vector2<double>(40, 60);
+        canvas.IsInspectorOpen = false;
 
-        canvas.IsPaletteOpen = true;
-        canvas.PickedKind = lerp;
+        Assert.That(canvas.AskForNode(new Vector2<double>(40, 60)), Is.True, "the graph refused to offer a node");
 
         Assert.Multiple(() =>
         {
-            Assert.That(canvas.IsPaletteOpen, Is.False, "picking is the answer, so the list closes");
-            Assert.That(nodes, Has.Count.EqualTo(1), "the picked node never joined the graph");
+            Assert.That(canvas.InspectorFace, Is.EqualTo(CanvasInspectorFace.Nodes), "the panel was not turned to the list");
+            Assert.That(canvas.IsInspectorOpen, Is.True, "the list was asked for and left folded away");
+        });
+
+        canvas.Place(lerp);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(nodes, Has.Count.EqualTo(1), "the placed node never joined the graph");
             Assert.That(nodes[0].Kind, Is.EqualTo("Lerp"));
-            Assert.That(canvas.PickedKind, Is.Null, "the pick is spent - left standing, the next open answers itself");
+            Assert.That(new Vector2<double>(nodes[0].Left, nodes[0].Top), Is.EqualTo(new Vector2<double>(40, 60)),
+                "the node is not where it was asked for");
+            Assert.That(canvas.InspectorFace, Is.EqualTo(CanvasInspectorFace.Nodes), "the list went away after one node");
+        });
+
+        // The ask is spent: the next one goes in the middle of the view.
+        var seen = canvas.VisibleWorld;
+        canvas.Place(lerp);
+
+        Assert.That(nodes.Count == 2 ? new Vector2<double>(nodes[1].Left, nodes[1].Top) : default,
+            Is.EqualTo(new Vector2<double>(seen.X + seen.Width / 2, seen.Y + seen.Height / 2)),
+            "the second node went where the first was asked for");
+    }
+
+    // Placed with nothing asked and no point of its own, the node goes in the middle of the view.
+    [Test]
+    public void AKindPlacedUnaskedGoesInTheMiddleOfTheView()
+    {
+        var (canvas, _, nodes) = Stage();
+        var add = new Sort("Add");
+        canvas.NodeKinds = new TrackingCollection<ICanvasNodeKind> { add };
+
+        var seen = canvas.VisibleWorld;
+        canvas.Place(add);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(nodes, Has.Count.EqualTo(1), "the placed node never joined the graph");
+            Assert.That(new Vector2<double>(nodes[0].Left, nodes[0].Top),
+                Is.EqualTo(new Vector2<double>(seen.X + seen.Width / 2, seen.Y + seen.Height / 2)),
+                "the node is not in the middle of the view");
+        });
+    }
+
+    // The list taken away while it is shown, the second tab lists the layers - not an empty page it keeps going back to.
+    [Test]
+    public void TheNodesFaceIsTheLayersOnceNoListIsOffered()
+    {
+        var (canvas, _, _) = Stage();
+        canvas.NodeKinds = new TrackingCollection<ICanvasNodeKind> { new Sort("Add") };
+        Assert.That(canvas.AskForNode(), Is.True, "the graph refused to offer a node");
+
+        canvas.ShowsNodePalette = false;
+        Assert.That(canvas.InspectorFace, Is.EqualTo(CanvasInspectorFace.Layers), "the tab shows a list not offered");
+
+        canvas.ShowInspector(CanvasInspectorFace.Properties);
+        canvas.ShowSecondTabCommand.Execute(null);
+        Assert.That(canvas.InspectorFace, Is.EqualTo(CanvasInspectorFace.Layers), "turning back went to the list again");
+    }
+
+    // A node gone from the plane is not joined: the wire would run to nothing.
+    [Test]
+    public void ANodeThatLeftThePlaneIsNotJoined()
+    {
+        var (canvas, _, nodes) = Stage();
+        var source = Made("Add", 0, 0);
+        var sink = Made("Output", 300, 0);
+        nodes.Add(source);
+        nodes.Add(sink);
+
+        var from = canvas.ItemOf(source);
+        var into = canvas.ItemOf(sink);
+        var fromPin = ((CanvasNode)from.Element).OutputPins[0];
+        var intoPin = ((CanvasNode)into.Element).InputPins[0];
+        nodes.Remove(source);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(canvas.Join(from, fromPin, into, intoPin), Is.Null, "a wire was run from a node that is gone");
+            Assert.That(sink.Inputs[0].Connections, Is.Empty);
         });
     }
 
@@ -1509,56 +1641,6 @@ public class CanvasNodesSourceTests
             Assert.That(after, Is.SameAs(before), "the node was rebuilt for a change of kind");
             Assert.That(((CanvasNode)after.Element).Kind, Is.EqualTo("Lerp"));
         });
-    }
-
-    // THE SAME KIND PICKED TWICE PUTS TWO NODES ON THE PLANE. A list is answered by being picked FROM, so the canvas
-    // lets go of the choice the moment it has acted on it - and the list has to let go with it, or the second pick of
-    // the same row is no change at all and the canvas never hears it.
-    [Test]
-    public void PickingTheSameKindTwicePutsTwoNodesOnThePlane()
-    {
-        var (canvas, _, nodes) = Stage();
-        canvas.NodeKinds = new TrackingCollection<ICanvasNodeKind> { new Sort("Color") };
-
-        var list = new TreeView { ItemsSource = canvas.NodeKinds };
-        list.SetBinding(TreeView.SelectedItemProperty,
-            new Adamantium.UI.Core.Data.Binding(nameof(NodeGraph.PickedKind))
-            {
-                Source = canvas,
-                Mode = Adamantium.UI.Core.Data.BindingMode.TwoWay
-            });
-
-        TreeLoop.Flush(canvas);
-
-        canvas.AskForNode(new Vector2<double>(0, 0));
-        Pick(list);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(nodes, Has.Count.EqualTo(1), "picking a kind put nothing on the plane");
-            Assert.That(canvas.PickedKind, Is.Null, "the canvas is still holding a pick it has acted on");
-            Assert.That(list.SelectedItem, Is.Null, "the list kept a pick the canvas has already answered");
-        });
-
-        canvas.AskForNode(new Vector2<double>(200, 200));
-        Pick(list);
-
-        Assert.That(nodes, Has.Count.EqualTo(2), "the same kind picked a second time put nothing on the plane");
-    }
-
-    // Taking the FIRST row of a list, the way a click on it does - through the tree's own selection, which is what the
-    // canvas is listening to. Home rather than a step, because a step goes to the NEXT row and a click goes to the one
-    // under it however many times in a row it lands there - which is the whole point here.
-    private static void Pick(TreeView list)
-    {
-        list.RaiseEvent(new Adamantium.UI.Core.Input.KeyEventArgs(
-            TreeLoop.Context.Keyboard, Adamantium.UI.Core.Input.Key.Home,
-            Adamantium.UI.Core.Input.InputModifiers.None, 0)
-        {
-            RoutedEvent = Adamantium.UI.Core.Input.Keyboard.KeyDownEvent
-        });
-
-        TreeLoop.Flush(list);
     }
 
     // TOLD IT IS NOW A TEXTURE, a node becomes one: the catalog says what the word means, the specialization is

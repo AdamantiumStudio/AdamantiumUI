@@ -23,9 +23,9 @@ public class VisualChildDetachTests
     [Test]
     public void RemovingAChild_DropsItsParent()
     {
-        var kept = new Border();
+        var remaining = new Border();
         var removed = new Border();
-        var panel = Laid(kept, removed);
+        var panel = Laid(remaining, removed);
 
         panel.Children.Remove(removed);
 
@@ -33,7 +33,7 @@ public class VisualChildDetachTests
         {
             Assert.That(removed.VisualParent, Is.Null, "a removed child must not still point at the panel");
             Assert.That(panel.VisualChildren, Does.Not.Contain(removed));
-            Assert.That(kept.VisualParent, Is.SameAs(panel), "its neighbor is untouched");
+            Assert.That(remaining.VisualParent, Is.SameAs(panel), "its neighbor is untouched");
         });
     }
 

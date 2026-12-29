@@ -8,6 +8,7 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Extensions;
+using Adamantium.UI.Input;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
@@ -80,7 +81,7 @@ public class LayoutManagerTests
     public void LayoutSettled_FiresOnlyOnAPassThatFoundNothingToDo()
     {
         var leaf = new Border { Width = 50, Height = 50 };
-        var dispatcher = IUIContext.Create(new UIDispatcher(), null, null);
+        var dispatcher = IUIContext.Create(new UIDispatcher(), null, null, new DragSession());
         var root = new TestWindowRoot { Width = 200, Height = 200, ClientWidth = 200, ClientHeight = 200, UIContext = dispatcher };
         root.Children.Add(leaf);
 
@@ -121,8 +122,8 @@ public class LayoutManagerTests
     [Test]
     public void LayoutSettled_IsToldOnlyOnTheLoopOfTheTreeThatSettled()
     {
-        var first = IUIContext.Create(new UIDispatcher(), null, null);
-        var second = IUIContext.Create(new UIDispatcher(), null, null);
+        var first = IUIContext.Create(new UIDispatcher(), null, null, new DragSession());
+        var second = IUIContext.Create(new UIDispatcher(), null, null, new DragSession());
         var firstRoot = new TestWindowRoot { Width = 200, Height = 200, ClientWidth = 200, ClientHeight = 200, UIContext = first };
         var secondRoot = new TestWindowRoot { Width = 200, Height = 200, ClientWidth = 200, ClientHeight = 200, UIContext = second };
 

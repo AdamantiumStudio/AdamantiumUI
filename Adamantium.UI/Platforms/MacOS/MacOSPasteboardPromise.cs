@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using Adamantium.Apple.Foundation;
+using Adamantium.Apple.ObjectiveC;
 using Adamantium.MacOS.AppKit;
-using Adamantium.MacOS.Foundation;
-using Adamantium.MacOS.ObjectiveC;
 using Adamantium.UI.Core.Input;
 
 namespace Adamantium.UI.Platforms.MacOS;
@@ -52,7 +52,7 @@ internal sealed unsafe class MacOSPasteboardPromise
 
         try
         {
-            if (MacOSClipboard.EncodeAs(type, format, _package.Get(format)) is { } bytes)
+            if (Apple.PasteboardFormats.EncodeAs(type, format, _package.Get(format)) is { } bytes)
                 NSPasteboard.SetData(item, bytes, type);
         }
         catch (Exception e)

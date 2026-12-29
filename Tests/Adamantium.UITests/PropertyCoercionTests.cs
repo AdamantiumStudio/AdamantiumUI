@@ -7,7 +7,7 @@ namespace Adamantium.UITests;
 
 /// <summary>
 /// Coercion is a MAPPING from what was requested to what the property reads as - not a rewrite of the request. These
-/// tests pin that down, because the difference is invisible until the thing the coercion depends on moves: only a kept
+/// tests pin that down, because the difference is invisible until the thing the coercion depends on moves: only a held
 /// request can be mapped again and come back.
 /// </summary>
 [TestFixture]

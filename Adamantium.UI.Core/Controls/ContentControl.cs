@@ -150,7 +150,7 @@ public class ContentControl : Control, IContentControl
       _contentChanged = true;
    }
 
-   /// <summary>Parks the content kept between visits (<c>x:KeepAlive</c>) for the next template - a theme swapped -
+   /// <summary>Parks the content cached between visits (<c>x:KeepAlive</c>) for the next template - a theme swapped -
    /// unless the control is left with no template and shows the content itself.</summary>
    protected override void OnTemplateRemoving()
    {

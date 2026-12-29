@@ -1,17 +1,16 @@
 ﻿using System;
 using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Threading;
 using Adamantium.Core;
 using Adamantium.Graphics.Core;
-using Adamantium.Graphics.Core.Extensions;
 using Adamantium.Graphics.Core.Presentation;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.FX;
-using Adamantium.Vulkan.Core;
 using Adamantium.UI.Core.Media.Imaging;
 using Adamantium.UI.Core.RoutedEvents;
 using Adamantium.Win32;
@@ -23,8 +22,7 @@ public abstract class WindowRendererBase : IWindowRenderer
 {
     private long _presentedFrames;
     private bool _presentedContent;
-    private SurfaceKHR _surface;
-    private IntPtr _surfaceHandle;
+    private IntPtr? _alphaAskedOf;
     private bool _surfaceComposesWithAlpha;
     private long _frameRequests;
     private volatile bool _isRendererUpToDate;
@@ -33,10 +31,21 @@ public abstract class WindowRendererBase : IWindowRenderer
     private readonly ConcurrentQueue<ScreenshotRequest> _screenshots = new();
     private long _recordsTaken;
     private long _recordsApplied;
+    private StrongBox<Viewport<float>> _viewport = new();
+    private StrongBox<Rectangle<int>> _scissor = new();
 
-    protected Viewport Viewport { get; set; }
-    protected Rect2D Scissor { get; set; }
-    protected Rect2D ClipRect { get; set; }
+    protected Viewport<float> Viewport
+    {
+        get => Volatile.Read(ref _viewport).Value;
+        set => Volatile.Write(ref _viewport, new StrongBox<Viewport<float>>(value));
+    }
+
+    protected Rectangle<int> Scissor
+    {
+        get => Volatile.Read(ref _scissor).Value;
+        set => Volatile.Write(ref _scissor, new StrongBox<Rectangle<int>>(value));
+    }
+
     protected Matrix4x4F ProjectionMatrix { get; set; }
     protected IGraphicsDevice GraphicsDevice { get; }
     
@@ -72,11 +81,6 @@ public abstract class WindowRendererBase : IWindowRenderer
     
     protected WindowRendererBase(IGraphicsDevice device, IRenderUnitFactory renderUnitFactory)
     {
-        Viewport = new Viewport();
-        Scissor = new Rect2D();
-        ClipRect = new Rect2D();
-        ClipRect.Offset = new Offset2D();
-        ClipRect.Extent = new Extent2D();
         GraphicsDevice = device;
         DrawingContext = new DrawingContext();
         RenderUnitFactory = renderUnitFactory;
@@ -328,7 +332,7 @@ public abstract class WindowRendererBase : IWindowRenderer
     private void FillParameters()
     {
         Parameters = NewParameters(PresenterKind);
-        Presenter = GraphicsPresenter.Create(GraphicsDevice, Parameters, "Window_presenter");
+        Presenter = GraphicsDevice.CreatePresenter(Parameters, "Window_presenter");
     }
 
     private PresentationParameters NewParameters(PresenterType kind) => NewParameters(kind, WantsAlpha(kind));
@@ -373,24 +377,19 @@ public abstract class WindowRendererBase : IWindowRenderer
         var depthTest = gd.DepthTestEnabled;
         var depthWrite = gd.DepthWriteEnable;
 
-        gd.SetScissors(new Rect2D
-        {
-            Offset = new Offset2D { X = (int)viewport.X, Y = (int)viewport.Y },
-            Extent = new Extent2D { Width = (uint)viewport.Width, Height = (uint)viewport.Height }
-        });
-        gd.ColorComponentFlags = ColorComponentFlagBits.RBit | ColorComponentFlagBits.GBit |
-                                 ColorComponentFlagBits.BBit | ColorComponentFlagBits.ABit;
+        gd.SetScissors(new Rectangle<int>((int)viewport.X, (int)viewport.Y, (int)viewport.Width, (int)viewport.Height));
+        gd.ColorComponentFlags = ColorWriteMask.All;
         gd.ColorBlendEnabled = true;
         gd.ColorBlendEquation = ColorBlendEquations.TimesSourceAlpha;
         gd.DepthTestEnabled = false;
         gd.DepthWriteEnable = false;
         gd.StencilTestEnabled = false;
-        gd.CullMode = CullModeFlagBits.None;
-        gd.PolygonMode = PolygonMode.Fill;
+        gd.CullMode = CullMode.None;
+        gd.PolygonMode = FillMode.Solid;
         gd.AlphaToCoverageEnable = false;
         gd.RasterizerDiscardEnabled = false;
         gd.LogicOperationsEnabled = false;
-        gd.PrimitiveTopology = PrimitiveTopology.TriangleList;
+        gd.PrimitiveTopology = PrimitiveType.TriangleList;
         gd.VertexType = null;
         _opacityEffect.WindowAlpha.SetValue(opacity);
         _opacityEffect.WindowOpacityDrawPass.Apply();
@@ -405,26 +404,14 @@ public abstract class WindowRendererBase : IWindowRenderer
 
     private bool SurfaceComposesWithAlpha()
     {
-        if (_surface == null || _surfaceHandle != Window.SurfaceHandle)
+        if (_alphaAskedOf != Window.SurfaceHandle)
         {
-            ReleaseSurface();
-            _surface = GraphicsDevice.GetOrCreateSurface(NewParameters(PresenterType.Swapchain, false));
-            _surfaceHandle = Window.SurfaceHandle;
-            _surfaceComposesWithAlpha = _surface.ComposesWithAlpha(GraphicsDevice.MainDevice);
+            var parameters = NewParameters(PresenterType.Swapchain, false);
+            _surfaceComposesWithAlpha = GraphicsDevice.SurfaceComposesWithAlpha(parameters);
+            _alphaAskedOf = parameters.OutputHandle;
         }
 
         return _surfaceComposesWithAlpha;
-    }
-
-    private void ReleaseSurface()
-    {
-        if (_surface == null)
-        {
-            return;
-        }
-
-        GraphicsDevice.ReleaseSurface(_surfaceHandle);
-        _surface = null;
     }
 
     /// <summary>The window's own choice, or the application's when it made none. Resolved HERE, in the one place that
@@ -507,7 +494,7 @@ public abstract class WindowRendererBase : IWindowRenderer
     public virtual void OnFrameEnded()
     {
         FirstFrameProcessed = true;
-        if (GraphicsDevice.CanPresent && DrawsRecordedContent)
+        if (GraphicsDevice.CanPresent && !GraphicsDevice.IsFrameIncomplete && DrawsRecordedContent)
         {
             DeliverScreenshots();
         }
@@ -528,7 +515,8 @@ public abstract class WindowRendererBase : IWindowRenderer
             }
 
             Interlocked.Increment(ref _presentedFrames);
-            if (DrawsRecordedContent)
+            // A window is first seen whole, all its shaders made.
+            if (DrawsRecordedContent && !GraphicsDevice.IsFrameIncomplete)
             {
                 Volatile.Write(ref _presentedContent, true);
             }
@@ -536,9 +524,20 @@ public abstract class WindowRendererBase : IWindowRenderer
 
         if (Window.ShouldDisplayWindow && HasPresentedContent)
         {
-            Window.WindowSystem?.Invoke(() => Window.Show());
+            AskToShow(Window);
         }
     }
+
+    /// <summary>Has the window's own thread show the window that waited for its first frame. Every frame until then
+    /// asks again: only the first ask shows it, or the next would bring a window opened maximized back to its former
+    /// size; one hidden or closed meanwhile stays so.</summary>
+    internal static void AskToShow(IWindow window) => window.WindowSystem?.Invoke(() =>
+    {
+        if (window.ShouldDisplayWindow)
+        {
+            window.Show();
+        }
+    });
     
     public virtual void Dispose()
     {
@@ -549,7 +548,6 @@ public abstract class WindowRendererBase : IWindowRenderer
         Presenter = null;
         _opacityEffect?.Dispose();
         _opacityEffect = null;
-        ReleaseSurface();
         // Last: the units built from it are gone by now.
         (RenderUnitFactory as IDisposable)?.Dispose();
     }

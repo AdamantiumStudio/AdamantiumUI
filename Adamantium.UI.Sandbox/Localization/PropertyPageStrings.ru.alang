@@ -16,11 +16,18 @@
     <Phrase Key="Transform" Text="Трансформация"/>
     <Phrase Key="Position" Text="Положение"/>
     <Phrase Key="Physics" Text="Физика"/>
+    <Phrase Key="Heading" Text="Курс, °"/>
+    <Phrase Key="Throttle" Text="Газ по ходу педали"/>
     <Phrase Key="Mass" Text="Масса"/>
+    <Phrase Key="Kilograms" Text="кг"/>
     <Phrase Key="Visibility" Text="Видимость"/>
     <Phrase Key="Material" Text="Материал"/>
     <Phrase Key="Tint" Text="Оттенок"/>
     <Phrase Key="Fill" Text="Заливка"/>
+    <Phrase Key="Glow" Text="Свечение"/>
+    <Phrase Key="GlowRadius" Text="Радиус свечения"/>
+    <Phrase Key="GlowLook" Text="Вид свечения"/>
+    <Phrase Key="GlowColor" Text="Цвет свечения"/>
 
     <Phrase Key="PointAtBoth" Text="Направить оба на оба объекта"/>
     <Phrase Key="SearchOnRight" Text="Поиск справа"/>

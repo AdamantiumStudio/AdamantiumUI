@@ -29,24 +29,24 @@ public class PdfPathDetailTests
             line.Add(new Vector2<double>(i * 0.1, y));
         }
 
-        var kept = KeptAt(line, PdfPathDetail.SignificanceOf(line, 0.01), tolerance);
+        var simplified = LeftAt(line, PdfPathDetail.SignificanceOf(line, 0.01), tolerance);
 
-        var farthest = line.Max(point => DistanceToPolyline(point, kept));
+        var farthest = line.Max(point => DistanceToPolyline(point, simplified));
         Assert.Multiple(() =>
         {
-            Assert.That(kept[0], Is.EqualTo(line[0]));
-            Assert.That(kept[^1], Is.EqualTo(line[^1]));
-            Assert.That(kept, Has.Count.LessThan(line.Count * 3 / 4));
+            Assert.That(simplified[0], Is.EqualTo(line[0]));
+            Assert.That(simplified[^1], Is.EqualTo(line[^1]));
+            Assert.That(simplified, Has.Count.LessThan(line.Count * 3 / 4));
             Assert.That(farthest, Is.LessThanOrEqualTo(tolerance + 1e-9));
         });
     }
 
     [Test]
-    public void ASpurRunOutAndBack_IsKept()
+    public void ASpurRunOutAndBack_Stays()
     {
         List<Vector2<double>> line = [new(0, 0), new(10, 0), new(5, 0)];
 
-        Assert.That(KeptAt(line, PdfPathDetail.SignificanceOf(line, 0.01), 0.25), Is.EqualTo(line));
+        Assert.That(LeftAt(line, PdfPathDetail.SignificanceOf(line, 0.01), 0.25), Is.EqualTo(line));
     }
 
     [Test]
@@ -157,7 +157,7 @@ public class PdfPathDetailTests
         });
     }
 
-    // An open figure fills the area it would close round: brought down to two points, it would cover nothing. Kept by
+    // An open figure fills the area it would close round: brought down to two points, it would cover nothing. Drawn by
     // the three points that matter most, not by all of them - a map shown whole has thousands too small to see.
     [Test]
     public void AreasSmallerThanTheTolerance_AreStillFilled_ClosedOrNot_ByTheirThreeFarthestPoints()
@@ -185,7 +185,7 @@ public class PdfPathDetailTests
         });
     }
 
-    // Its farthest points, not the first three: three neighbours along one side would fill a sliver, an area of nothing.
+    // Its farthest points, not the first three: three neighbors along one side would fill a sliver, an area of nothing.
     [Test]
     public void AClosedAreaSmallerThanTheTolerance_IsFilledByItsFarthestPoints()
     {
@@ -336,7 +336,7 @@ public class PdfPathDetailTests
     private static int DrawnPoints(PdfPageDrawing page) =>
         Session(page).All<DrawnGeometry>().Single().Geometry.GetFigures().Sum(figure => figure.Points.Length);
 
-    private static List<Vector2<double>> KeptAt(List<Vector2<double>> line, double[] significance, double tolerance) =>
+    private static List<Vector2<double>> LeftAt(List<Vector2<double>> line, double[] significance, double tolerance) =>
         line.Where((_, index) => significance[index] > tolerance).ToList();
 
     private static double DistanceToPolyline(Vector2<double> point, List<Vector2<double>> line)

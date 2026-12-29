@@ -200,17 +200,52 @@ public class StyleAncestorSelectorTests
             "the Button style it falls back to stays - its template and look - and the placed one comes after it");
     }
 
+    [TestCase(".Link", "", ExpectedResult = false, TestName = "AClassAlone_IsNotAnElementWithNone")]
+    [TestCase(".Link", "Accent", ExpectedResult = false, TestName = "AClassAlone_IsNotAnElementOfAnother")]
+    [TestCase(".Link", "Link", ExpectedResult = true, TestName = "AClassAlone_IsAnElementOfIt")]
+    [TestCase(".Link", "Link Accent", ExpectedResult = true, TestName = "AClassAlone_IsAnElementOfItAndMore")]
+    [TestCase(".Link.Accent", "Link", ExpectedResult = false, TestName = "ClassesTogether_AreNotAnElementOfOne")]
+    [TestCase(".Link.Accent", "Accent Big Link", ExpectedResult = true, TestName = "ClassesTogether_AreAnElementOfAll")]
+    public bool ASelectorWithoutAType(string selector, string classes)
+    {
+        var button = new Button();
+        foreach (var name in classes.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        {
+            button.Classes.Add(name);
+        }
+
+        return Parse(selector).Match(button);
+    }
+
+    [TestCase("#Launch", ExpectedResult = true, TestName = "AnIdAlone_IsTheElementOfIt")]
+    [TestCase("Button#Launch", ExpectedResult = true, TestName = "ATypeWithAnId_IsTheElementOfBoth")]
+    [TestCase("Button#Dock", ExpectedResult = false, TestName = "ATypeWithAnId_IsNotAnElementOfAnotherId")]
+    [TestCase("Border#Launch", ExpectedResult = false, TestName = "ATypeWithAnId_IsNotAnElementOfAnotherType")]
+    [TestCase("Button#Launch.Accent", ExpectedResult = true, TestName = "AnIdBeforeAClass_IsTheElementOfAll")]
+    [TestCase("Button.Accent#Launch", ExpectedResult = true, TestName = "AnIdAfterAClass_IsTheElementOfAll")]
+    [TestCase("Button#Launch.Big", ExpectedResult = false, TestName = "AnIdBeforeAClass_IsNotAnElementWithoutIt")]
+    [TestCase("#Launch.Accent", ExpectedResult = true, TestName = "AnIdWithAClass_IsTheElementOfBoth")]
+    [TestCase("Button#Launch[IsEnabled=False]", ExpectedResult = true, TestName = "AnIdBeforeACondition_IsTheElementOfIt")]
+    public bool ASelectorWithAnId(string selector)
+    {
+        var button = new Button { Id = "Launch" };
+        button.Classes.Add("Accent");
+
+        return Parse(selector).Match(button);
+    }
+
     [Test]
     public void AConditionOnAnAncestor_IsRefused()
     {
         Assert.That(() => Parse("Border[IsEnabled=False] Button"), Throws.TypeOf<FormatException>());
     }
 
-    [Test]
-    public void ABasedOnNamingAncestors_IsRefused()
+    [TestCase("Border Button")]
+    [TestCase("Button[IsEnabled=False]")]
+    [TestCase("#Launch")]
+    [TestCase("Button#Launch")]
+    public void ABasedOnNamingMoreThanTypesAndClasses_IsRefused(string basedOn)
     {
-        var theme = new Theme("ancestors");
-
-        Assert.That(() => theme.CollectBasedOn(Parse("Border Button"), [], []), Throws.InvalidOperationException);
+        Assert.That(() => Style.CollectBases(Parse(basedOn), [], [], []), Throws.InvalidOperationException);
     }
 }

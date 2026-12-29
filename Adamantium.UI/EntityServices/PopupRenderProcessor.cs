@@ -6,7 +6,6 @@ using Adamantium.Mathematics;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Rendering;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.EntityServices;
 
@@ -76,11 +75,7 @@ public class PopupRenderProcessor : EntityProcessor<WindowRenderService>, IRecor
         if (_drawing == null) return;
         var window = AssociatedService.Window;
         var scale = AssociatedService.RenderScale;
-        var scissor = new Rect2D
-        {
-            Offset = new Offset2D(),
-            Extent = new Extent2D { Width = (uint)(window.ClientWidth * scale), Height = (uint)(window.ClientHeight * scale) }
-        };
+        var scissor = new Rectangle<int>(0, 0, (int)(window.ClientWidth * scale), (int)(window.ClientHeight * scale));
         AssociatedService.GraphicsDevice.SetScissors(scissor);
         _drawing.Render(AssociatedService.GraphicsDevice, scissor);
     }
@@ -103,7 +98,9 @@ public class PopupRenderProcessor : EntityProcessor<WindowRenderService>, IRecor
         return list;
     }
 
-    private static bool AdornsSomethingIn(IUIComponent adorner, IUIComponent root)
+    /// <summary>Whether what <paramref name="adorner"/> decorates stands in <paramref name="root"/>, a popup: then it is drawn
+    /// right behind that popup, a window's or a scene plate's.</summary>
+    internal static bool AdornsSomethingIn(IUIComponent adorner, IUIComponent root)
     {
         if (adorner is not Adamantium.UI.Controls.Adorners.Adorner { AdornedElement: { } target }) return false;
 

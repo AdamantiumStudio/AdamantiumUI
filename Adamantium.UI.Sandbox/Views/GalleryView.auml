@@ -18,20 +18,8 @@
                      ShowsSearchIcon="True"
                      ShowsClearButton="True"
                      Text="{Binding TabSearch, Mode=TwoWay}"/>
-            <!-- Enum-bound DropDown that moves the tab strip to any edge live (exercises TabControl.TabStripPlacement). -->
             <!-- The members of each enum are said by the page's phrases, a member's name being its key. -->
-            <TextBlock x:Name="TabPlacementLabel" Text="{Localize GalleryStrings.TabPlacement}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-            <DropDown AutomationProperties.AutomationId="TabPlacement" AutomationProperties.LabeledBy="{Binding ElementName=TabPlacementLabel}"
-                      EnumType="{x:Type controls:TabStripPlacement}"
-                      SelectedItem="{Binding TabPlacement, Mode=TwoWay}"
-                      Width="140">
-                <DropDown.ItemTemplate>
-                    <DataTemplate>
-                        <TextBlock Text="{Localize GalleryStrings, Key={Binding}}"/>
-                    </DataTemplate>
-                </DropDown.ItemTemplate>
-            </DropDown>
-            <TextBlock x:Name="ContentSlideLabel" Text="{Localize GalleryStrings.ContentSlide}" VerticalAlignment="Center" Margin="20,0,8,0"/>
+            <TextBlock x:Name="ContentSlideLabel" Text="{Localize GalleryStrings.ContentSlide}" VerticalAlignment="Center" Margin="0,0,8,0"/>
             <DropDown AutomationProperties.AutomationId="ContentSlide" AutomationProperties.LabeledBy="{Binding ElementName=ContentSlideLabel}"
                       EnumType="{x:Type ContentTransition}"
                       SelectedItem="{Binding SlideMode, Mode=TwoWay}"
@@ -76,7 +64,7 @@
                     AutomationProperties.AutomationId="GalleryTabs"
                     ItemsSource="{Binding FoundTabs}"
                     SelectedItem="{Binding SelectedTab, Mode=TwoWay}"
-                    TabStripPlacement="{Binding TabPlacement}"
+                    TabStripPlacement="Left"
                     SelectionIndicatorPlacement="{Binding IndicatorPlacement}"
                     ContentTransition="{Binding SlideMode}"
                     ContentTransitionDuration="{Binding TransitionSeconds}"

@@ -127,6 +127,8 @@ internal sealed class DockingAreaHost : IDockingHost
 
     public bool Activate(string paneId) => _area.Activate(paneId);
 
+    public bool BringToFront(string paneId) => _area.BringToFront(paneId);
+
     public Task<int> CloseAsync(IReadOnlyList<string> paneIds) => _area.ClosePanesAsync(paneIds);
 
     public bool DockBeside(string paneId, string targetPaneId, DockZone side) =>
@@ -158,7 +160,7 @@ internal sealed class DockingAreaHost : IDockingHost
         foreach (var id in e.PaneIds)
         {
             if (_area.PaneById(id) is not { } pane || ViewModelOf(pane) is not IDocument document) continue;
-            if (!await document.SaveAsync()) e.Failed = true;
+            if (!await document.SaveBeforeClosingAsync()) e.Failed = true;
         }
     }
 }

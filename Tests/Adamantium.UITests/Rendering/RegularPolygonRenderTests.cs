@@ -10,7 +10,6 @@ using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Rendering;
 using Adamantium.UI.Rendering.Payloads;
-using Adamantium.Vulkan.Core;
 using NUnit.Framework;
 
 namespace Adamantium.UITests.Rendering;
@@ -71,6 +70,23 @@ public class RegularPolygonRenderTests
         }
 
         return count;
+    }
+
+    [TestCase(4, 0.0, 100, 100, 282.843)]
+    [TestCase(4, 45.0, 100, 60, 226.274)]
+    [TestCase(6, 0.0, 100, 100, 300.0)]
+    [TestCase(6, 77.0, 100, 100, 300.0)]
+    [TestCase(3, 90.0, 100, 100, 259.808)]
+    [TestCase(400, 0.0, 100, 100, 314.156)]
+    public void ItsOutlineIsAsLongAsItsSides(int corners, double startAngle, double width, double height, double length)
+    {
+        var payload = new RegularPolygonPayload(Brushes.White, new Rect(5, 9, width, height), corners, null)
+        {
+            StartAngle = startAngle
+        };
+
+        var measured = BrushShape.Polygon(payload, 1).ContourLength(payload.DestinationRect, default);
+        Assert.That(measured, Is.EqualTo(length).Within(0.01));
     }
 
     [Test]
@@ -370,7 +386,7 @@ public class RegularPolygonRenderTests
         public ITexture CreateTexture(TextureDescription description, byte[] pixelData) => throw new NotSupportedException();
         public ITexture CreateTextureArray(TextureDescription description, IReadOnlyList<byte[]> layers) => throw new NotSupportedException();
         public ITexture ImportSharedSurface(SharedSurfaceDescriptor descriptor) => throw new NotSupportedException();
-        public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, ImageLayout desiredLayout) => throw new NotSupportedException();
+        public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, TextureLayout desiredLayout) => throw new NotSupportedException();
         public FontRenderer GetFontRenderer(IGraphicsDevice graphicsDevice) => throw new NotSupportedException();
     }
 }

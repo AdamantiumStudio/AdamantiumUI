@@ -1,6 +1,6 @@
 namespace Adamantium.UI.WebView;
 
-/// <summary>An answer kept for a site: what it may use - or may not - from now on, without asking again
+/// <summary>An answer saved for a site: what it may use - or may not - from now on, without asking again
 /// (<see cref="WebViewEngine.SitePermissions"/>).</summary>
 public sealed class WebSitePermission
 {

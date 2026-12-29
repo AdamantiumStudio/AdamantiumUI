@@ -17,10 +17,8 @@ public class CanvasElementLayer : Panel
     /// <summary>The canvas whose camera places this layer's children.</summary>
     public InfiniteCanvas Owner { get; set; }
 
-    /// <summary>NOT ITSELF A TARGET - the same reason <see cref="CanvasChromeLayer"/> is not. A panel catches the mouse
-    /// across its whole box here, and this one is the size of the canvas: left as it was, the plane underneath could
-    /// not be pressed at all. The controls it holds are still hit-tested; the empty space between them is not.</summary>
-    public override bool HitTestCore(Vector2<double> localPoint) => false;
+    static CanvasElementLayer() =>
+        IsSelfHitTestVisibleProperty.OverrideMetadata(typeof(CanvasElementLayer), new PropertyMetadata(false));
 
     public CanvasElementLayer()
     {
@@ -104,8 +102,8 @@ public class CanvasElementLayer : Panel
         if (e.Handled || Owner == null || e.ChangedButton != MouseButtons.Left) return;
         if (Node(e.OriginalSource) is not { } node) return;
 
-        // The strip and the node's own chrome MEAN the plane: handed to the canvas, and from there on it is an ordinary
-        // press - the tool picks, the gesture begins, one undo step opens.
+        // The strip, the node's own chrome and its body's labels MEAN the plane: handed to the canvas, and from there on
+        // it is an ordinary press - the tool picks, the gesture begins, one undo step opens.
         if (node.IsHandle(e.OriginalSource)) Owner.PressFromElement(e);
 
         // Either way the canvas must not hear it a second time. What was under the pointer has answered.
@@ -205,7 +203,7 @@ public class CanvasElementLayer : Panel
 
         // The hosted controls have just been put somewhere, and what the canvas DRAWS depends on where they are - a
         // wire ends at a socket inside one of them. Nothing else would ask for that: a node folded by its own switch
-        // never touches the canvas, so its wires kept the shape they had until something unrelated redrew the plane.
+        // never touches the canvas, so its wires held the shape they had until something unrelated redrew the plane.
         Owner.Repaint();
 
         return finalSize;

@@ -21,13 +21,13 @@ public sealed class LinearGradientBrush : GradientBrush
     public Vector2<double> StartPoint
     {
         get => GetValue<Vector2<double>>(StartPointProperty);
-        set { if (IsFrozen) return; SetValue(StartPointProperty, value); }
+        set { SetValue(StartPointProperty, value); }
     }
 
     public Vector2<double> EndPoint
     {
         get => GetValue<Vector2<double>>(EndPointProperty);
-        set { if (IsFrozen) return; SetValue(EndPointProperty, value); }
+        set { SetValue(EndPointProperty, value); }
     }
 
     public override PrintForm PrintForm => PrintForm.Vector;

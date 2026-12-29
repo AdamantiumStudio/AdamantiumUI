@@ -10,7 +10,7 @@
              color. An explicit Background on the window instance overrides this. -->
         <!-- COLORS are live links ({ObservableResource}), metrics are one-shot ({ResourceReference}). The difference is
              not stylistic: a resource swapped for a NEW brush - which is what a color picker does - is re-resolved by an
-             observable link and ignored by a one-shot one. The window's frame kept its original hairline for exactly
+             observable link and ignored by a one-shot one. The window's frame had its original hairline for exactly
              that reason while everything around it recolored. -->
         <Setter Property="Background" Value="{ObservableResource SolidBackgroundFillColorBase}"/>
         <!-- The window's own text color; it no longer seeds the tree - see the Fluent window set for the long version.
@@ -44,6 +44,7 @@
                                  it reads one property instead of measuring a template part. -->
                             <TitleBar x:Name="PART_TitleBar" Grid.Row="0"
                                     Height="{TemplateBinding TitleBarHeight}"
+                                    Padding="{TemplateBinding SystemButtonsInset}"
                                     Background="{TemplateBinding InactiveTitleBarBackground}"
                                     Foreground="{TemplateBinding InactiveTitleBarForeground}"
                                     Title="{TemplateBinding Title}"
@@ -114,6 +115,9 @@
         <PropertyTrigger Property="UseCustomChrome" Value="false">
             <Setter TargetName="PART_TitleBar" Property="Visibility" Value="Collapsed"/>
             <Setter TargetName="PART_WindowBorder" Property="CornerRadius" Value="0"/>
+        </PropertyTrigger>
+        <PropertyTrigger Property="ShowWindowBorder" Value="false">
+            <Setter TargetName="PART_WindowBorder" Property="BorderThickness" Value="0"/>
         </PropertyTrigger>
         <!-- Grip-only resize mode: show the corner grip (the only sizing affordance; edge borders are off there). -->
         <PropertyTrigger Property="ResizeMode" Value="CanResizeWithGrip">

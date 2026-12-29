@@ -19,6 +19,8 @@ internal sealed class PathCurveBuilder
     /// <summary>Where the figure being given has got to.</summary>
     public Vector2<double> Current => _current;
 
+    public double LetterSize { get; set; }
+
     /// <summary>Starts a figure at <paramref name="start"/>, ending the one before as open.</summary>
     public void BeginFigure(Vector2<double> start, bool filled)
     {
@@ -102,7 +104,7 @@ internal sealed class PathCurveBuilder
             }
         }
 
-        return new PathCurves(_curves.ToArray(), _figures.ToArray(), fillRule, version);
+        return new PathCurves(_curves.ToArray(), _figures.ToArray(), fillRule, version, LetterSize);
     }
 
     private void AddCubic(Vector2<double> start, Vector2<double> control1, Vector2<double> control2,

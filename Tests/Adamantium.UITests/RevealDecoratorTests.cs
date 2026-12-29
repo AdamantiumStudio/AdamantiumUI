@@ -7,7 +7,7 @@ using NUnit.Framework;
 namespace Adamantium.UITests;
 
 /// <summary>What the decorator an Expander unfolds its content with gives the layout: a share of its child along one
-/// axis, the child kept whole against the side it opens from.</summary>
+/// axis, the child staying whole against the side it opens from.</summary>
 [TestFixture]
 public class RevealDecoratorTests
 {
@@ -75,7 +75,7 @@ public class RevealDecoratorTests
     }
 
     [Test]
-    public void ItClipsByDefault_WhatItHidesIsNotDrawnOverItsNeighbours()
+    public void ItClipsByDefault_WhatItHidesIsNotDrawnOverItsNeighbors()
     {
         Assert.That(new RevealDecorator().ClipToBounds, Is.True);
     }

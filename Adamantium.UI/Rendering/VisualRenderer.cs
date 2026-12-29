@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Adamantium.Graphics.Core;
 using Adamantium.Graphics.Core.Presentation;
 using Adamantium.Mathematics;
@@ -10,8 +11,8 @@ using Adamantium.UI.Core.Markup;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Media.Imaging;
 using Adamantium.UI.Core.Rendering;
-using Adamantium.Vulkan.Core;
 using Serilog;
+using Image = Adamantium.Imaging.Image;
 
 namespace Adamantium.UI.Rendering;
 
@@ -19,13 +20,13 @@ namespace Adamantium.UI.Rendering;
 /// Renders a detached or live visual off-screen through its own <see cref="RenderCache"/> and returns a
 /// device-independent bitmap, like UWP's <c>RenderTargetBitmap</c>. GPU resources are freed before returning.
 /// </summary>
-public sealed class VisualRenderer : IVisualRenderer
+public sealed class VisualRenderer : IVisualRenderer, IDisposable
 {
     private readonly IGraphicsDeviceService _deviceService;
     private readonly IResourceFactory _resourceFactory;
     private readonly object _deviceLock = new();
     private IGraphicsDevice _device;
-    private IRenderUnitFactory _renderUnitFactory;
+    private RenderUnitFactory _renderUnitFactory;
     private GraphicsPresenter _target;
     private RenderCache _cache;
     private readonly object _cacheLock = new();
@@ -52,9 +53,18 @@ public sealed class VisualRenderer : IVisualRenderer
                 return;
             
             var device = _deviceService.CreateRenderDevice();
+            _deviceService.DeviceChangeBegin += OnDeviceChangeBegin;
             _renderUnitFactory = new RenderUnitFactory(device, _resourceFactory);
             _device = device;   // publish LAST: _device != null gates the fast path, so the factory must be ready first
         }
+    }
+
+    // The device goes with the main one: what is recorded for it is drawn while it still can be, so everyone who asked is
+    // answered, and the next picture makes another.
+    private void OnDeviceChangeBegin(object sender, EventArgs e)
+    {
+        DrawPendingSnapshots();
+        Dispose();
     }
 
     /// <summary>
@@ -63,10 +73,17 @@ public sealed class VisualRenderer : IVisualRenderer
     /// </summary>
     public ImageSource Render(IUIComponent visual, Size<double> size, double scale = 1.0, Color? clearColor = null)
     {
+        if (OperatingSystem.IsBrowser())
+        {
+            throw new PlatformNotSupportedException(
+                "A browser hands a picture over later: ask for it with RequestRender.");
+        }
+
         lock (_cacheLock)
         {
             var built = BuildDetachedCache(visual, size, scale);
-            return DrawToBitmap(built.Cache, built.Width, built.Height, clearColor ?? Colors.Transparent, scale);
+            var reading = DrawOffScreen(built.Cache, built.Width, built.Height, clearColor ?? Colors.Transparent);
+            return ToBitmap(reading.Result, built.Width, built.Height, scale);
         }
     }
 
@@ -261,23 +278,41 @@ public sealed class VisualRenderer : IVisualRenderer
     {
         while (_drawQueue.TryDequeue(out var request))
         {
-            var callback = request.onReady;
-            ImageSource image = null;
+            _ = DrawSnapshotAsync(request.cache, request.width, request.height, request.clear, request.scale,
+                request.onReady);
+        }
+    }
+
+    private async Task DrawSnapshotAsync(RenderCache cache, uint width, uint height, Color clear, double scale,
+        Action<ImageSource> onReady)
+    {
+        ImageSource image = null;
+        try
+        {
+            Task<Image> reading;
             lock (_cacheLock)
             {
-                try
-                {
-                    image = DrawToBitmap(request.cache, request.width, request.height, request.clear, request.scale);
-                }
-                catch (Exception ex)
-                {
-                    // Same reason as the record half: the answer is what releases the caller, so a failed draw must
-                    // still produce one.
-                    Log.Logger.Error($"Off-screen snapshot draw failed: {ex}");
-                }
+                reading = DrawOffScreen(cache, width, height, clear);
             }
 
-            callback(image);
+            // Read already on the desktop; a browser hands the picture over once its thread is let go.
+            image = ToBitmap(await reading, width, height, scale);
+        }
+        catch (Exception ex)
+        {
+            // Same reason as the record half: the answer is what releases the caller, so a failed draw must still
+            // produce one.
+            Log.Logger.Error($"Off-screen snapshot draw failed: {ex}");
+        }
+
+        try
+        {
+            onReady(image);
+        }
+        catch (Exception ex)
+        {
+            // No one waits for this task: what is thrown here would be heard of nowhere.
+            Log.Logger.Error($"What asked for an off-screen snapshot failed on it: {ex}");
         }
     }
 
@@ -289,11 +324,10 @@ public sealed class VisualRenderer : IVisualRenderer
         var size = element.Bounds.Size;
         if (size.Width < 1 || size.Height < 1) return null;
 
-        // Record at the owning window's device-pixel density (physical px), so the snapshot is as crisp as on screen.
+        // Record at the owning root's device-pixel density (physical px), so the snapshot is as crisp as on screen.
         double scale = 1.0;
         bool rooted = false;
-        for (IUIComponent n = element; n != null; n = n.VisualParent)
-            if (n is IWindow { Renderer: { } r }) { scale = r.RenderScale; rooted = true; break; }
+        if (element.RootVisual is { } owner) { scale = owner.RenderScale; rooted = true; }
         if (!rooted && UIApplication.Current?.Windows is { } windows)   // DETACHED (e.g. a drag ghost's DragTemplate): use the
         {                                                              // scale of the window UNDER THE CURSOR, so it's crisp on
             var screen = Adamantium.UI.Core.Input.Mouse.ScreenCoordinates;   // the monitor the drag is actually on.
@@ -387,9 +421,7 @@ public sealed class VisualRenderer : IVisualRenderer
         foreach (var child in children) FlattenSubtree(child, list);
     }
 
-    // Draws a built cache off-screen and reads it back to a CPU bitmap, tagged with the recording density so its logical
-    // size matches the element.
-    private ImageSource DrawToBitmap(RenderCache cache, uint width, uint height, Color clear, double scale)
+    private Task<Image> DrawOffScreen(RenderCache cache, uint width, uint height, Color clear)
     {
         EnsureDevice();
         var presenter = TargetFor(width, height);
@@ -400,16 +432,16 @@ public sealed class VisualRenderer : IVisualRenderer
         _device.MSAALevel = presenter.MSAALevel;
         _device.Presenter = presenter;
 
-        var viewport = new Viewport { Width = width, Height = height, MinDepth = 0, MaxDepth = 1 };
-        var scissor = new Rect2D { Offset = new Offset2D(), Extent = new Extent2D { Width = width, Height = height } };
+        var viewport = new Viewport<float>(0, 0, width, height, 0, 1);
+        var scissor = new Rectangle<int>(0, 0, (int)width, (int)height);
 
         // A frame held back for want of room is drawn again at once, its buffers grown.
         for (var attempt = 0; attempt < 2; attempt++)
         {
-            if (!_device.BeginDraw(beforeRenderPass: _ => cache.PreRender()))
+            if (!_device.BeginDraw(beforeRenderPass: () => cache.PreRender()))
             {
                 cache.DisposeUnits();
-                return null;
+                return Task.FromResult<Image>(null);
             }
 
             _device.SetViewports(viewport);
@@ -428,21 +460,59 @@ public sealed class VisualRenderer : IVisualRenderer
             }
         }
 
-        var format = presenter.SurfaceFormat;
-        using var hostImage = presenter.RenderTarget.ResolveTexture.ToImage();
-        var pixels = new byte[(int)hostImage.TotalSizeInBytes];
-        System.Runtime.InteropServices.Marshal.Copy(hostImage.DataPointer, pixels, 0, pixels.Length);
+        var drawn = presenter.RenderTarget.ResolveTexture;
+        var reading = OperatingSystem.IsBrowser() ? drawn.ToImageAsync() : Task.FromResult(drawn.ToImage());
 
         // The units go here, on the render thread and behind the wait above - the tree they were built from is gone by the
         // next bake anyway, and freeing them from the RECORD thread instead races the window's own frames. The cache
-        // itself is kept: what leaked was never the units, it was the batch rings it owns.
+        // itself stays: what leaked was never the units, it was the batch rings it owns.
         cache.DisposeUnits();
-
-        var density = scale > 0 ? 1.0 / scale : 1.0;
-        return new BitmapSource(width, height, density, density, format, pixels);
+        return reading;
     }
 
-    /// <summary>The off-screen target, KEPT between bakes and re-made only when the size changes. A fresh render target
+    private static BitmapSource ToBitmap(Image read, uint width, uint height, double scale)
+    {
+        if (read == null)
+        {
+            return null;
+        }
+
+        using (read)
+        {
+            var pixels = new byte[(int)read.TotalSizeInBytes];
+            System.Runtime.InteropServices.Marshal.Copy(read.DataPointer, pixels, 0, pixels.Length);
+            // The density it was recorded at, so its logical size is the element's.
+            var density = scale > 0 ? 1.0 / scale : 1.0;
+            return new BitmapSource(width, height, density, density, read.Description.Format, pixels);
+        }
+    }
+
+    /// <summary>Lets go of the render device and what was drawn with it - a renderer of the scene's, as its output goes; the
+    /// next picture asked for makes them again. On the thread that draws.</summary>
+    public void Dispose()
+    {
+        lock (_cacheLock)
+        {
+            _cache?.DisposeDeviceResources();
+            _cache = null;
+            _target?.Dispose();
+            _target = null;
+            lock (_deviceLock)
+            {
+                if (_device != null)
+                {
+                    _deviceService.DeviceChangeBegin -= OnDeviceChangeBegin;
+                }
+
+                _renderUnitFactory?.Dispose();
+                _renderUnitFactory = null;
+                _device?.Dispose();
+                _device = null;
+            }
+        }
+    }
+
+    /// <summary>The off-screen target, REUSED by bakes and re-made only when the size changes. A fresh render target
     /// (plus its depth buffer) per bake exhausted device memory within a couple of seconds of a source that changes every
     /// frame - and an allocation failure took the bake down mid-flight, which the caller reads as "no answer".</summary>
     private GraphicsPresenter TargetFor(uint width, uint height)
@@ -453,7 +523,7 @@ public sealed class VisualRenderer : IVisualRenderer
         }
 
         _target?.Dispose();
-        _target = GraphicsPresenter.Create(_device,
+        _target = _device.CreatePresenter(
             new PresentationParameters(PresenterType.RenderTarget, width, height, IntPtr.Zero, MSAALevel.None),
             "VisualRenderer_presenter");
         return _target;

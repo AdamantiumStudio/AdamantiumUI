@@ -10,7 +10,7 @@ namespace Adamantium.UITests;
 /// <summary>
 /// An element that moves under a new parent changes what its whole subtree inherits, and whoever watches one of those
 /// values below it must hear so - even when nothing at the moved element itself is watching. A docking pane's tab label,
-/// bound to its presenter's FontSize, kept the size of the moment its panel was out of the tree.
+/// bound to its presenter's FontSize, stayed at the size of the moment its panel was out of the tree.
 /// </summary>
 [TestFixture]
 public class InheritedValueReachesWatchersTests

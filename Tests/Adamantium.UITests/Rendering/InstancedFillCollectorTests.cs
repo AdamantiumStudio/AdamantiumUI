@@ -16,7 +16,6 @@ using Adamantium.UI.Rendering;
 using Adamantium.UI.Rendering.Payloads;
 using Adamantium.UI.Rendering.Retained;
 using Adamantium.UI.Rendering.RenderUnits;
-using Adamantium.Vulkan.Core;
 using NUnit.Framework;
 
 namespace Adamantium.UITests.Rendering;
@@ -32,7 +31,7 @@ public class InstancedFillCollectorTests
     private readonly StubResourceFactory _resourceFactory = new();
     private readonly List<RenderUnitContext> _contexts = [];
 
-    private static readonly Rect2D NoScissor = new() { Offset = new Offset2D(), Extent = new Extent2D { Width = 1000, Height = 1000 } };
+    private static readonly Rectangle<int> NoScissor = new(0, 0, 1000, 1000);
 
     [OneTimeSetUp]
     public void CreateDevice()
@@ -335,7 +334,7 @@ public class InstancedFillCollectorTests
         collector.Clock = () => now + Stopwatch.Frequency * 11;
         collector.BeginFrame();
 
-        Assert.That(collector.CachedKeys, Is.Zero, "the cache kept every mesh nobody had drawn for seconds");
+        Assert.That(collector.CachedKeys, Is.Zero, "the cache still has every mesh nobody had drawn for seconds");
         Assert.That(collector.MeshBytes, Is.Zero, "and still counted what they held");
 
         foreach (var unit in units) unit.Dispose();
@@ -409,7 +408,7 @@ public class InstancedFillCollectorTests
         Assert.That(collector.CachedKeys, Is.InRange(1, 9), "only as many went as the budget asked");
         var left = collector.CachedKeys;
         collector.TryAdd(units[9], Matrix4x4F.Identity, NoScissor, new Rect(0, 0, 19, 19), transformSlot: 0);
-        Assert.That(collector.CachedKeys, Is.EqualTo(left), "the newest was kept: asking for it again made no new mesh");
+        Assert.That(collector.CachedKeys, Is.EqualTo(left), "the newest stayed: asking for it again made no new mesh");
         collector.TryAdd(units[0], Matrix4x4F.Identity, NoScissor, new Rect(0, 0, 10, 10), transformSlot: 0);
         Assert.That(collector.CachedKeys, Is.EqualTo(left + 1), "the oldest went: asking for it again made it anew");
 
@@ -419,7 +418,7 @@ public class InstancedFillCollectorTests
     // ...but only what nobody wants. A key drawn again on every frame is a key in use, however long the application has
     // been running.
     [Test]
-    public void AKeyThatKeepsBeingDrawnIsKept()
+    public void AKeyThatKeepsBeingDrawnStays()
     {
         using var collector = NewCollector();
         var unit = Unit(Brushes.Red, 10);
@@ -444,7 +443,7 @@ public class InstancedFillCollectorTests
         public ITexture CreateTexture(TextureDescription description, byte[] pixelData) => throw new NotSupportedException();
         public ITexture CreateTextureArray(TextureDescription description, System.Collections.Generic.IReadOnlyList<byte[]> layers) => throw new NotSupportedException();
         public ITexture ImportSharedSurface(SharedSurfaceDescriptor descriptor) => throw new NotSupportedException();
-        public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, ImageLayout desiredLayout) => throw new NotSupportedException();
+        public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, TextureLayout desiredLayout) => throw new NotSupportedException();
         public FontRenderer GetFontRenderer(IGraphicsDevice graphicsDevice) => throw new NotSupportedException();
     }
 }

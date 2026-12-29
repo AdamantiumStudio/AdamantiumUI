@@ -2,7 +2,8 @@
       xmlns="http://adamantium/ui"
       xmlns:x="http://adamantium/ui/xaml/extensions"
       xmlns:universes="clr-namespace:Adamantium.UI.Universes;assembly=Adamantium.UI"
-      xmlns:conv="clr-namespace:Adamantium.UI.Sandbox.Converters">
+      xmlns:conv="clr-namespace:Adamantium.UI.Sandbox.Converters"
+      xmlns:scene="clr-namespace:Adamantium.UI.Sandbox.SceneUI">
     <!-- DataContext is the SceneViewModel, which makes and owns the universe. The RenderTargetPanel shows it as the
          backdrop and holds the overlay as its children; the menu is shown/hidden via the view-model (a DataTrigger
          collapses it), and its buttons load models. -->
@@ -87,6 +88,19 @@
                       SelectedItem="{Binding SceneVariant, Mode=TwoWay}"
                       Width="120"
                       MarginTop="4"/>
+            <!-- Drags between the window and the scene: a card to drop on a plate's list, a list a light's name lands in. -->
+            <Border Width="120" Height="28" MarginTop="10" Background="{ResourceReference CardBackgroundFillColorDefault}"
+                    BorderBrush="{ResourceReference ControlStrokeColorDefault}" BorderThickness="1"
+                    DragDrop.AllowDrag="True" DragDrop.DragData="Window card">
+                <TextBlock Text="Window card" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ListBox Width="120" MarginTop="6" DragDrop.AllowDrop="True">
+                <DragDrop.DropCommand>
+                    <scene:AddDroppedToList/>
+                </DragDrop.DropCommand>
+                <ListBoxItem Content="One"/>
+                <ListBoxItem Content="Two"/>
+            </ListBox>
         </StackPanel>
 
         <!-- Lights, on the right under the orientation cube (its lowest arrow reaches about 226 points down): a new one is

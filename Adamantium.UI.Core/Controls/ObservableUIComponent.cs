@@ -9,7 +9,7 @@ public class ObservableUIComponent : UIComponent, IObservableComponent
     private readonly object handlersLock = new();
     private volatile EventHandlerSet[] eventHandlers = [];
 
-    public IObservableComponent ObservableParent => ((IUIComponent)this).VisualParent as IObservableComponent;
+    public IObservableComponent ObservableParent => VisualParent as IObservableComponent;
 
     /// <summary>Adds a handler for <paramref name="routedEvent"/>. Added by a handler of this element during a raise, it
     /// runs from the next raise on; added to an element the route has yet to reach, it runs in this one.</summary>
@@ -129,7 +129,7 @@ public class ObservableUIComponent : UIComponent, IObservableComponent
 
     /// <summary>Whether raising <paramref name="routedEvent"/> here would reach any handler or observer, so callers can
     /// skip building args nobody reads. Takes no lock and allocates nothing.</summary>
-    protected bool WouldBeHeard(RoutedEvent routedEvent)
+    protected internal bool WouldBeHeard(RoutedEvent routedEvent)
     {
         if (routedEvent == null)
         {

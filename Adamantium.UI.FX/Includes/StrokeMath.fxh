@@ -30,7 +30,7 @@ float4 CompositeFillStrokeSplit(float dFill, float dStroke, float2 p, float rate
     return float4(outRGB, outA);
 }
 
-// What every pass but one calls: fill and outline are the same curve.
+// The same, where the fill and the outline are one curve - every shape but an ellipse cut by its chord.
 float4 CompositeFillStroke(float d, float2 p, float rate, float4 fill, float4 stroke, float width, float align,
     float strokeMask, float crisp)
 {
@@ -58,11 +58,112 @@ float4 CompositeFillBorder(float dOuter, float2 p, float2 half, float4 radii, fl
     // field so the two coverages always add up to the shape's own - no seam to over- or under-blend where they meet.
     float covBorder = max(covOuter - covFill, 0.0);
 
+    // The two share the pixel between them and neither lies over the other, so they add up: laid over, they would let the
+    // ground through where they meet.
     float ba = border.a * covBorder;
-    float fa = fill.a * covFill;
-    float outA = ba + fa * (1.0 - ba);
-    float3 outRGB = (outA > 1e-6) ? (border.rgb * ba + fill.rgb * fa * (1.0 - ba)) / outA : float3(0.0, 0.0, 0.0);
+    float fa = fill.a * min(covFill, covOuter);
+    float outA = ba + fa;
+    float3 outRGB = (outA > 1e-6) ? (border.rgb * ba + fill.rgb * fa) / outA : float3(0.0, 0.0, 0.0);
     return float4(outRGB, outA);
+}
+
+// A brush colors a shape and never changes it: the pass's color goes on the fill, with the pen or the border in a plain
+// color beside it, or - a pen or a border in a brush of its own, an instance over the fill's - on that alone.
+float4 FillInk(float4 color, float onOutline)
+{
+    return onOutline > 0.5 ? float4(0.0, 0.0, 0.0, 0.0) : color;
+}
+
+float4 OutlineInk(float4 color, float4 outline, float onOutline)
+{
+    return onOutline > 0.5 ? color : outline;
+}
+
+// A rounded rect with a border, whatever brushes color them. A fill whose border is an instance of its own has no color
+// for it, and reaches half a pixel under it, so no ground shows where the two meet.
+float4 CompositeFramed(float dOuter, float2 p, float2 half, float4 radii, float4 inset, float4 fill, float4 border,
+    float crisp)
+{
+    float4 within = border.a > 0.0 ? inset : max(inset - 0.5, float4(0.0, 0.0, 0.0, 0.0));
+    return CompositeFillBorder(dOuter, p, half, radii, within, 0, fill, border, crisp);
+}
+
+// How far a fragment lies from what cuts an ellipse to its swept part: the two radii of a sector (kind 1), or the chord.
+float EllipseCutDistance(float2 p, float2 h, float a0, float a1, float kind)
+{
+    float2 p0 = float2(h.x * cos(a0), h.y * sin(a0));   // where the arc starts, in device px
+    float2 p1 = float2(h.x * cos(a1), h.y * sin(a1));   // ...and where it ends
+
+    // Is the fragment inside the swept range? Its parametric angle, wrapped into [0, 2pi) from the start.
+    float t = atan2(p.y * h.x, p.x * h.y);
+    float from = t - a0;
+    from -= 6.28318530718 * floor(from / 6.28318530718);
+    bool within = from <= (a1 - a0);
+
+    if (kind < 1.5)
+    {
+        // SECTOR: the boundary is the two radii. Distance to a SEGMENT (not to the infinite line): past the rim the
+        // nearest point of the boundary is the endpoint itself, which is what keeps the corner where the arc meets the
+        // radius from bleeding outward.
+        float d0 = length(p - p0 * saturate(dot(p, p0) / max(dot(p0, p0), 1e-6)));
+        float d1 = length(p - p1 * saturate(dot(p, p1) / max(dot(p1, p1), 1e-6)));
+        float edge = min(d0, d1);
+        return within ? -edge : edge;
+    }
+
+    // EDGE-TO-EDGE: the boundary is the chord, and the shape is the ellipse on the ARC's side of it. A half-plane, so the
+    // infinite line is the honest distance - the chord's own ends sit on the rim, where the ellipse takes over.
+    float2 chord = p1 - p0;
+    float2 n = normalize(float2(chord.y, -chord.x));       // one of the two normals
+    float2 mid = float2(h.x * cos((a0 + a1) * 0.5), h.y * sin((a0 + a1) * 0.5));   // a point on the arc, to orient it
+    float side = dot(mid - p0, n) >= 0.0 ? 1.0 : -1.0;
+    return -side * dot(p - p0, n);
+}
+
+// An ellipse with its cut and its hole, for every pass that draws one. arc: .xy the sweep in radians of the parametric
+// angle, .z how it is closed (0 whole, 1 sector, 2 by the chord), .w the ring's thickness in device px (0 solid).
+// `outline` is the distance to what a pen follows, `penMask` how much of the pen there is at p.
+float EllipseFigure(float2 p, float2 half, float4 arc, out float outline, out float penMask)
+{
+    float d = SdEllipse(p, half);
+
+    // Sector and segment fills intersect the ellipse with a straight boundary. A sector strokes its closed outline; an
+    // edge-to-edge arc strokes only the ellipse, masked to the swept range.
+    outline = d;
+    penMask = 1.0;
+
+    // A RING is the same trick turned inward: the field MINUS its own inward offset, so the shape is the band between the
+    // outline and a curve `ring` px inside it. That makes a ring gauge geometry rather than a thick stroke - its thickness
+    // stops living in the pen, so the pen is free to outline it - and it composes with the cut below into an annular
+    // sector without either knowing about the other.
+    bool ring = arc.w > 0.0;
+    if (ring)
+    {
+        d = max(d, -(d + arc.w));
+    }
+
+    if (arc.z > 0.5)
+    {
+        d = max(d, EllipseCutDistance(p, half, arc.x, arc.y, arc.z));
+        // A ring's contour is CLOSED whichever way the cut closes it (two arcs and two ends), so it is stroked whole. An
+        // open arc is the one case where the stroke stays on the ellipse and is masked to the sweep instead.
+        if (arc.z > 1.5 && !ring)
+        {
+            // The ends are cut by the two radii - the same wedge a sector is bounded by, used here only as a mask.
+            float dWedge = EllipseCutDistance(p, half, arc.x, arc.y, 1.0);
+            penMask = saturate(0.5 - dWedge / EdgeRamp(dWedge, p, 0.0));
+        }
+        else
+        {
+            outline = d;
+        }
+    }
+    else if (ring)
+    {
+        outline = d;   // a whole ring: two circles, and the stroke follows both
+    }
+
+    return d;
 }
 
 // Cap "reach" along the contour, at a fragment whose PERPENDICULAR distance from the stroke centerline is dPerp: how far

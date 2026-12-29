@@ -26,7 +26,7 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
     internal static void WatchHolds() =>
         Gestures.HoldingEvent.RegisterClassHandler<IInputComponent>(new HoldingEventHandler(ShowHoldHandler), true);
 
-    // The cue a held contact wears while it holds, kept with the contact itself: the hold starts and ends on the same
+    // The cue a held contact wears while it holds, stored with the contact itself: the hold starts and ends on the same
     // pointer, so the cue comes down from the window it went up in even when the element held left it meanwhile. The
     // class handler runs on every element of the route, so the first one shows the cue and the first one after the
     // hold takes it down.
@@ -59,8 +59,10 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
 
     private IWindowRenderer _renderer;
     private protected bool _opensMaximized;
-    private bool _inputMethodOff;
+    // How many asked the input method off and have not yet asked it back on.
+    private int _inputMethodOffBy;
     private double _displayRefreshRate;
+    private double _displayPixelRatio = 1;
     private bool _fitting;
     private bool _centering;
     private bool _sizeFromPlatform;
@@ -70,6 +72,7 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
     private int _lastAsked;
     private ScreenInfo _centeredOn;
     private IWindow _owner;
+    private readonly WeakReference<IWindow> _seenWith = new(null);
     private readonly object _ownedLock = new();
     private readonly List<IWindow> _owned = [];
     private bool _ownsNoMore;
@@ -399,9 +402,10 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
 
     // Modern borderless chrome ON by default: the OS frame is removed and the window draws its own title bar (see the
     // Window ControlTemplate). Read once by the platform worker at create time (the native frame styles are fixed then),
-    // so flip it in markup/ctor before the window is shown.
+    // so flip it in markup/ctor before the window is shown. OFF where the system places windows, until the caption
+    // holds something of the application's: its commands would be nowhere else.
     public static readonly AdamantiumProperty UseCustomChromeProperty = AdamantiumProperty.Register(nameof(UseCustomChrome),
-        typeof(bool), typeof(WindowBase), new PropertyMetadata(true));
+        typeof(bool), typeof(WindowBase), new PropertyMetadata(!Configuration.AreWindowsPlacedBySystem));
 
     // --- Overlay window traits ------------------------------------------------------------------------------------
     // Topmost, click-through, non-activating and transparent; read once at window creation, when native styles are fixed.
@@ -424,14 +428,16 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
     /// <summary>False to show without taking focus - an overlay that stole activation would end the very drag it is
     /// there to help with - and on Windows not to take it on a click either (WS_EX_NOACTIVATE), as an on-screen
     /// keyboard leaves the window it types into active; <see cref="Activate"/> still activates it. Such a window is
-    /// kept out of the task bar.</summary>
+    /// left out of the task bar.</summary>
     public static readonly AdamantiumProperty ActivateOnShowProperty = AdamantiumProperty.Register(nameof(ActivateOnShow),
         typeof(bool), typeof(WindowBase), new PropertyMetadata(true, OverlayTraitChanged));
 
     /// <summary>The OS frame around the window: the ambient drop shadow and the accent outline. On by default - it is
-    /// what makes a window look like a window. An overlay turns it off.</summary>
-    public static readonly AdamantiumProperty ShowWindowBorderProperty = AdamantiumProperty.Register(nameof(ShowWindowBorder),
-        typeof(bool), typeof(WindowBase), new PropertyMetadata(true, OverlayTraitChanged));
+    /// what makes a window look like a window. An overlay turns it off, and where the system places windows it is off.
+    /// </summary>
+    public static readonly AdamantiumProperty ShowWindowBorderProperty = AdamantiumProperty.Register(
+        nameof(ShowWindowBorder), typeof(bool), typeof(WindowBase),
+        new PropertyMetadata(!Configuration.AreWindowsPlacedBySystem, OverlayTraitChanged));
 
     public bool ShowWindowBorder
     {
@@ -543,6 +549,23 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
             RequestFrame();
         }
     }
+
+    public double DisplayPixelRatio
+    {
+        get => System.Threading.Volatile.Read(ref _displayPixelRatio);
+        set
+        {
+            if (System.Threading.Volatile.Read(ref _displayPixelRatio) == value)
+            {
+                return;
+            }
+
+            System.Threading.Volatile.Write(ref _displayPixelRatio, value);
+            DisplayPixelRatioChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    public event EventHandler<EventArgs> DisplayPixelRatioChanged;
 
     /// <summary>Uniform translucency of the whole window, 0..1, so the content underneath shows through live - which is
     /// what a docking preview rectangle is. The desktop applies it where it can (Win32, Wayland's alpha modifier);
@@ -663,15 +686,45 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
     // MahApps-style caption command bars, forwarded to the TitleBar by the default Window template. Bind a view-model's
     // collection of WindowCommand items to show quick actions in the title bar (left of it / right, before the buttons).
     public static readonly AdamantiumProperty LeftWindowCommandsProperty = AdamantiumProperty.Register(nameof(LeftWindowCommands),
-        typeof(System.Collections.IEnumerable), typeof(WindowBase), new PropertyMetadata(null));
+        typeof(System.Collections.IEnumerable), typeof(WindowBase), new PropertyMetadata(null, CaptionFilled));
 
     public static readonly AdamantiumProperty RightWindowCommandsProperty = AdamantiumProperty.Register(nameof(RightWindowCommands),
-        typeof(System.Collections.IEnumerable), typeof(WindowBase), new PropertyMetadata(null));
+        typeof(System.Collections.IEnumerable), typeof(WindowBase), new PropertyMetadata(null, CaptionFilled));
 
     // Forwarded to TitleBar.LeadingContent by the default template.
     public static readonly AdamantiumProperty TitleBarLeadingContentProperty = AdamantiumProperty.Register(
         nameof(TitleBarLeadingContent), typeof(object), typeof(WindowBase),
-        new PropertyMetadata(null, PropertyMetadataOptions.AffectsMeasure));
+        new PropertyMetadata(null, PropertyMetadataOptions.AffectsMeasure, CaptionFilled));
+
+    private static void CaptionFilled(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+    {
+        if (Configuration.AreWindowsPlacedBySystem && e.NewValue != null && component is WindowBase window)
+        {
+            window.ShowCaption();
+        }
+    }
+
+    /// <summary>Whether, where a window fills all there is - a page in a browser, an iPad - this one lies over the
+    /// others as large as it is.</summary>
+    internal bool FloatsOverOthers { get; init; }
+
+    /// <summary>The window that one which floats came out of, and is seen with where windows are apart from each other,
+    /// as on an iPad; of one that came out of a floating one, the first. Unlike an <see cref="Owner"/> it does not
+    /// close this one, which may outlive it and so does not hold it.</summary>
+    internal IWindow SeenWith
+    {
+        get => _seenWith.TryGetTarget(out var window) ? window : null;
+        set => _seenWith.SetTarget(value is WindowBase { SeenWith: { } first } ? first : value);
+    }
+
+    /// <summary>Shows the caption, unless the window's author said otherwise.</summary>
+    internal void ShowCaption()
+    {
+        if (!IsSet(UseCustomChromeProperty))
+        {
+            SetCurrentValue(UseCustomChromeProperty, true);
+        }
+    }
 
     /// <summary>Content placed at the start of the custom caption, before the window commands.</summary>
     public object TitleBarLeadingContent
@@ -710,6 +763,17 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
     {
         get => GetValue<double>(TitleBarHeightProperty);
         set => SetValue(TitleBarHeightProperty, value);
+    }
+
+    public static readonly AdamantiumProperty SystemButtonsInsetProperty = AdamantiumProperty.Register(
+        nameof(SystemButtonsInset), typeof(Thickness), typeof(WindowBase),
+        new PropertyMetadata(default(Thickness), PropertyMetadataOptions.AffectsMeasure));
+
+    /// <inheritdoc/>
+    public Thickness SystemButtonsInset
+    {
+        get => GetValue<Thickness>(SystemButtonsInsetProperty);
+        set => SetValue(SystemButtonsInsetProperty, value);
     }
 
     /// <summary>Which side the caption buttons sit on. Stated on the WINDOW for the same reason the caption's height is:
@@ -811,7 +875,7 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
         // swaps still force one.
 
         // Tell the OS window, exactly as a Left/Top change does. Without this the client size was a managed number the
-        // window itself never followed: it kept whatever it was created with, so nothing could be resized from code
+        // window itself never followed: it had whatever it was created with, so nothing could be resized from code
         // after it opened (found on the docking compass overlay, which is re-sized to the area it covers).
         component.SizeGivenFromOutside();
 
@@ -926,10 +990,16 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
     private static double Fitted(double content, double min, double max) =>
         double.IsFinite(content) && content > 0 ? Math.Ceiling(Math.Clamp(content, min, Math.Max(min, max))) : double.NaN;
 
+    private static bool IsAnotherSize(double fitted, double current, double scale)
+    {
+        var isRoundedToPixels = Math.Abs(fitted - current) * scale < 1;
+        return !double.IsNaN(fitted) && !isRoundedToPixels;
+    }
+
     private void FitTo(double width, double height)
     {
-        var changesWidth = !double.IsNaN(width) && !width.Equals(ClientWidth);
-        var changesHeight = !double.IsNaN(height) && !height.Equals(ClientHeight);
+        var changesWidth = IsAnotherSize(width, ClientWidth, DpiScale.X);
+        var changesHeight = IsAnotherSize(height, ClientHeight, DpiScale.Y);
         if (!changesWidth && !changesHeight)
         {
             return;
@@ -980,6 +1050,9 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
         }
     }
 
+    /// <summary>Ends <see cref="SizeToContent"/> where the platform has no room for the size it asks for.</summary>
+    internal void StopFitting() => SetCurrentValue(SizeToContentProperty, SizeToContent.Manual);
+
     private void SizeGivenFromOutside()
     {
         if (_fitting)
@@ -987,10 +1060,11 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
             return;
         }
 
-        var ends = !_sizeFromPlatform || (State == WindowState.Normal && !EchoesAnAskedSize());
+        var isDrawn = Renderer is not { FirstFrameProcessed: false };
+        var ends = !_sizeFromPlatform || (isDrawn && State == WindowState.Normal && !EchoesAnAskedSize());
         if (ends && SizeToContent != SizeToContent.Manual)
         {
-            SetCurrentValue(SizeToContentProperty, SizeToContent.Manual);
+            StopFitting();
         }
 
         if (!_sizeFromPlatform)
@@ -1126,10 +1200,11 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
     }
 
     /// <summary>Whether the window may be minimized: not with <see cref="WindowResizeMode.NoResize"/>, as WPF's.</summary>
-    public bool CanMinimize => ResizeMode != WindowResizeMode.NoResize;
+    public bool CanMinimize => ResizeMode != WindowResizeMode.NoResize && !Configuration.AreWindowsPlacedBySystem;
 
     /// <summary>Whether the window may be maximized: only when it can be resized.</summary>
-    public bool CanMaximize => ResizeMode is WindowResizeMode.CanResize or WindowResizeMode.CanResizeWithGrip;
+    public bool CanMaximize => ResizeMode is WindowResizeMode.CanResize or WindowResizeMode.CanResizeWithGrip &&
+                               !Configuration.AreWindowsPlacedBySystem;
 
     // Caption metrics published by a hosted TitleBar on its arrange (loop thread). Read geometrically by the worker's
     // hit-test (OS message thread) - plain doubles, so a torn read is at worst a one-frame-off hit, never a crash. This
@@ -1143,12 +1218,16 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
 
     public Rect InputMethodCaret { get; set; }
 
-    internal bool IsInputMethodOff => _inputMethodOff;
+    internal bool IsInputMethodOff => _inputMethodOffBy > 0;
 
     public void SetInputMethodEnabled(bool enabled)
     {
-        _inputMethodOff = !enabled;
-        WindowWorkerService?.SetInputMethodEnabled(enabled);
+        var wasOff = IsInputMethodOff;
+        _inputMethodOffBy = enabled ? Math.Max(0, _inputMethodOffBy - 1) : _inputMethodOffBy + 1;
+        if (IsInputMethodOff != wasOff)
+        {
+            WindowWorkerService?.SetInputMethodEnabled(!IsInputMethodOff);
+        }
     }
 
     public Double ClientWidth
@@ -1203,7 +1282,7 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
         if (WindowWorkerService != null)
         {
             PlaceOnScreen(context);
-            if (_inputMethodOff)
+            if (IsInputMethodOff)
             {
                 WindowWorkerService.SetInputMethodEnabled(false);
             }
@@ -1217,7 +1296,7 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
             context.ThemeManager.ApplyCurrentTheme(this);
         }
 
-        // The themes of its own instance, kept to be let go of the same ones on closing.
+        // The themes of its own instance, remembered to be let go of the same ones on closing.
         var themes = ThemeManager;
         _themesHeard = themes;
         if (themes != null)
@@ -1443,7 +1522,7 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
     }
 
     /// <summary>Shows the window modally over its <see cref="Owner"/>: the application's other windows, those that are
-    /// there now, take no input until this window closes or is hidden, which ends the task; how they are kept from input
+    /// there now, take no input until this window closes or is hidden, which ends the task; how they are barred from input
     /// is the platform's. With no owner, the active window becomes it, else the application's main window. A window
     /// already closed ends the task at once.</summary>
 
@@ -1683,7 +1762,7 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
         {
             CloseCore();
             RememberPlacement();
-            // The theme manager outlives every window, so a closed one that stayed subscribed would be kept alive by it.
+            // The theme manager outlives every window, so a closed one that stayed subscribed would be held alive by it.
             var themes = _themesHeard;
             _themesHeard = null;
             if (themes != null)
@@ -1783,6 +1862,14 @@ public abstract class WindowBase : ContentControl, IWindow, IWindowInternals, IA
             // Clean-frame op-replay then keeps showing the OLD-scale content (shrunken in the corner) until an unrelated
             // mark (a mouse move's hover) forces a walk. Force full render walks until the layout settles.
             VisualTreeNotifications.RaiseStateSwapStarted(this);
+            // Edges and lines were drawn on the pixels of the old scale, whatever their size in the layout, which may not
+            // change at all.
+            InvalidateRender(true);
+            foreach (var popup in PopupRoots)
+            {
+                popup.InvalidateRender(true);
+            }
+
             DpiChanged?.Invoke(this, EventArgs.Empty);
         }
     }

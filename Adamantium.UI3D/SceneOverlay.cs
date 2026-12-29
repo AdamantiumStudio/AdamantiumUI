@@ -1,8 +1,11 @@
+using Adamantium.ECS;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.Multiverse;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Media;
+using Adamantium.UI.Core.Rendering;
 using Adamantium.UI.Universes;
 
 namespace Adamantium.UI3D;
@@ -13,6 +16,8 @@ namespace Adamantium.UI3D;
 /// layout.</summary>
 internal sealed class SceneOverlay : Panel, IRootVisualComponent
 {
+    private SceneDragGhost _dragGhost;
+
     /// <summary>Lays the roots out at a view of <paramref name="width"/> by <paramref name="height"/> points: the styles
     /// and templates they have yet to take, then each measured without bounds. On the thread the scene's controls live
     /// on.</summary>
@@ -26,7 +31,7 @@ internal sealed class SceneOverlay : Panel, IRootVisualComponent
         Arrange(new Rect(size));
     }
 
-    /// <summary>Lays out the popups of each plate shown in its plane, kept inside the camera's view as the plate's plane
+    /// <summary>Lays out the popups of each plate shown in its plane, fitted in the camera's view as the plate's plane
     /// has it - a window's client area for them. After the plates stood where the camera sees them this frame.</summary>
     public void LayoutPopups()
     {
@@ -45,28 +50,33 @@ internal sealed class SceneOverlay : Panel, IRootVisualComponent
     {
         get
         {
-            var plates = new List<UIRoot3D>();
-            foreach (var child in Children)
-            {
-                if (child is UIRoot3D { Visibility: Visibility.Visible, PopupLayer.HasPopups: true } plate)
-                {
-                    plates.Add(plate);
-                }
-            }
-
-            if (plates.Count == 0)
-            {
-                return [];
-            }
-
-            plates.Sort(static (one, other) => one.ZIndex.CompareTo(other.ZIndex));
             var roots = new List<IUIComponent>();
-            foreach (var plate in plates)
+            foreach (var plate in PlatesBackToFront)
             {
                 roots.AddRange(plate.PopupLayer.Roots);
             }
 
             return roots;
+        }
+    }
+
+    /// <summary>Its plates shown, back to front as they are drawn: what is drawn over them - their decorations and popups -
+    /// goes in this order too.</summary>
+    public IReadOnlyList<UIRoot3D> PlatesBackToFront
+    {
+        get
+        {
+            var plates = new List<UIRoot3D>();
+            foreach (var child in Children)
+            {
+                if (child is UIRoot3D { Visibility: Visibility.Visible } plate)
+                {
+                    plates.Add(plate);
+                }
+            }
+
+            plates.Sort(static (one, other) => one.ZIndex.CompareTo(other.ZIndex));
+            return plates;
         }
     }
 
@@ -79,6 +89,40 @@ internal sealed class SceneOverlay : Panel, IRootVisualComponent
             if (child is UIRoot3D plate)
             {
                 plate.PopupLayer.PressedOutside();
+            }
+        }
+    }
+
+    /// <summary>Whether a plate is drawn at <paramref name="point"/>, in points, and the topmost one there - through its
+    /// popups too.</summary>
+    internal bool TryGetPlateAt(Vector2<double> point, out UIRoot3D plate)
+    {
+        for (var at = PointerDevice.HitTestTopmost(this, point) as IUIComponent; at != null; at = at.RenderParent)
+        {
+            if (at is UIRoot3D found)
+            {
+                plate = found;
+                return true;
+            }
+        }
+
+        plate = default;
+        return false;
+    }
+
+    /// <summary>The entities its plates stand at (<see cref="UIRoot3D.Anchor"/>) inside <paramref name="frame"/>, in
+    /// points, or touching it when <paramref name="crossing"/>, each once into <paramref name="into"/>.</summary>
+    internal void CollectAnchorsIn(Rect frame, bool crossing, List<Entity> into)
+    {
+        foreach (var plate in PlatesBackToFront)
+        {
+            var bounds = plate.TransformBoundsToVisual(this);
+            var taken = crossing
+                ? frame.Intersects(bounds)
+                : frame.Contains(bounds.TopLeft) && frame.Contains(bounds.BottomRight);
+            if (taken && !into.Contains(plate.Anchor))
+            {
+                into.Add(plate.Anchor);
             }
         }
     }
@@ -105,21 +149,35 @@ internal sealed class SceneOverlay : Panel, IRootVisualComponent
         }
     }
 
+    /// <summary>Whether each child is laid out over the whole view, as a window's content is - a HUD's (<see cref="Hud"/>) -
+    /// rather than as big as it is, to be stood where its entity is.</summary>
+    internal bool FillsView { get; init; }
+
+    /// <summary>How far in from the view's edges a child laid out over the whole view (<see cref="FillsView"/>) keeps:
+    /// the view's own controls drawn there, over the scene.</summary>
+    internal Thickness Inset { get; init; }
+
     protected override Size<double> MeasureOverride(Size<double> availableSize)
     {
+        var view = new Size<double>(ClientWidth, ClientHeight);
+        var inside = new Size<double>(Math.Max(0, ClientWidth - Inset.Left - Inset.Right),
+            Math.Max(0, ClientHeight - Inset.Top - Inset.Bottom));
         foreach (var child in Children)
         {
-            child.Measure(Size<double>.Infinity);
+            child.Measure(FillsView ? inside : Size<double>.Infinity);
         }
 
-        return new Size<double>(ClientWidth, ClientHeight);
+        return view;
     }
 
     protected override Size<double> ArrangeOverride(Size<double> finalSize)
     {
         foreach (var child in Children)
         {
-            child.Arrange(new Rect(child.DesiredSize));
+            child.Arrange(FillsView
+                ? new Rect(Inset.Left, Inset.Top, Math.Max(0, finalSize.Width - Inset.Left - Inset.Right),
+                    Math.Max(0, finalSize.Height - Inset.Top - Inset.Bottom))
+                : new Rect(child.DesiredSize));
         }
 
         return finalSize;
@@ -171,6 +229,90 @@ internal sealed class SceneOverlay : Panel, IRootVisualComponent
         output.Cursor = cursor.ToOutputCursor();
     }
 
+    /// <summary>The caret of a field of a plate, given to its output in the output's pixels: the box around its corners
+    /// where the camera shows them.</summary>
+    public void ShowInputMethodCaret(Rect bounds, IUIComponent askedBy)
+    {
+        _caretBounds = bounds;
+        _caretOf = askedBy;
+        PutCaret();
+    }
+
+    /// <summary>Puts the focused field's caret again where the camera shows it now: the plate or the camera moved while
+    /// it is typed into. After the plates stood where the camera sees them this frame.</summary>
+    public void FollowCaret()
+    {
+        if (_caretOf == null)
+        {
+            return;
+        }
+
+        if (!IsFocusedHere(_caretOf))
+        {
+            _caretOf = null;
+            return;
+        }
+
+        PutCaret();
+    }
+
+    // The caret last asked for and the element it is in, followed while that element has the focus.
+    private Rect _caretBounds;
+    private IUIComponent _caretOf;
+
+    private bool IsFocusedHere(IUIComponent element)
+    {
+        if (UIContext?.Focus.Focused is not IUIComponent focused || !element.IsAttachedToVisualTree)
+        {
+            return false;
+        }
+
+        for (var parent = element; parent != null; parent = parent.VisualParent)
+        {
+            if (ReferenceEquals(parent, focused))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void PutCaret()
+    {
+        if (Output is not { } output)
+        {
+            return;
+        }
+
+        var askedBy = _caretOf;
+        var bounds = _caretBounds;
+        var a = askedBy.TranslatePoint(new Vector2<double>(bounds.X, bounds.Y), this);
+        var b = askedBy.TranslatePoint(new Vector2<double>(bounds.Right, bounds.Y), this);
+        var c = askedBy.TranslatePoint(new Vector2<double>(bounds.X, bounds.Bottom), this);
+        var d = askedBy.TranslatePoint(new Vector2<double>(bounds.Right, bounds.Bottom), this);
+        var left = Math.Min(Math.Min(a.X, b.X), Math.Min(c.X, d.X));
+        var top = Math.Min(Math.Min(a.Y, b.Y), Math.Min(c.Y, d.Y));
+        var right = Math.Max(Math.Max(a.X, b.X), Math.Max(c.X, d.X));
+        var bottom = Math.Max(Math.Max(a.Y, b.Y), Math.Max(c.Y, d.Y));
+        var scale = output.PixelsPerPoint;
+        var caret = new Rectangle<float>((float)(left * scale), (float)(top * scale), (float)((right - left) * scale),
+            (float)((bottom - top) * scale));
+        if (caret != output.InputMethodCaret)
+        {
+            output.InputMethodCaret = caret;
+        }
+    }
+
+    /// <summary>A password field of a plate turns its output's input method off, and back on.</summary>
+    public void EnableInputMethod(bool enabled)
+    {
+        if (Output is { } output)
+        {
+            output.IsInputMethodEnabled = enabled;
+        }
+    }
+
     // The output's cursor before its controls asked for theirs, given back as the pointer leaves them.
     private OutputCursor _gamesCursor;
     private bool _showsControlsCursor;
@@ -190,8 +332,29 @@ internal sealed class SceneOverlay : Panel, IRootVisualComponent
         return false;
     }
 
-    // No window of the system: its points are the camera's view.
-    public Vector2<double> PointToClient(PixelPoint point) => new(point.X, point.Y);
+    // Its plates are not on the desktop: a drag started on one finds its target among them.
+    public bool KeepsDrags => true;
 
-    public PixelPoint PointToScreen(Vector2<double> point) => new(point.X, point.Y);
+    /// <summary>The output it is drawn over, when that is a window's panel of this process: a drag leaving a plate goes on
+    /// in that window.</summary>
+    public bool TryGetDragBridge(out IDragBridge bridge)
+    {
+        bridge = Output as IDragBridge;
+        return bridge != null;
+    }
+
+    /// <summary>Its drags' ghost, on a plate of its own.</summary>
+    public IDragGhost DragGhost => _dragGhost ??= new SceneDragGhost(this);
+
+    /// <summary>What takes the pictures of its elements, drawn in the scene's frames: its processor's.</summary>
+    public IVisualRenderer Snapshots { get; internal set; }
+
+    /// <summary>The camera's pixels to a point, as its processor last laid it out.</summary>
+    public double RenderScale { get; internal set; } = 1;
+
+    // No window of the system: its points are the camera's view, its pixels the camera's.
+    public Vector2<double> PointToClient(PixelPoint point) => new(point.X / RenderScale, point.Y / RenderScale);
+
+    public PixelPoint PointToScreen(Vector2<double> point) =>
+        new((int)Math.Round(point.X * RenderScale), (int)Math.Round(point.Y * RenderScale));
 }

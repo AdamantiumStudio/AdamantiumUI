@@ -2,7 +2,9 @@ using Adamantium.Mathematics;
 using Adamantium.Core;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.ECS;
+using Adamantium.ECS.Components;
 using Adamantium.UI.Core.Markup;
+using Adamantium.UI.Markup;
 using Adamantium.UI.Controls.Text;
 using NUnit.Framework;
 
@@ -215,7 +217,7 @@ public class UIRoot3DPlacementTests
             Assert.That(Shown(plate, "PlateName"), Is.EqualTo("Goblin"), "the entity, through the component's owner");
             Assert.That(Shown(plate, "PlateHealth"), Is.EqualTo("30"), "the plate's component");
             Assert.That(Shown(plate, "PlateMana"), Is.EqualTo("7"), "the component its binding names instead");
-            Assert.That(plate.Offset.Y, Is.EqualTo(-2f), "the markup's offset");
+            Assert.That(plate.Anchor.Transform.Position.ToVector().Y, Is.EqualTo(-2d), "the markup's offset, on its place");
         });
     }
 
@@ -303,12 +305,12 @@ public class UIRoot3DPlacementTests
         goblin.Name = "Gob";
         goblin.Name = "Goblin";
         _plates.FollowChanges();
-        var kept = goblin.GetComponents<GoblinPlate>();
+        var attached = goblin.GetComponents<GoblinPlate>();
         UseCode([]);
 
         Assert.Multiple(() =>
         {
-            Assert.That(kept, Is.EqualTo(new[] { plate }));
+            Assert.That(attached, Is.EqualTo(new[] { plate }));
             Assert.That(goblin.GetComponent<GoblinPlate>(), Is.Null);
         });
     }
@@ -580,7 +582,7 @@ public class UIRoot3DPlacementTests
     {
         var entity = new Entity(null, "Signpost");
         var yaw = Quaternion.CreateFromYawPitchRoll(float.DegreesToRadians(30), 0f, 0f);
-        entity.Transform.Rotation = yaw;
+        entity.Transform.Rotation = yaw.As<double>();
         var plate = new SignPlate { FacesCamera = false, Rotation = new Vector3F(20, 0, 0) };
         entity.AddComponent(plate);
 
@@ -646,7 +648,211 @@ public class UIRoot3DPlacementTests
         });
     }
 
+    // A plate put on stands at a place of its own under its entity, made where its markup puts it - the offset along the
+    // world's axes, whichever way the entity is turned and scaled - which an editor moves as an entity.
+    [Test]
+    public void APlatePutOn_StandsAtAPlaceOfItsOwn_MadeWhereItsMarkupPutsIt()
+    {
+        UseCode([typeof(GoblinPlate).Assembly]);
+        var goblin = new Entity(null, "Goblin");
+        goblin.Transform.Position = new WorldPosition(10, 0, 0);
+        goblin.Transform.Rotation = Quaternion.CreateFromYawPitchRoll(Math.PI / 2, 0d, 0d);
+        goblin.Transform.ScaleFactor = new Vector3F(2);
+        Add(goblin);
+
+        var plate = goblin.GetComponent<GoblinPlate>();
+        var place = ControlsPlace.Find(goblin, typeof(GoblinPlate).FullName);
+        var stands = place.Transform.WorldPosition.OffsetFrom(goblin.Transform.WorldPosition);
+        Assert.Multiple(() =>
+        {
+            Assert.That(plate.Anchor, Is.SameAs(place));
+            Assert.That(place.GetComponent<ControlsPlace>().IsSaved, Is.False, "made where the code puts it");
+            Assert.That(stands.X, Is.EqualTo(0).Within(1e-4));
+            Assert.That(stands.Y, Is.EqualTo(-2).Within(1e-4));
+            Assert.That(stands.Z, Is.EqualTo(0).Within(1e-4));
+            Assert.That(plate.Offset, Is.EqualTo(Vector3F.Zero), "the place carries it");
+        });
+    }
+
+    [Test]
+    public void APlaceTheModelKeeps_IsStoodAt_AsItStands()
+    {
+        var goblin = new Entity(null, "Goblin");
+        var place = ControlsPlace.Stand(goblin, typeof(GoblinPlate).FullName,
+            new Adamantium.Graphics.Core.Models.ControlsPlaceEdits { Position = new Vector3F(1, 0, 0) });
+        Add(goblin);
+
+        UseCode([typeof(GoblinPlate).Assembly]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(goblin.GetComponent<GoblinPlate>().Anchor, Is.SameAs(place));
+            Assert.That(goblin.Dependencies, Has.Count.EqualTo(1), "no second place");
+            Assert.That(place.Transform.Position.ToVector().X, Is.EqualTo(1d));
+        });
+    }
+
+    [Test]
+    public void TheCodeGone_APlaceMadeForItGoesWithIt_AndOneTheModelKeepsStays()
+    {
+        var saved = new Entity(null, "Goblin");
+        var savedPlace = ControlsPlace.Stand(saved, typeof(GoblinPlate).FullName,
+            new Adamantium.Graphics.Core.Models.ControlsPlaceEdits());
+        Add(saved);
+        UseCode([typeof(GoblinPlate).Assembly]);
+        var made = Add(new Entity(null, "Goblin"));
+        var madePlace = made.GetComponent<GoblinPlate>().Anchor;
+
+        UseCode([]);
+        _world.ForceUpdate();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(madePlace, Is.Not.SameAs(made));
+            Assert.That(made.Dependencies, Is.Empty, "made for the code, gone with it");
+            Assert.That(saved.Dependencies, Is.EqualTo(new[] { savedPlace }), "saved in the model");
+        });
+    }
+
+    [Test]
+    public void TheCodeGivenAnew_StandsThePlateAtItsEntity_AsItDid()
+    {
+        UseCode([typeof(GoblinPlate).Assembly]);
+        var goblin = new Entity(null, "Goblin");
+        goblin.Transform.Position = new WorldPosition(10, 0, 0);
+        Add(goblin);
+        var stood = goblin.GetComponent<GoblinPlate>().Anchor.Transform.WorldPosition;
+
+        UseCode([typeof(GoblinPlate).Assembly]);
+        _world.ForceUpdate();
+
+        var place = goblin.GetComponent<GoblinPlate>().Anchor;
+        Assert.Multiple(() =>
+        {
+            Assert.That(place.Transform.WorldPosition, Is.EqualTo(stood));
+            Assert.That(goblin.Dependencies, Is.EqualTo(new[] { place }), "one place, of the plate it has now");
+        });
+    }
+
+    [Test]
+    public void APlace_TakesNoPlateOfItsOwn_WhatItIsCalled()
+    {
+        UseCode([typeof(GoblinPlate).Assembly]);
+        var orc = new Entity(null, "Orc");
+        var place = ControlsPlace.MakeUnder(orc, "Goblin");
+
+        Add(orc);
+
+        Assert.That(place.GetComponent<GoblinPlate>(), Is.Null);
+    }
+
     // The code given and its roots put on, as the UI service does in two steps around giving the maps' resources.
+    // The world's code given again - the editor building the game's code: the plate put back stands at its place, still
+    // under its entity once the world has removed what it was asked to, and the place keeps where it was moved.
+    [Test]
+    public void TheCodeGivenAgain_PutsThePlateBackAtItsPlace_StillUnderItsEntity()
+    {
+        UseCode([typeof(GoblinPlate).Assembly]);
+        var goblin = Add(new Entity(null, "Goblin"));
+        var place = ControlsPlace.Find(goblin, typeof(GoblinPlate).FullName);
+        place.Transform.Position = new WorldPosition(3, 0, 0);
+
+        UseCode([typeof(GoblinPlate).Assembly]);
+        _world.ForceUpdate();
+
+        var plate = goblin.GetComponent<GoblinPlate>();
+        Assert.Multiple(() =>
+        {
+            Assert.That(plate.Anchor, Is.SameAs(place), "the same place");
+            Assert.That(place.Owner, Is.SameAs(goblin), "still under its entity");
+            Assert.That(goblin.Dependencies, Does.Contain(place));
+            Assert.That(place.Transform.Position, Is.EqualTo(new WorldPosition(3, 0, 0)), "where it was moved");
+        });
+    }
+
+    // Code that puts the plate no more: its place goes with it, as the plate does.
+    [Test]
+    public void CodeWithoutThePlate_TakesItsPlaceAway()
+    {
+        UseCode([typeof(GoblinPlate).Assembly]);
+        var goblin = Add(new Entity(null, "Goblin"));
+        var place = ControlsPlace.Find(goblin, typeof(GoblinPlate).FullName);
+
+        UseCode([]);
+        _world.ForceUpdate();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(goblin.GetComponent<GoblinPlate>(), Is.Null);
+            Assert.That(goblin.Dependencies, Does.Not.Contain(place));
+        });
+    }
+
+    // Its markup saved with another offset: the place carries the offset, so it is the place that moves, and only then.
+    [Test]
+    public async Task AnEditedOffset_MovesThePlatesPlace_NotThePlateAwayFromIt()
+    {
+        UseCode([typeof(GoblinPlate).Assembly]);
+        var goblin = Add(new Entity(null, "Goblin"));
+        var plate = goblin.GetComponent<GoblinPlate>();
+
+        await SaveEdit(plate, PlateMarkup("Offset=\"0,-3,0\""));
+        var movedTo = plate.Anchor.Transform.Position.ToVector();
+        await SaveEdit(plate, PlateMarkup("Offset=\"0,-2,0\" FarthestDistance=\"40\""), PlateMarkup("Offset=\"0,-2,0\""));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(movedTo.Y, Is.EqualTo(-3).Within(1e-4));
+            Assert.That(plate.Offset, Is.EqualTo(Vector3F.Zero), "the place carries it");
+            Assert.That(plate.FarthestDistance, Is.EqualTo(40));
+        });
+    }
+
+    // Dragged in an editor and saved in the model: the markup no longer says where the plate stands.
+    [Test]
+    public async Task AnEditedOffset_LeavesAPlaceTheModelKeeps()
+    {
+        var goblin = new Entity(null, "Goblin");
+        var place = ControlsPlace.Stand(goblin, typeof(GoblinPlate).FullName,
+            new Adamantium.Graphics.Core.Models.ControlsPlaceEdits { Position = new Vector3F(1, 0, 0) });
+        Add(goblin);
+        UseCode([typeof(GoblinPlate).Assembly]);
+        var plate = goblin.GetComponent<GoblinPlate>();
+
+        await SaveEdit(plate, PlateMarkup("Offset=\"0,-3,0\""));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(place.Transform.Position.ToVector().X, Is.EqualTo(1d));
+            Assert.That(place.Transform.Position.ToVector().Y, Is.EqualTo(0d));
+            Assert.That(plate.Offset, Is.EqualTo(Vector3F.Zero));
+        });
+    }
+
+    private static string PlateMarkup(string attributes) =>
+        $"<UIRoot3D xmlns=\"http://adamantium/ui\" {attributes}/>";
+
+    // The plate reported as built from the markup, as a debug build's code reports it, and the edit saved over it.
+    private static async Task SaveEdit(UIRoot3D plate, string edited, string built = null)
+    {
+        built ??= PlateMarkup("Offset=\"0,-2,0\"");
+        var file = Path.Combine(Path.GetTempPath(), "plate-edit-" + Guid.NewGuid().ToString("N") + ".auml");
+        await File.WriteAllTextAsync(file, built);
+        try
+        {
+            MarkupHotReload.Track(plate, file, MarkupHash.Of(built));
+            await File.WriteAllTextAsync(file, edited);
+            // Files saved before, the edit's own deleted ones among them, may be reported by the watcher too.
+            var report = (await MarkupHotReload.ApplyAsync([file]))
+                .Single(each => string.Equals(each.File, Path.GetFullPath(file), StringComparison.OrdinalIgnoreCase));
+            Assert.That(report.IsWhole, Is.True, string.Join(" | ", report.Messages));
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
     private void UseCode(IReadOnlyList<System.Reflection.Assembly> code)
     {
         _plates.Use(code);

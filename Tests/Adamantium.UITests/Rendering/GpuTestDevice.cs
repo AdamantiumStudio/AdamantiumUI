@@ -1,6 +1,7 @@
 using System;
 using Adamantium.Graphics;
 using Adamantium.Graphics.Core;
+using Adamantium.Multiverse;
 using NUnit.Framework;
 
 namespace Adamantium.UITests.Rendering;
@@ -10,7 +11,7 @@ namespace Adamantium.UITests.Rendering;
 public class GpuTestDevice
 {
     private static readonly object Gate = new();
-    private static MainGraphicsDevice _main;
+    private static IMainGraphicsDevice _main;
     private static IGraphicsDevice _device;
 
     /// <summary>The shared render device, created by the first test that asks for it: a test in this namespace that
@@ -23,13 +24,22 @@ public class GpuTestDevice
             {
                 if (_device == null)
                 {
-                    _main = MainGraphicsDevice.Create(new GraphicsDeviceFactory(), Settings(), "UITests", true);
+                    _main = CreateFactory().CreateMainDevice(Settings(), "UITests", true);
                     _device = _main.CreateRenderDevice();
                 }
 
                 return _device;
             }
         }
+    }
+
+    /// <summary>The device factory of the platform, or of Metal with the run parameter <c>Backend=Metal</c>.</summary>
+    private static IGraphicsDeviceFactory CreateFactory()
+    {
+        var builder = GraphicsDeviceFactory.Create();
+        return (TestContext.Parameters.Get("Backend", "") == "Metal"
+            ? builder.WithMetalBackend()
+            : builder.WithPlatformBackends()).Build();
     }
 
     private static GraphicsSettings Settings()

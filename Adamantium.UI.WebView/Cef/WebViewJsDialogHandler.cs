@@ -32,7 +32,7 @@ internal sealed unsafe class WebViewJsDialogHandler : CefObject
         var asked = Ask(self, cefBrowser, callback, owner => new WebViewScriptDialogRequest(kind,
             CefStrings.Read(originUrl), CefStrings.Read(messageText), CefStrings.Read(defaultPromptText), callback,
             owner.DoOnCef), refusedAnswer: null);
-        // Not asked - a view that cannot show it: the script goes on as if it was cancelled, saying nothing.
+        // Not asked - a view that cannot show it: the script goes on as if it was canceled, saying nothing.
         if (!asked)
         {
             *suppressMessage = 1;
@@ -41,7 +41,7 @@ internal sealed unsafe class WebViewJsDialogHandler : CefObject
         return asked ? 1 : 0;
     }
 
-    // A view that cannot ask lets the page go: a page kept by a question nobody saw could never be left.
+    // A view that cannot ask lets the page go: a page held by a question nobody saw could never be left.
     [UnmanagedCallersOnly]
     private static int OnBeforeUnloadDialog(CefJsdialogHandler* self, CefBrowser* cefBrowser, CefStringUtf16* messageText,
         int isReload, CefJsdialogCallback* callback) =>
@@ -69,7 +69,7 @@ internal sealed unsafe class WebViewJsDialogHandler : CefObject
     }
 
     // Handed to the view. One it does not take is answered at once with refusedAnswer, or - null - left to CEF unasked;
-    // one that failed on the way is answered as cancelled. Either way the callback is never left held.
+    // one that failed on the way is answered as canceled. Either way the callback is never left held.
     private static bool Ask(CefJsdialogHandler* self, CefBrowser* cefBrowser, CefJsdialogCallback* callback,
         Func<WebViewBrowser, WebViewScriptDialogRequest> make, bool? refusedAnswer)
     {

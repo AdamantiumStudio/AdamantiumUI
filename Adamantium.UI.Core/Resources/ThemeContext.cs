@@ -31,7 +31,7 @@ public static class ThemeContext
     public static void SetVariant(AdamantiumComponent element, ThemeVariant value) =>
         element?.SetValue(VariantProperty, value);
 
-    // Elements that explicitly asked to FOLLOW THE SYSTEM, kept by their context. When the OS appearance
+    // Elements that explicitly asked to FOLLOW THE SYSTEM, recorded by their context. When the OS appearance
     // flips, the theme they resolve to becomes a different sibling, so their styles - resolved from the old one - have to
     // be re-applied. Only these: everything else is unaffected, and re-styling whole windows for a scope nobody declared
     // would be the expensive cascade again.
@@ -67,7 +67,7 @@ public static class ThemeContext
     }
 
     /// <summary>An element that asked to follow the OS - itself, not by inheriting it: restyling it restyles what it holds
-    /// - is kept by the instance it is in, once, from the moment it asks or joins one.</summary>
+    /// - is recorded by the instance it is in, once, from the moment it asks or joins one.</summary>
     internal static void Join(FundamentalUIComponent element, IUIContext context)
     {
         if (!element.IsSet(VariantProperty) || !GetVariant(element).FollowsSystem)

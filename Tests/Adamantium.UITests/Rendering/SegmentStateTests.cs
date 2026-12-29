@@ -5,7 +5,6 @@ using Adamantium.Graphics.Core;
 using Adamantium.Graphics.Core.Presentation;
 using Adamantium.Mathematics;
 using Adamantium.UI.Rendering;
-using Adamantium.Vulkan.Core;
 using NUnit.Framework;
 
 namespace Adamantium.UITests.Rendering;
@@ -17,11 +16,7 @@ namespace Adamantium.UITests.Rendering;
 [Category("Gpu")]
 public class SegmentStateTests
 {
-    private static readonly Rect2D Scissor = new()
-    {
-        Offset = new Offset2D { X = 0, Y = 0 },
-        Extent = new Extent2D { Width = 64, Height = 64 }
-    };
+    private static readonly Rectangle<int> Scissor = new(0, 0, 64, 64);
 
     private sealed class Tagged : BatchCollector<Vector4F>
     {
@@ -68,7 +63,7 @@ public class SegmentStateTests
     public void ASegmentMadeByAPatch_CarriesTheStateItWasMadeWith()
     {
         var device = GpuTestDevice.Device;
-        using var presenter = GraphicsPresenter.Create(device,
+        using var presenter = device.CreatePresenter(
             new PresentationParameters(PresenterType.RenderTarget, 64, 64, IntPtr.Zero), "segment_state");
         var collector = new Tagged { Layer = BatchLayer.Rect };
         try
@@ -112,7 +107,7 @@ public class SegmentStateTests
     public void ACollectorThatLetItsBuffersGo_HasNoSegments()
     {
         var device = GpuTestDevice.Device;
-        using var presenter = GraphicsPresenter.Create(device,
+        using var presenter = device.CreatePresenter(
             new PresentationParameters(PresenterType.RenderTarget, 64, 64, IntPtr.Zero), "segment_release");
         var collector = new Tagged { Layer = BatchLayer.Rect };
         int walked;

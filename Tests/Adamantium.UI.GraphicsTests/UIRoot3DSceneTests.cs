@@ -23,7 +23,7 @@ using Adamantium.UI.Themes.FluentTheme;
 using Adamantium.UI.Themes.GraphiteTheme;
 using Adamantium.UI3D;
 using NUnit.Framework;
-using ColorComponentFlagBits = Adamantium.Vulkan.Core.ColorComponentFlagBits;
+using ColorWriteMask = Adamantium.Graphics.Core.ColorWriteMask;
 using Vector2F = Adamantium.Mathematics.Vector2<float>;
 using Vector3F = Adamantium.Mathematics.Vector3<float>;
 using RectangleF = Adamantium.Mathematics.Rectangle<float>;
@@ -45,6 +45,7 @@ public class UIRoot3DSceneTests
     private static readonly Color Green = Color.FromRgba(40, 200, 60);
 
     private Universe _universe;
+    private SharedDeviceService _devices;
     private OffscreenOutput _output;
     private RenderingService _rendering;
     private ControlProcessor _controls;
@@ -60,7 +61,8 @@ public class UIRoot3DSceneTests
         registry.RegisterInstance<IWindowingPlatform>(host);
         // Given its instance of the UI as it is made, as a game makes its universe: one extending the default.
         _given = new GamesUniverseUI();
-        _universe = new Universe(UniverseMode.Slave, false, container, new SharedDeviceService()).WithUI(_given);
+        _devices = new SharedDeviceService();
+        _universe = new Universe(UniverseMode.Slave, false, container, _devices).WithUI(_given);
         _universe.InitializeUniverse();
         _universe.FrameMode = FrameMode.Continuous;
         _universe.EntityWorld.CreateService<TransformService>(_universe.EntityWorld);
@@ -95,6 +97,70 @@ public class UIRoot3DSceneTests
     }
 
     [Test]
+    public void APlate_IsStillDrawn_AfterTheDevicesAreMadeAgain()
+    {
+        var plate = AddPlate(WorldPosition.Zero, Red);
+        var before = Draw("root3d-device-before.png");
+
+        _devices.RemakeDevices();
+        var after = Draw("root3d-device-after.png");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Shows(before, PlatePixel(plate), Red), Is.True, Describe(before, PlatePixel(plate)));
+            Assert.That(Shows(after, PlatePixel(plate), Red), Is.True, Describe(after, PlatePixel(plate)));
+        });
+    }
+
+    [Test]
+    public void APlateOfAKindSwitchedOff_IsNotDrawn_AndIsShownAgainSwitchedOn()
+    {
+        var plate = AddPlate(WorldPosition.Zero, Red);
+        plate.Kind = "Beacons";
+        var kinds = _universe.Satellites.Get<UIRoot3DKinds>();
+
+        kinds.Show("Beacons", false);
+        var off = Draw("root3d-kind-off.png");
+        var outputWhileOff = plate.Output;
+        kinds.Show("Beacons", true);
+        var on = Draw("root3d-kind-on.png");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Shows(off, PlatePixel(plate), Red), Is.False, Describe(off, PlatePixel(plate)));
+            Assert.That(outputWhileOff, Is.Null, "no view shows it");
+            Assert.That(Shows(on, PlatePixel(plate), Red), Is.True, Describe(on, PlatePixel(plate)));
+            Assert.That(plate.Output, Is.SameAs(_output), "the view showing it again");
+        });
+    }
+
+    [Test]
+    public void AShownPlate_KnowsHowFarItsPointIsFromTheViewsCamera()
+    {
+        var plate = AddPlate(new WorldPosition(3, 0, 0), Red);
+
+        Draw("root3d-distance.png");
+
+        Assert.That(plate.CameraDistance, Is.EqualTo(Math.Sqrt(3 * 3 + 10 * 10)).Within(1e-9));
+    }
+
+    // Twice as far, a meter is half as long on the screen; the output's pixels are its points.
+    [Test]
+    public void AShownPlate_KnowsHowLongAMeterIsOnTheScreenAtItsPoint()
+    {
+        var near = AddPlate(WorldPosition.Zero, Red);
+        var far = AddPlate(new WorldPosition(0, 0, 10), Red);
+
+        Draw("root3d-points-per-meter.png");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(near.PointsPerMeter, Is.EqualTo(PixelsPerMeter(WorldPosition.Zero)).Within(1), "near");
+            Assert.That(far.PointsPerMeter, Is.EqualTo(near.PointsPerMeter / 2).Within(0.5).Percent, "far");
+        });
+    }
+
+    [Test]
     public void APlate_BehindACube_IsHidden()
     {
         var plate = AddPlate(new WorldPosition(0, 0, 4), Red);
@@ -117,6 +183,41 @@ public class UIRoot3DSceneTests
         Assert.That(Shows(pixels, PlatePixel(plate), Red), Is.True, Describe(pixels, PlatePixel(plate)));
     }
 
+    // A stage after the controls - the tools drawn on top - finds the device as it would with no root at all: a root of
+    // rounded borders and text drawn faded through walls leaves no state of its own, its primitives' topology included.
+    [TestCase(1.0)]
+    [TestCase(0.5)]
+    [TestCase(0.0)]
+    public void ARoot_LeavesTheDeviceAsItFoundIt(double opacity)
+    {
+        var probe = new DeviceStateProbe();
+        _rendering.AttachProcessor(probe);
+        Draw("root3d-state-none.png");
+        var before = probe.State;
+
+        var entity = new Entity(null, "Labeled");
+        var ring = new Border
+        {
+            Width = 16, Height = 16, CornerRadius = new Adamantium.ProceduralGeometry.CornerRadius(8), BorderThickness = new Thickness(1.5, 1.5),
+            BorderBrush = new SolidColorBrush(Color.FromRgba(255, 255, 255))
+        };
+        var text = new TextBlock { Text = "Planet", FontSize = 14, Foreground = new SolidColorBrush(Color.FromRgba(255, 255, 255)) };
+        var plate = new Border
+        {
+            CornerRadius = new Adamantium.ProceduralGeometry.CornerRadius(4), BorderThickness = new Thickness(1, 1),
+            BorderBrush = new SolidColorBrush(Color.FromRgba(255, 255, 255)),
+            Background = new SolidColorBrush(Color.FromRgba(20, 20, 20, 200)), Child = text
+        };
+        var panel = new Adamantium.UI.Controls.Panels.StackPanel { Orientation = Adamantium.UI.Core.Controls.Orientation.Horizontal };
+        panel.Children.Add(ring);
+        panel.Children.Add(plate);
+        entity.AddComponent(new UIRoot3D { Content = panel, FacesCamera = true, ShowsThroughWalls = true, Opacity = opacity });
+        _universe.EntityWorld.EntityManager.AddEntity(entity, _universe.EntityWorld.MainScene);
+        Draw("root3d-state-label.png");
+
+        Assert.That(probe.State.Split('\n').Except(before.Split('\n')), Is.Empty);
+    }
+
     // The plates draw writing alpha; a stage after them gets the frame's mask back, which leaves alpha alone.
     [Test]
     public void APlate_GivesTheFramesColorMaskBack()
@@ -131,7 +232,7 @@ public class UIRoot3DSceneTests
         {
             Assert.That(Shows(pixels, PlatePixel(plate), Red), Is.True, "the plate was drawn");
             Assert.That(probe.ColorWrite,
-                Is.EqualTo(ColorComponentFlagBits.RBit | ColorComponentFlagBits.GBit | ColorComponentFlagBits.BBit));
+                Is.EqualTo(ColorWriteMask.Red | ColorWriteMask.Green | ColorWriteMask.Blue));
         });
     }
 
@@ -161,6 +262,30 @@ public class UIRoot3DSceneTests
         var pixels = Draw("root3d-nearer.png");
 
         Assert.That(Shows(pixels, PlatePixel(near), Red), Is.True, Describe(pixels, PlatePixel(near)));
+    }
+
+    // Those seen through walls are drawn first: a farther one of them does not cover a nearer plate.
+    [Test]
+    public void AFartherPlateSeenThroughWalls_DoesNotCoverTheNearer()
+    {
+        var near = AddPlate(WorldPosition.Zero, Red);
+        var far = AddPlate(new WorldPosition(0.3, 0, 6), Green);
+        far.ShowsThroughWalls = true;
+
+        var pixels = Draw("root3d-nearer-through.png");
+
+        Assert.That(Shows(pixels, PlatePixel(near), Red), Is.True, Describe(pixels, PlatePixel(near)));
+    }
+
+    [Test]
+    public void APlateOfAHiddenEntity_IsNotDrawn()
+    {
+        var plate = AddPlate(WorldPosition.Zero, Red);
+        plate.Owner.Visible = false;
+
+        var pixels = Draw("root3d-hidden.png");
+
+        Assert.That(Shows(pixels, PlatePixel(plate), Red), Is.False, Describe(pixels, PlatePixel(plate)));
     }
 
     [Test]
@@ -283,13 +408,25 @@ public class UIRoot3DSceneTests
     [Test]
     public void AName_WhoseLettersArriveLater_AppearsWithoutANudge()
     {
+        // Text drawn before makes the pipelines: in a frame that makes them the letters have time to land.
+        var before = new Entity(null, "Before");
+        before.AddComponent(new UIRoot3D { Content = new TextBlock { Text = "a", FontSize = 23 } });
+        _universe.EntityWorld.EntityManager.AddEntity(before, _universe.EntityWorld.MainScene);
+        Draw("root3d-name-before.png");
+        _universe.EntityWorld.EntityManager.RemoveEntity(before);
+
         FontAtlasStore.SynchronousFill = false;
         var entity = new Entity(null, "Named");
         entity.Transform.Position = WorldPosition.Zero;
-        // Letters and a size no other test here asks for: the atlas is shared, and ones it holds land at once.
+        // Letters and a size no other test here asks for: the atlas is shared, and ones it holds land at once. Many of
+        // them, or they are all made within the frame that asks.
         var root = new UIRoot3D
         {
-            Content = new TextBlock { Text = "Hyx", FontSize = 23, Foreground = new SolidColorBrush(Color.FromRgba(255, 255, 255)) }
+            Content = new TextBlock
+            {
+                Text = "ABCDEFGIJKLMNOPQRSTUVWXYZHyxbcdefghijklmnopqrstuvwz0123456789@#%&", FontSize = 23,
+                Foreground = new SolidColorBrush(Color.FromRgba(255, 255, 255))
+            }
         };
         entity.AddComponent(root);
         _universe.EntityWorld.EntityManager.AddEntity(entity, _universe.EntityWorld.MainScene);
@@ -373,7 +510,7 @@ public class UIRoot3DSceneTests
             {
                 Assert.That(ui.ThemeManager, Is.Not.SameAs(application.ThemeManager), "not the application's themes");
                 Assert.That(started.Name, Is.EqualTo("Graphite"), "started on the application's");
-                Assert.That(ui.ThemeManager.CurrentTheme, Is.SameAs(started), "and kept when the application's changed");
+                Assert.That(ui.ThemeManager.CurrentTheme, Is.SameAs(started), "and still there when the application's changed");
             });
         }
         finally
@@ -553,9 +690,8 @@ public class UIRoot3DSceneTests
         Assert.That(Shows(pixels, PlatePixel(plate), Green), Is.True, Describe(pixels, PlatePixel(plate)));
     }
 
-    // A measure, not a check: frame time and bytes allocated a frame with many named, barred entities - the same scene
-    // as SceneControlsTests.Measure_FramesWithManyControls, on ordinary 2D controls - with the camera still, and moving,
-    // which moves every root on the screen each frame; and turned in the world, each turned anew as the camera moves.
+    // A measure, not a check: frame time and bytes allocated a frame with many named, barred entities, with the
+    // camera still, and moving, which moves every root on the screen each frame; and turned in the world, each turned anew as the camera moves.
     [Explicit, TestCase(0, false, false), TestCase(100, false, false), TestCase(1000, false, false),
      TestCase(1000, true, false), TestCase(1000, true, true)]
     public void Measure_FramesWithManyRoots(int count, bool cameraMoves, bool turned)
@@ -807,7 +943,7 @@ public class UIRoot3DSceneTests
         return right < 0 ? new RectangleF(0, 0, 0, 0) : new RectangleF(left, top, right - left + 1, bottom - top + 1);
     }
 
-    // A screen of the world stands in it as the scene does: a metre wide, half a metre tall, its middle at its entity -
+    // A screen of the world stands in it as the scene does: a meter wide, half a meter tall, its middle at its entity -
     // its edges where the camera puts those points of the world, smaller farther off, hidden past the view.
     [Test]
     public void AScreenOfTheWorld_StandsWhereTheCameraSeesItsPoints()
@@ -836,8 +972,8 @@ public class UIRoot3DSceneTests
         {
             Assert.That(Shows(pixels, middle, Green), Is.True, "its middle at its entity");
             Assert.That(Shows(pixels, inside, Green), Is.True, "and as far as its corner reaches in the world");
-            Assert.That(Shows(pixels, outside, Green), Is.False, "not past its half a metre to the side");
-            Assert.That(Shows(pixels, below, Green), Is.False, "nor past its quarter of a metre down");
+            Assert.That(Shows(pixels, outside, Green), Is.False, "not past its half a meter to the side");
+            Assert.That(Shows(pixels, below, Green), Is.False, "nor past its quarter of a meter down");
         });
     }
 
@@ -849,7 +985,7 @@ public class UIRoot3DSceneTests
         var entity = new Entity(null, "Console");
         entity.Transform.Position = WorldPosition.Zero;
         var turn = Quaternion.CreateFromYawPitchRoll(float.DegreesToRadians(60), 0f, 0f);
-        entity.Transform.Rotation = turn;
+        entity.Transform.Rotation = turn.As<double>();
         entity.AddComponent(new UIRoot3D
         {
             FacesCamera = false,
@@ -886,6 +1022,68 @@ public class UIRoot3DSceneTests
             Assert.That(System.Math.Abs(nearTop.Y - nearBottom.Y), Is.Not.EqualTo(System.Math.Abs(farTop.Y - farBottom.Y)).Within(1),
                 "precondition: one edge nearer the camera than the other");
         });
+    }
+
+    // Standing right of its entity's point, moved back over it: a mark at its start is on the point.
+    [Test]
+    public void ARootsNegativeMargin_MovesItOverItsPoint()
+    {
+        var entity = new Entity(null, "Label");
+        entity.Transform.Position = WorldPosition.Zero;
+        entity.AddComponent(new UIRoot3D
+        {
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(-30, 0, 0, 0),
+            Content = new Border { Width = 100, Height = 20, Background = new SolidColorBrush(Red) }
+        });
+        _universe.EntityWorld.EntityManager.AddEntity(entity, _universe.EntityWorld.MainScene);
+
+        var box = RedBox(Draw("root3d-margin.png"));
+        var point = AnchorPixel(WorldPosition.Zero);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(box.X, Is.EqualTo(point.X - 30).Within(1));
+            Assert.That(box.Width, Is.EqualTo(100).Within(1));
+            Assert.That(box.Y, Is.EqualTo(point.Y - 10).Within(1));
+        });
+    }
+
+    // Its 200 points a meter wide, its margin of -50 points is a quarter of a meter: in its own plane, turned with it.
+    [Test]
+    public void AScreenOfTheWorld_IsMovedByItsMargin_InItsOwnPlane()
+    {
+        var entity = new Entity(null, "Console");
+        entity.Transform.Position = WorldPosition.Zero;
+        var turn = Quaternion.CreateFromYawPitchRoll(float.DegreesToRadians(40), 0f, 0f);
+        entity.Transform.Rotation = turn.As<double>();
+        entity.AddComponent(new UIRoot3D
+        {
+            FacesCamera = false,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(-50, 0, 0, 0),
+            WorldSize = new Vector2F(1f, 0.5f),
+            Content = new Border { Width = 200, Height = 100, Background = new SolidColorBrush(Green) }
+        });
+        _universe.EntityWorld.EntityManager.AddEntity(entity, _universe.EntityWorld.MainScene);
+
+        var pixels = Draw("root3d-world-margin.png");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(ShowsAt(-0.2f), Is.True, "over its point as far as the margin moves it");
+            Assert.That(ShowsAt(-0.35f), Is.False, "not farther");
+            Assert.That(ShowsAt(0.65f), Is.True, "a meter wide all the same");
+            Assert.That(ShowsAt(0.9f), Is.False, "not wider");
+        });
+
+        bool ShowsAt(float along)
+        {
+            var point = Vector3F.Transform(new Vector3F(along, 0, 0), turn);
+            return Shows(pixels, AnchorPixel(new WorldPosition(point.X, point.Y, point.Z)), Green);
+        }
     }
 
     // A screen of the world behind a cube is hidden by it, as the scene's own surfaces are; a part that clears it shows.
@@ -945,7 +1143,7 @@ public class UIRoot3DSceneTests
         eye.SetFreeLookAt(WorldPosition.Zero);
         var entity = new Entity(null, "Sign");
         entity.Transform.Position = WorldPosition.Zero;
-        entity.Transform.Rotation = Quaternion.CreateFromYawPitchRoll(float.DegreesToRadians(60), 0f, 0f);
+        entity.Transform.Rotation = Quaternion.CreateFromYawPitchRoll(float.DegreesToRadians(60), 0f, 0f).As<double>();
         entity.AddComponent(new UIRoot3D
         {
             FacesCamera = true,

@@ -3,7 +3,7 @@ using NUnit.Framework;
 
 namespace Adamantium.UI.Sandbox.Tests;
 
-/// <summary>The audio page's player, which outlives its view: closed when its tab is closed, its list kept.</summary>
+/// <summary>The audio page's player, which outlives its view: closed when its tab is closed, its list stays.</summary>
 [TestFixture]
 public class AudioPlayerPageTests
 {

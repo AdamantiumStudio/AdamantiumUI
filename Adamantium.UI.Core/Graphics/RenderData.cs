@@ -37,7 +37,7 @@ public class RenderData
     /// overwhelmingly common case, so nothing is allocated for it.</summary>
     public Media.HaloBand[] Halo { get; set; }
 
-    /// <summary>The LIVING aura, if this element wears one - drawn by its own pass, so it is kept apart from the plain
+    /// <summary>The LIVING aura, if this element wears one - drawn by its own pass, so it is separate from the plain
     /// bands above rather than folded in with them.</summary>
     public Media.LivingBand? LivingHalo { get; set; }
 
@@ -51,4 +51,8 @@ public class RenderData
     /// <summary>The command draws a mask of a group of draws (<see cref="IDrawingSession.PushGroup"/>): at full strength,
     /// with no fade and no bands - the element's opacity reaches the group it lets through.</summary>
     public bool DrawsMask { get; init; }
+
+    /// <summary>The command draws an effect of a text's letters filled by a brush - their reflection - which a snapshot of
+    /// the glyphs' effects alone draws too (<see cref="Rendering.SnapshotContent.GlyphEffects"/>).</summary>
+    public bool DrawsTextEffect { get; init; }
 }

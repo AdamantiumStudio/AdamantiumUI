@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Adamantium.Fonts;
 using Adamantium.Graphics.Fonts;
 using Adamantium.Pdf.Content;
@@ -7,6 +8,7 @@ using Adamantium.Pdf.Document;
 using Adamantium.Pdf.Fonts;
 using Adamantium.Pdf.Objects;
 using Adamantium.Pdf.Resources;
+using Adamantium.UI.Core;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Pdf.Steps;
 
@@ -19,6 +21,7 @@ internal sealed partial class PdfPageInterpreter
 {
     private readonly Dictionary<PdfFont, IFont> _programs = new(ReferenceEqualityComparer.Instance);
     private readonly List<PlacedGlyphRun> _textClip = [];
+    private bool _clipsByLostText;
     private PdfMatrix _textMatrix = PdfMatrix.Identity;
     private PdfMatrix _lineMatrix = PdfMatrix.Identity;
 
@@ -29,6 +32,7 @@ internal sealed partial class PdfPageInterpreter
             case "BT":
                 _textMatrix = _lineMatrix = PdfMatrix.Identity;
                 _textClip.Clear();
+                _clipsByLostText = false;
                 return true;
             case "ET":
                 EndText(frame);
@@ -121,6 +125,7 @@ internal sealed partial class PdfPageInterpreter
         var font = _state.Font;
         if (font == null)
         {
+            ClipByLostLetters(items);
             return;
         }
 
@@ -216,7 +221,14 @@ internal sealed partial class PdfPageInterpreter
         {
             DrawRun(new GlyphRun(program, Math.Abs(size), glyphs), runMatrix, frame);
         }
+        else if (program == null)
+        {
+            ClipByLostLetters(items);
+        }
     }
+
+    private void ClipByLostLetters(PdfArray items) => _clipsByLostText |= _state.TextRenderMode >= 4 &&
+        items.Any(item => item is PdfString { Bytes.Length: > 0 });
 
     private void DrawRun(GlyphRun run, PdfMatrix runMatrix, PdfFrame frame)
     {
@@ -263,11 +275,15 @@ internal sealed partial class PdfPageInterpreter
 
     private void EndText(PdfFrame frame)
     {
-        if (_textClip.Count > 0)
+        if (_textClip.Count > 0 || _clipsByLostText)
         {
-            OpenGroup(new PdfPushGroupStep { TextClip = [.. _textClip] }, frame.Output);
+            // Letters no font draws let nothing through: without the clip, what they cut would cover the page.
+            OpenGroup(_textClip.Count > 0
+                ? new PdfPushGroupStep { TextClip = [.. _textClip] }
+                : new PdfPushGroupStep { Clip = new RectangleGeometry(new Rect(0, 0, 0, 0)) }, frame.Output);
             _state.OpenGroups = _openGroups;
             _textClip.Clear();
+            _clipsByLostText = false;
         }
     }
 

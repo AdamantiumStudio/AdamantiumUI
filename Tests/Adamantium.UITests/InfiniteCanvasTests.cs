@@ -414,7 +414,7 @@ public class InfiniteCanvasTests
     }
 
     // A theme's variant recolors its brushes IN PLACE, and that only repaints - the ground is not drawn again. A ground
-    // that copied the colors once kept the old ones: the whole window went light and the plane stayed dark.
+    // that copied the colors once still had the old ones: the whole window went light and the plane stayed dark.
     [Test]
     public void TheGroundFollowsItsBrushesRecoloredInPlace()
     {

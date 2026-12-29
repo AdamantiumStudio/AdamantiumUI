@@ -103,7 +103,7 @@ internal interface IWebViewBrowserView
     void PopupClosed(WebViewBrowser browser);
 
     /// <summary>Asks the dialog the page's script asks, over the page, and answers it once the user has; false leaves it
-    /// to be answered as cancelled.</summary>
+    /// to be answered as canceled.</summary>
     bool ScriptDialogRequested(WebViewBrowser browser, WebViewScriptDialogRequest request);
 
     /// <summary>The page went on: a dialog of its still asked is asked no more.</summary>

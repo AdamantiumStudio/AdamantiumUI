@@ -6,7 +6,6 @@ using Adamantium.Graphics.Core;
 using Adamantium.Graphics.Fonts;
 using Adamantium.Imaging;
 using Adamantium.UI.Core.Graphics;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.Rendering;
 
@@ -21,11 +20,9 @@ public class ResourceFactory : IResourceFactory
         _graphicsDeviceService = graphicsDeviceService;
     }
     
-    public uint MaxTextureDimension =>
-        _graphicsDeviceService.ResourceLoaderDevice.Adapter.AdapterProperties.Limits.MaxImageDimension2D;
+    public uint MaxTextureDimension => _graphicsDeviceService.ResourceLoaderDevice.Adapter.MaxTextureDimension2D;
 
-    public uint MaxTextureArrayLayers =>
-        _graphicsDeviceService.ResourceLoaderDevice.Adapter.AdapterProperties.Limits.MaxImageArrayLayers;
+    public uint MaxTextureArrayLayers => _graphicsDeviceService.ResourceLoaderDevice.Adapter.MaxTextureArrayLayers;
 
     public ITexture CreateTexture(TextureDescription description, byte[] pixelData)
     {
@@ -51,9 +48,10 @@ public class ResourceFactory : IResourceFactory
         UInt32 height, 
         MSAALevel msaa, 
         SurfaceFormat format, 
-        ImageLayout desiredLayout)
+        TextureLayout desiredLayout)
     {
-        return _graphicsDeviceService.ResourceLoaderDevice.CreateRenderTarget(width, height, msaa, format, ImageUsageFlagBits.TransferDstBit, desiredLayout);
+        return _graphicsDeviceService.ResourceLoaderDevice.CreateRenderTarget(width, height, msaa, format, TextureUsage.CopyDestination,
+            desiredLayout);
     }
 
     public FontRenderer GetFontRenderer(IGraphicsDevice graphicsDevice)

@@ -3,13 +3,13 @@
           xmlns:x="http://adamantium/ui/xaml/extensions">
 
     <!-- A border around a scroll viewer that hosts the items. CanContentScroll delegates scrolling to the virtualizing
-         panel (item scrolling, not pixel translation), which is behavior rather than looks and is kept as it is. -->
+         panel (item scrolling, not pixel translation), which is behavior rather than looks and is left as it is. -->
     <Style Selector="ItemsControl">
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ItemsControl">
                     <Border Background="{TemplateBinding Background}">
-                        <ScrollViewer CanContentScroll="True"
+                        <ScrollViewer CanContentScroll="True" FollowsEnd="{TemplateBinding (ScrollViewer.FollowsEnd)}"
                                 HorizontalScrollBarVisibility="Disabled"
                                 VerticalScrollBarVisibility="Auto">
                             <ItemsPresenter x:Name="PART_ItemsPresenter"/>

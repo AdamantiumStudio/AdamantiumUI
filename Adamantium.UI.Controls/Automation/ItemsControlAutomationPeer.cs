@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Globalization;
+using Adamantium.Localization;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Controls;
@@ -30,7 +31,7 @@ public class ItemsControlAutomationPeer : UIComponentAutomationPeer
     }
 
     private Dictionary<object, ItemAutomationPeer> _itemPeers = new(ReferenceEqualityComparer.Instance);
-    private Dictionary<object, ItemAutomationPeer> _keptPeers = new(ReferenceEqualityComparer.Instance);
+    private Dictionary<object, ItemAutomationPeer> _peersInUse = new(ReferenceEqualityComparer.Instance);
     private ScrollViewerAutomationPeer _scroll;
 
     public ItemsControlAutomationPeer(ItemsControl owner) : base(owner)
@@ -105,8 +106,8 @@ public class ItemsControlAutomationPeer : UIComponentAutomationPeer
             }
         }
 
-        (_itemPeers, _keptPeers) = (_keptPeers, _itemPeers);
-        _keptPeers.Clear();
+        (_itemPeers, _peersInUse) = (_peersInUse, _itemPeers);
+        _peersInUse.Clear();
         return children;
     }
 
@@ -115,6 +116,8 @@ public class ItemsControlAutomationPeer : UIComponentAutomationPeer
     protected internal virtual string NameOfItem(object item) => item switch
     {
         null => string.Empty,
+        _ when Owner is ItemsControl list && list.TryGetShownMember(item, out var member) =>
+            Convert.ToString(member, Languages.Culture) ?? string.Empty,
         string text => text,
         _ when item.GetType().GetMethod(nameof(ToString), Type.EmptyTypes)?.DeclaringType == typeof(object) => string.Empty,
         _ => item.ToString()
@@ -236,12 +239,12 @@ public class ItemsControlAutomationPeer : UIComponentAutomationPeer
             return CreateItemPeer(null);
         }
 
-        if (!_keptPeers.TryGetValue(item, out var peer) && !_itemPeers.TryGetValue(item, out peer))
+        if (!_peersInUse.TryGetValue(item, out var peer) && !_itemPeers.TryGetValue(item, out peer))
         {
             peer = CreateItemPeer(item);
         }
 
-        _keptPeers[item] = peer;
+        _peersInUse[item] = peer;
         return peer;
     }
 }

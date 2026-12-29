@@ -3,15 +3,14 @@ using Adamantium.Graphics.Core;
 using Adamantium.Imaging;
 using Adamantium.Mathematics;
 using Adamantium.UI.Core;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.Rendering;
 
-// The mica source: the desktop wallpaper decoded, shrunk (the shrink is the blur) and kept, so mica costs only a texture
+// The mica source: the desktop wallpaper decoded, shrunk (the shrink is the blur) and cached, so mica costs only a texture
 // sample, unlike acrylic's per-frame capture.
 internal sealed class WallpaperBackdrop : IDisposable
 {
-    // Long edge of the prepared copy; kept small, since the resulting blur also hides the frame lag while the window moves.
+    // Long edge of the prepared copy; small, since the resulting blur also hides the frame lag while the window moves.
     private const int PreparedLongEdge = 160;
 
     // How long a quiet desktop is trusted before the shell is asked again. Only a safety net: a change normally arrives
@@ -62,13 +61,12 @@ internal sealed class WallpaperBackdrop : IDisposable
             ArrayLayers = 1,
             MipLevels = 1,
             Samples = MSAALevel.None,
-            Format = Vulkan.Core.Format.R8G8B8A8_UNORM,
-            InitialLayout = ImageLayout.Undefined,
-            DesiredImageLayout = ImageLayout.ShaderReadOnlyOptimal,
-            ImageType = ImageType._2d,
-            ImageAspect = ImageAspectFlagBits.ColorBit,
-            ImageTiling = Vulkan.Core.ImageTiling.Optimal,
-            Usage = ImageUsageFlagBits.SampledBit | ImageUsageFlagBits.TransferDstBit,
+            Format = PixelFormat.R8G8B8A8_UNORM,
+            InitialLayout = TextureLayout.Undefined,
+            DesiredImageLayout = TextureLayout.ShaderRead,
+            ImageAspect = TextureAspects.Color,
+            ImageTiling = TextureTiling.Optimal,
+            Usage = TextureUsage.Sampled | TextureUsage.CopyDestination,
             Dimension = TextureDimension.Texture2D
         }, _pixels);
 
@@ -162,7 +160,7 @@ internal sealed class WallpaperBackdrop : IDisposable
 
         // The old texture may still be read by frames in flight, so it goes to the deferred queue rather than to
         // Dispose - the same rule the capture ring follows, and for the same reason.
-        if (_texture is IDisposable old && _device != null) _device.AddToDeferDisposeQueue(old);
+        if (_texture != null && _device != null) _device.AddToDeferDisposeQueue(_texture);
         _texture = null;
         _pixels = null;
         _picture = default;
@@ -206,7 +204,7 @@ internal sealed class WallpaperBackdrop : IDisposable
         try
         {
             // The decode is the cost - other formats in full, JPEG at an eighth but still read whole - so it is paid
-            // once and the result kept, the same trade the shader binary cache makes.
+            // once and the result cached, the same trade the shader binary cache makes.
             var cacheFile = CacheFileFor(path);
             if (TryLoadCached(cacheFile, out var cached, out picture, out width, out height)) return cached;
 
@@ -393,18 +391,18 @@ internal sealed class WallpaperBackdrop : IDisposable
         return dst;
     }
 
-    private static bool IsSixteenBit(Vulkan.Core.Format format)
-        => format == Vulkan.Core.Format.R16G16B16A16_UNORM || format == Vulkan.Core.Format.R16G16B16_UNORM;
+    private static bool IsSixteenBit(PixelFormat format)
+        => format == PixelFormat.R16G16B16A16_UNORM || format == PixelFormat.R16G16B16_UNORM;
 
-    private static bool IsBgr(Vulkan.Core.Format format)
-        => format == Vulkan.Core.Format.B8G8R8A8_UNORM
-           || format == Vulkan.Core.Format.B8G8R8A8_SRGB
-           || format == Vulkan.Core.Format.B8G8R8_UNORM;
+    private static bool IsBgr(PixelFormat format)
+        => format == PixelFormat.B8G8R8A8_UNORM
+           || format == PixelFormat.B8G8R8A8_SRGB
+           || format == PixelFormat.B8G8R8_UNORM;
 
     public void Dispose()
     {
         DesktopWallpaper.Changed -= OnDesktopChanged;
-        (_texture as IDisposable)?.Dispose();
+        _texture?.Dispose();
         _texture = null;
         _pixels = null;
         _prepared = WallpaperInfo.None;

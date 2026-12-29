@@ -6,7 +6,7 @@ using Adamantium.Wayland;
 namespace Adamantium.UI.Platforms.Wayland;
 
 /// <summary>The application's session with the compositor (xdg_session_management): windows added by name get back the
-/// place and size they had in the last run. Its id is kept in the user's state directory.</summary>
+/// place and size they had in the last run. Its id is saved in the user's state directory.</summary>
 internal sealed class WaylandSession
 {
     private readonly object sync = new();

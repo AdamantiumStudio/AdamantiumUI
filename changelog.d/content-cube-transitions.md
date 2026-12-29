@@ -11,7 +11,7 @@
 ### Changed
 
 - A content transition's duration (`TransitionDuration`, `TabControl.ContentTransitionDuration`) is NaN by default: the
-  transition's own length, a quarter of a second for a slide and 0.6 s for a cube's turn. A duration set is kept.
+  transition's own length, a quarter of a second for a slide and 0.6 s for a cube's turn. A duration set stays.
 - Content built in the background (`DeferContent`) is waited for a moment before a swap starts:
   `ContentPresenter.LoadingDelay` and `TabControl.LoadingDelay`, 0.15 s by default. Content ready by then comes in with
   the swap itself, as a cube's second face. Content that is late has its loading visual come in with the swap instead,
@@ -20,6 +20,6 @@
 
 ### Fixed
 
-- A page that slid out was held off to the side when the slide ended. Kept alive and brought in again by a transition
+- A page that slid out was held off to the side when the slide ended. Still alive and brought in again by a transition
   along another axis, such as a cube or a slide up, it came in from where the last slide had left it. A slide now lets
   each page's move go once it is over, as a cube's turn does.

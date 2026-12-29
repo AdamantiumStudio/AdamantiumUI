@@ -3,7 +3,7 @@
           xmlns:x="http://adamantium/ui/xaml/extensions"
           xmlns:local="clr-namespace:Adamantium.UI.Audio">
 
-    <!-- The catalog as a card, as the player is: the search, the country and the formats in a row; the columns' names;
+    <!-- The catalog as a card, as the player is: the search; the country and the formats under it; the columns' names;
          the stations, each with its genres, format, country and a button that adds it. A station the player does not
          play is faded, and its button off. Found by its rows' names. -->
     <Style Selector="StationCatalog">
@@ -20,18 +20,21 @@
                             BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
                             ClipToBounds="True">
                         <Grid RowDefinitions="Auto,Auto,Auto,*">
-                            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8" Margin="12">
-                                <TextBox Placeholder="{Localize AudioPlayerStrings.CatalogSearch}" ShowsClearButton="True"
+                            <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*,Auto" RowSpacing="8" ColumnSpacing="8"
+                                  Margin="12">
+                                <TextBox Grid.ColumnSpan="3" ShowsClearButton="True"
+                                         Placeholder="{Localize AudioPlayerStrings.CatalogSearch}"
                                          ShowsSearchIcon="True"
                                          Text="{TemplateBinding SearchText, Mode=TwoWay}"
                                          AutomationProperties.AutomationId="CatalogSearch"
                                          AutomationProperties.Name="{Localize AudioPlayerStrings.CatalogSearch}"/>
-                                <TextBlock x:Name="CountryLabel" Grid.Column="1" VerticalAlignment="Center"
+                                <TextBlock x:Name="CountryLabel" Grid.Row="1" VerticalAlignment="Center"
                                            Text="{Localize AudioPlayerStrings.CatalogCountry}"
                                            Foreground="{ObservableResource TextFillColorSecondary}"/>
                                 <!-- Any - none chosen - says so in its box as in its list. -->
                                 <!-- The list a set width: of the rows it shows, it would change as it scrolls. -->
-                                <DropDown Grid.Column="2" Width="170" DropDownWidth="260" ItemsSource="{TemplateBinding CountryChoices}"
+                                <DropDown Grid.Row="1" Grid.Column="1" DropDownWidth="260"
+                                          ItemsSource="{TemplateBinding CountryChoices}"
                                           Placeholder="{Localize AudioPlayerStrings.CatalogAnyCountry}"
                                           SelectedItem="{TemplateBinding Country, Mode=TwoWay}"
                                           AutomationProperties.AutomationId="CatalogCountry"
@@ -53,7 +56,7 @@
                                     </DropDown.ItemTemplate>
                                 </DropDown>
                                 <!-- Formats ticked in its list, applied by its body; its reset unticks all. -->
-                                <SplitButton Grid.Column="3" SelectionMode="Multiple"
+                                <SplitButton Grid.Row="1" Grid.Column="2" SelectionMode="Multiple"
                                              ItemsSource="{TemplateBinding Codecs}"
                                              SelectedItems="{TemplateBinding SelectedCodecs, Mode=TwoWay}"
                                              AutomationProperties.AutomationId="CatalogFormats">

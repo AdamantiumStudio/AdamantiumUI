@@ -48,6 +48,32 @@ public class AumlSharedValueTests
         Assert.That(errors, Is.Empty, "generated code did not compile: " + string.Join(" | ", errors.Select(d => d.ToString())));
     }
 
+    // ---- inside a template ----
+
+    // What a template builds is recorded as its parts; what a per-target factory in it builds is not - that runs for each
+    // target long after the template was built, and each call would add to the template's parts for as long as it lives.
+    [Test]
+    public void AFactoryInATemplateRecordsNoPartsOfIt()
+    {
+        var code = AumlCodegenHarness.Generate(StyleSetHeader +
+            "<Style Selector=\"Button\"><Setter Property=\"Template\"><Setter.Value><ControlTemplate>" +
+            "<Border><Border.ContextMenu><ContextMenu x:Shared=\"False\"><MenuItem/></ContextMenu></Border.ContextMenu>" +
+            "</Border></ControlTemplate></Setter.Value></Setter></Style></StyleSet>", out var errors);
+
+        Assert.That(errors, Is.Empty, AumlCodegenHarness.Errors(errors));
+
+        var factory = code.IndexOf("object Build_shared", System.StringComparison.Ordinal);
+        Assert.That(factory, Is.GreaterThan(0), "the menu has to be built by a factory");
+        var factoryEnd = code.IndexOf("return ", factory, System.StringComparison.Ordinal);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(code, Does.Contain(".AddPart("), "the template's own Border is not recorded as its part");
+            Assert.That(code.Substring(factory, factoryEnd - factory), Does.Not.Contain("AddPart("),
+                "the factory records what it builds for each target as the template's parts");
+        });
+    }
+
     // ---- the same directive on a resource DICTIONARY entry ----
 
     private const string DictionaryHeader =
@@ -73,6 +99,8 @@ public class AumlSharedValueTests
         Assert.That(code, Does.Contain("object Build_shared"), "the entry has to be built by a factory");
         Assert.That(code, Does.Contain("PerTargetValue"), "and the dictionary has to store that factory");
         Assert.That(code, Does.Contain("Add(\"Menu\""), "under its key, like any other entry");
+        Assert.That(System.Text.RegularExpressions.Regex.Matches(code, @"new [\w.:]*ContextMenu\(").Count, Is.EqualTo(1),
+            "the entry is built besides its factory, for nothing");
     }
 
     [Test]

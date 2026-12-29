@@ -16,17 +16,22 @@ using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Universes
 {
-    public abstract class UIUniverseOutput : UniverseOutput, IUniverseInputTarget
+    public abstract partial class UIUniverseOutput : UniverseOutput, IUniverseInputTarget, IDragBridge
     {
         private OutputCursor cursor;
         private IWindow scaleSource;
         private IInputComponent listenedInput;
         private UniverseInputListener inputListener;
+        private UniverseInputMethod inputMethod;
+        private Rectangle<float> inputMethodCaret;
+        private bool inputMethodEnabled = true;
+        // Guards the input method and what it was last told: told from the universe's thread, made on the surface's.
+        private readonly object inputMethodLock = new();
         private readonly List<IUIComponent> watchedAncestors = [];
         private readonly object ancestorsLock = new();
         private bool watchingAncestors;
         private PixelPoint heldFrom;
-        // Where the surface stands, kept by its own thread for the universe's to read.
+        // Where the surface stands, stored by its own thread for the universe's to read.
         private volatile SurfacePlacement placement;
         private LayoutManager placedBy;
 
@@ -63,8 +68,9 @@ namespace Adamantium.UI.Universes
             return new Vector2F(point.X, point.Y) * PixelsPerPoint;
         }
 
-        /// <summary>The host window's scale, pixels per point; 1 while the surface has no window.</summary>
-        protected float HostScale => HostWindow is { } window ? (float)window.DpiScale.X : 1;
+        /// <summary>The host window's scale in its monitor's own pixels per point; 1 while the surface has no window.
+        /// </summary>
+        protected float HostScale => (float)HostWindow.MonitorPixelsPerUnit();
 
         /// <summary>The host window moved to a screen of another scale; <see cref="HostScale"/> has the new one.</summary>
         protected virtual void OnHostScaleChanged()
@@ -100,7 +106,7 @@ namespace Adamantium.UI.Universes
         {
             OutputContext = context;
             InitializeInternal(context);
-            Description.PixelFormat = pixelFormat;
+            Description.Format = pixelFormat;
             Description.DepthFormat = depthFormat;
             Description.MsaaLevel = msaaLevel;
         }
@@ -111,6 +117,12 @@ namespace Adamantium.UI.Universes
             StopListening();
             listenedInput = InputComponent;
             inputListener = new UniverseInputListener(listenedInput, this);
+            lock (inputMethodLock)
+            {
+                inputMethod = new UniverseInputMethod(listenedInput, () => PixelsPerPoint);
+                inputMethod.Enable(inputMethodEnabled);
+                inputMethod.ShowCaret(inputMethodCaret);
+            }
             listenedInput.PointerMoved += OnPointerMovedOrLeft;
             listenedInput.PointerExited += OnPointerMovedOrLeft;
             listenedInput.AttachedToVisualTreeEvent += OnAttachedToVisualTree;
@@ -132,6 +144,7 @@ namespace Adamantium.UI.Universes
             if (scaleSource != null)
             {
                 scaleSource.DpiChanged -= HostDpiChanged;
+                scaleSource.DisplayPixelRatioChanged -= HostDpiChanged;
                 scaleSource.StateChanged -= HostStateChanged;
                 scaleSource = null;
             }
@@ -148,6 +161,11 @@ namespace Adamantium.UI.Universes
 
             inputListener.Dispose();
             inputListener = null;
+            lock (inputMethodLock)
+            {
+                inputMethod.Dispose();
+                inputMethod = null;
+            }
             listenedInput.PointerMoved -= OnPointerMovedOrLeft;
             listenedInput.PointerExited -= OnPointerMovedOrLeft;
             listenedInput.AttachedToVisualTreeEvent -= OnAttachedToVisualTree;
@@ -184,6 +202,34 @@ namespace Adamantium.UI.Universes
                 else
                 {
                     component.Cursor = value.ToCursor();
+                }
+            }
+        }
+
+        /// <summary>Asked from the universe's thread: put at the panel, by the panel's window, while it holds the keyboard.
+        /// </summary>
+        public override Rectangle<float> InputMethodCaret
+        {
+            get => inputMethodCaret;
+            set
+            {
+                lock (inputMethodLock)
+                {
+                    inputMethodCaret = value;
+                    inputMethod?.ShowCaret(value);
+                }
+            }
+        }
+
+        public override bool IsInputMethodEnabled
+        {
+            get => inputMethodEnabled;
+            set
+            {
+                lock (inputMethodLock)
+                {
+                    inputMethodEnabled = value;
+                    inputMethod?.Enable(value);
                 }
             }
         }
@@ -241,6 +287,7 @@ namespace Adamantium.UI.Universes
             if (scaleSource != null)
             {
                 scaleSource.DpiChanged -= HostDpiChanged;
+                scaleSource.DisplayPixelRatioChanged -= HostDpiChanged;
                 scaleSource.StateChanged -= HostStateChanged;
             }
 
@@ -248,6 +295,7 @@ namespace Adamantium.UI.Universes
             if (scaleSource != null)
             {
                 scaleSource.DpiChanged += HostDpiChanged;
+                scaleSource.DisplayPixelRatioChanged += HostDpiChanged;
                 scaleSource.StateChanged += HostStateChanged;
             }
         }

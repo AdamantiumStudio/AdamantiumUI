@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Core.Templates;
 using Adamantium.UI.Extensions;
 using NUnit.Framework;
@@ -116,6 +117,20 @@ public class RibbonCommandMenuTests
         Assert.That(command.ContextMenu, Is.Not.Null, "and the group builds its commands' menus from it");
     }
 
+    // As a theme states it: in its style of a type, whose values are defaults that others do not inherit unless said so.
+    [Test]
+    public void StatedByAThemesStyleOfAnAncestor_ItReachesTheGroup()
+    {
+        var command = Command("Save");
+        var style = new Style();
+        style.Selector.Types.Add(typeof(Window));
+        style.Setters.Add(new Setter("Ribbon.CommandContextMenuTemplate", MenuTemplate()));
+
+        Grouped(null, command, host => style.Attach(host));
+
+        Assert.That(command.ContextMenu, Is.Not.Null);
+    }
+
     // ...and a group that states its own overrides just itself, leaving the rest of the band on the ancestor's.
     [Test]
     public void AGroupsOwnTemplateWins()
@@ -142,7 +157,7 @@ public class RibbonCommandMenuTests
     }
 
     [Test]
-    public void AnAuthorsOwnKeyIsKept()
+    public void AnAuthorsOwnKeyStays()
     {
         var command = Command("Grid");
         Ribbon.SetQuickAccessKey(command, "ShowGrid");

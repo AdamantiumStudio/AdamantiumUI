@@ -9,7 +9,6 @@ using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Rendering;
 using Adamantium.UI.Rendering.Retained;
-using Adamantium.Vulkan.Core;
 using NUnit.Framework;
 
 namespace Adamantium.UITests.Rendering;
@@ -67,6 +66,42 @@ public class FillFringeRenderTests
         Assert.That(Alpha(pixels, edge, y), Is.InRange(1, 254), "the edge pixel must be partially covered (the fringe)");
         // One device pixel wide - at 4x too, which is the whole point of expanding in screen space.
         Assert.That(Alpha(pixels, edge + 1, y), Is.EqualTo(0), "the fringe must not reach a second pixel");
+    }
+
+    // A bar at zero: nothing to fill, and no line where its edge would be.
+    [TestCase(0, 40)]
+    [TestCase(40, 0)]
+    public void AFillOfNoArea_PaintsNothing(double width, double height)
+    {
+        var device = GpuTestDevice.Device;
+        var factory = new RenderUnitFactory(device, new StubResourceFactory());
+        using var renderer = new OffscreenTestRenderer(device, factory, Dim, Dim) { ClearColor = Colors.Transparent };
+        var content = new TestControl
+        {
+            RenderAction = s => s.DrawRectangle(Brushes.Red, new Rect(10, 10, width, height),
+                new Adamantium.ProceduralGeometry.CornerRadius(3))
+                .DrawRectangle(Brushes.Red, new Rect(100, 100, 40, 40)),
+            Bounds = new Rect(0, 0, Dim, Dim), RenderSize = new Size<double>(Dim, Dim),
+        };
+        Assert.That(renderer.RenderFrame(new VisualRoot(content, Dim, Dim)), Is.True, "off-screen frame must render");
+
+        using var img = renderer.RenderTarget.ResolveTexture.ToImage();
+        var pixels = new byte[(int)img.TotalSizeInBytes];
+        Marshal.Copy(img.DataPointer, pixels, 0, pixels.Length);
+        var painted = 0;
+        for (var y = 0; y < 60; y++)
+        {
+            for (var x = 0; x < 60; x++)
+            {
+                painted += Alpha(pixels, x, y) > 0 ? 1 : 0;
+            }
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(painted, Is.Zero);
+            Assert.That(Alpha(pixels, 120, 120), Is.EqualTo(255), "the one with an area is drawn");
+        });
     }
 
     private static Brush BrushNamed(string name) => name switch
@@ -269,7 +304,7 @@ public class FillFringeRenderTests
         public ITexture CreateTexture(TextureDescription description, byte[] pixelData) => throw new NotSupportedException();
         public ITexture CreateTextureArray(TextureDescription description, System.Collections.Generic.IReadOnlyList<byte[]> layers) => throw new NotSupportedException();
         public ITexture ImportSharedSurface(SharedSurfaceDescriptor descriptor) => throw new NotSupportedException();
-        public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, ImageLayout desiredLayout) => throw new NotSupportedException();
+        public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, TextureLayout desiredLayout) => throw new NotSupportedException();
         public FontRenderer GetFontRenderer(IGraphicsDevice graphicsDevice) => throw new NotSupportedException();
     }
 }

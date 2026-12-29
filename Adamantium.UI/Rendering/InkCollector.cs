@@ -7,7 +7,6 @@ using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.FX;
 using Adamantium.UI.Rendering.Payloads;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.Rendering;
 
@@ -37,9 +36,17 @@ internal sealed class InkCollector : SdfBatchCollector<InkSegmentItem>
         ProjectionParam = Effect.Projection;
         ViewportSizeParam = Effect.ViewportSize;
         TargetOriginParam = Effect.TargetOrigin;
-        ViewportOriginParam = Effect.ViewportOrigin;
         InstancesParam = Effect.InkSegments;
         TransformsParam = Effect.Transforms;
+    }
+
+    protected override void SetViewport(IGraphicsDevice device, Viewport<float> viewport)
+    {
+        // The shader finds a fragment's place from its pixel, so it needs the viewport as clip space spans it: with Y
+        // up, from its lower edge upwards.
+        var isYUp = device.IsClipSpaceYUp;
+        Effect.ViewportSize.SetValue(new Vector2F(viewport.Width, isYUp ? -viewport.Height : viewport.Height));
+        Effect.ViewportOrigin.SetValue(new Vector2F(viewport.X, isYUp ? viewport.Y + viewport.Height : viewport.Y));
     }
 
     /// <summary>THE one statement of what this batch draws - the render unit asks THIS, never its own copy.</summary>
@@ -50,12 +57,16 @@ internal sealed class InkCollector : SdfBatchCollector<InkSegmentItem>
 
         // A pen would be a border around the ink, which is not a thing ink has. Nothing to draw is not an error either:
         // a stroke with one point is a dot, which is a segment from a point to itself.
-        return p.Pen == null && ink.Count > 0;
+        return p.Pen == null && !p.IsOutlineAlone && ink.Count > 0;
     }
 
     public bool CanBatch(RectanglePayload p) => WantsBatch(p);
 
-    public bool TryAdd(RectanglePayload p, Matrix4x4F world, double opacity, Rect2D scissor, Rect logicalBounds,
+    /// <summary>How many records the stroke takes: one a point.</summary>
+    public static int RecordsOf(RectanglePayload p) =>
+        p.Brush is InkBrush { Points: { } points } ink ? Math.Max(1, Math.Min(ink.Count, points.Length)) : 1;
+
+    public bool TryAdd(RectanglePayload p, Matrix4x4F world, double opacity, Rectangle<int> scissor, Rect logicalBounds,
         int transformSlot = 0, int fadeSlot = -1, int clipSlot = -1)
     {
         if (p.Brush is not InkBrush ink || ink.Points == null) return false;
@@ -63,7 +74,7 @@ internal sealed class InkCollector : SdfBatchCollector<InkSegmentItem>
         const float eps = 1e-4f;
         if (Math.Abs(world.M12) > eps || Math.Abs(world.M21) > eps) return false;   // rotation/shear -> per-unit
 
-        var points = Math.Max(1, Math.Min(ink.Count, ink.Points.Length));
+        var points = RecordsOf(p);
 
         // One record per point, each drawing its segment's box, so only the ribbon is shaded. A fragment keeps a pixel
         // only if its segment is the nearest of the whole polyline, so overlaps blend once.

@@ -11,9 +11,12 @@
             <Setter.Value>
                 <ControlTemplate TargetType="local:AudioTrackItem">
                     <Grid x:Name="Row" ColumnDefinitions="28,*,120,64,34" AutomationProperties.Name="{TemplateBinding Title}">
-                        <TextBlock x:Name="Number" Text="{Ancestor local:AudioTrackItem, Number}" Foreground="{ObservableResource TextFillColorTertiary}"/>
-                        <TextBlock x:Name="Title" Grid.Column="1" Text="{TemplateBinding Title}" TextTrimming="CharEllipses"/>
-                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
+                        <TextBlock x:Name="Number" VerticalAlignment="Center"
+                                   Text="{Ancestor local:AudioTrackItem, Number}"
+                                   Foreground="{ObservableResource TextFillColorTertiary}"/>
+                        <TextBlock x:Name="Title" Grid.Column="1" VerticalAlignment="Center"
+                                   Text="{TemplateBinding Title}" TextTrimming="CharEllipses"/>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                             <TextBlock Text="{TemplateBinding Codec}" TextTransform="Uppercase"
                                        Foreground="{ObservableResource TextFillColorTertiary}"/>
                             <TextBlock x:Name="Dot" Text="·" Visibility="Collapsed"
@@ -22,6 +25,7 @@
                                        Foreground="{ObservableResource TextFillColorTertiary}"/>
                         </StackPanel>
                         <TextBlock x:Name="Length" Grid.Column="3" HorizontalTextAlignment="Right"
+                                   VerticalAlignment="Center"
                                    Text="{Ancestor local:AudioTrackItem, Duration, Converter={TimeSpanToClockTextConverter}}"
                                    Foreground="{ObservableResource TextFillColorTertiary}"/>
                         <TextBlock x:Name="Live" Grid.Column="3" HorizontalTextAlignment="Right" Visibility="Collapsed"
@@ -29,7 +33,7 @@
                                    FontWeight="SemiBold" VerticalAlignment="Center"
                                    Foreground="{ObservableResource SystemFillColorCritical}"/>
                         <!-- Takes it off the list, as the catalog's "+" puts a station on it; shown on the row pointed
-                             at and the one chosen, as players do, its place kept so the row does not move: every row
+                             at and the one chosen, as players do, its place held so the row does not move: every row
                              is as high as with it, which the list's rows, all of one height, rely on. -->
                         <!-- A line, not the minus sign: a glyph sits low in its box. -->
                         <Button x:Name="Remove" Grid.Column="4" Width="26" Height="22" MinWidth="0" MinHeight="0" Padding="0"

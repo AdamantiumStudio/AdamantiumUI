@@ -1355,7 +1355,7 @@
                             </ListBox.ItemTemplate>
                         </ListBox>
 
-                        <!-- The module last picked in the list, kept when the filter takes it out: what it is, what
+                        <!-- The module last picked in the list, even when the filter takes it out: what it is, what
                              it brings, and - under the rule - what can be done with it from where it stands. A question
                              comes up above the rule, in the free space. -->
                         <Border Grid.Column="2"
@@ -1660,7 +1660,7 @@
 
                 <RibbonGroup Header="{Localize RibbonShellStrings.View}" Icon="{ObservableResource ViewIcon}">
                     <!-- The state these show is the command's own, so this button, the one in the View tab and the one in
-                         the quick-access bar are three views of one value - not three values kept in step. -->
+                         the quick-access bar are three views of one value - not three values synchronized. -->
                     <RibbonToggleButton Content="{Localize RibbonShellStrings.Wireframe}"
                                         Icon="{ObservableResource WireframeIcon}"
                                         IsChecked="{Binding Commands.Wireframe.IsChecked, Mode=TwoWay}"
@@ -1852,28 +1852,28 @@
                                        Content="{Localize RibbonShellStrings.SelectGizmo}"
                                        Icon="{ObservableResource SelectGizmoIcon}"
                                        Ribbon.CanAddToQuickAccess="False"
-                                       IsChecked="{Binding Gizmo, Converter={conv:EnumToBoolConverter}, ConverterParameter=Select, Mode=TwoWay}"/>
+                                       IsChecked="{Binding Gizmo, Converter={EnumToBooleanConverter}, ConverterParameter=Select, Mode=TwoWay}"/>
                     <RibbonRadioButton AutomationProperties.AutomationId="MoveGizmo"
                                        GroupName="Gizmo"
                                        Content="{Localize RibbonShellStrings.MoveGizmo}"
                                        Icon="{ObservableResource MoveGizmoIcon}"
                                        MaxSize="Medium"
                                        Ribbon.CanAddToQuickAccess="False"
-                                       IsChecked="{Binding Gizmo, Converter={conv:EnumToBoolConverter}, ConverterParameter=Move, Mode=TwoWay}"/>
+                                       IsChecked="{Binding Gizmo, Converter={EnumToBooleanConverter}, ConverterParameter=Move, Mode=TwoWay}"/>
                     <RibbonRadioButton AutomationProperties.AutomationId="RotateGizmo"
                                        GroupName="Gizmo"
                                        Content="{Localize RibbonShellStrings.RotateGizmo}"
                                        Icon="{ObservableResource RotateGizmoIcon}"
                                        MaxSize="Medium"
                                        Ribbon.CanAddToQuickAccess="False"
-                                       IsChecked="{Binding Gizmo, Converter={conv:EnumToBoolConverter}, ConverterParameter=Rotate, Mode=TwoWay}"/>
+                                       IsChecked="{Binding Gizmo, Converter={EnumToBooleanConverter}, ConverterParameter=Rotate, Mode=TwoWay}"/>
                     <RibbonRadioButton AutomationProperties.AutomationId="ScaleGizmo"
                                        GroupName="Gizmo"
                                        Content="{Localize RibbonShellStrings.ScaleGizmo}"
                                        Icon="{ObservableResource ScaleGizmoIcon}"
                                        MaxSize="Medium"
                                        Ribbon.CanAddToQuickAccess="False"
-                                       IsChecked="{Binding Gizmo, Converter={conv:EnumToBoolConverter}, ConverterParameter=Scale, Mode=TwoWay}"/>
+                                       IsChecked="{Binding Gizmo, Converter={EnumToBooleanConverter}, ConverterParameter=Scale, Mode=TwoWay}"/>
                 </RibbonGroup>
 
                 <RibbonGroup Header="{Localize RibbonShellStrings.Primitives}" Icon="{ObservableResource PrimitivesIcon}">

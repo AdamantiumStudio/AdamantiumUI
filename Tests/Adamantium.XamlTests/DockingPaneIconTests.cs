@@ -86,7 +86,7 @@ public class DockingPaneIconTests
             Assert.That(named.Icon, Is.SameAs(icon), "the picture its key names");
             Assert.That(named.HasIcon, Is.True);
             Assert.That(unnamed.Icon, Is.Null);
-            Assert.That(unnamed.HasIcon, Is.False, "no room kept for an icon it has not");
+            Assert.That(unnamed.HasIcon, Is.False, "no room reserved for an icon it has not");
         });
     }
 }

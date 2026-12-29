@@ -45,9 +45,10 @@ internal static class DataGridColumnLayout
             fixedAndAuto += column.ActualWidth;
         }
 
-        // The stars share whatever the named widths left behind. An unbounded pass has no remainder to speak of, and
-        // neither does one where the fixed and Auto columns already overflow - both settle the stars at their minimum.
-        var remainder = double.IsInfinity(available) ? 0 : Math.Max(0, available - fixedAndAuto);
+        // The stars share whatever the strips at the left and the named widths left behind. An unbounded pass has no
+        // remainder to speak of, and neither does one where the fixed and Auto columns already overflow - both settle
+        // the stars at their minimum.
+        var remainder = double.IsInfinity(available) ? 0 : Math.Max(0, available - leading - fixedAndAuto);
         foreach (var column in columns)
         {
             if (!column.Width.IsStar || !column.IsShown) continue;

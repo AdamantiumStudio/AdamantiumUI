@@ -170,7 +170,7 @@ and are put here at a release.
 - A scenario checks what an element shows: `Brightness="150..255"` on `Expect` or `Wait` reads how bright the brightest
   hundredth of its pixels are in the window's frame, 0 to 255 - a picture drawn black, or not at all, reads near 0; one
   with something lit, high, however much dark space is round it.
-- `CanvasPicture.DrawUncopied` draws items themselves, not copies - items made for the picture and kept for no canvas -
+- `CanvasPicture.DrawUncopied` draws items themselves, not copies - items made for the picture and put on no canvas -
   so one that cannot be copied is drawn too: a PDF viewer's page thumbnails draw marks tied to text by it.
 - `Adamantium.UI.Remote`: a universe running in another process - the engine's universe host - shown in a
   `RenderTargetPanel`. `AddRemoteUniverses()` registers `IRemoteUniverseService`; its `ConnectAsync(pipeName)` gives
@@ -340,7 +340,7 @@ and are put here at a release.
   sent it.
 - A name and a comment on every canvas item: `ICanvasItem.Name` (short - what the list of everything on the plane
   calls it and what a search finds) and `ICanvasItem.Comment` (longer, shown apart in the inspector's own multi-line
-  field), both kept by a copy and in SVG (`data-adm-name`, `data-adm-comment`, and `<title>`/`<desc>` that other editors
+  field), both copied with it and in SVG (`data-adm-name`, `data-adm-comment`, and `<title>`/`<desc>` that other editors
   show and that are read back from theirs). The inspector edits both for one selected item; `ICanvasItem.TakesName` says
   whether the name line is offered - not for a wire, nor for a node standing for an application's object, which is
   called by its own title. A frame's name is what it says along the top: its Title line is now the name line.
@@ -362,7 +362,7 @@ and are put here at a release.
   curve, text, control and node tools as they begin; `SharesFrame(selection)` - whether what is selected is framed as
   one, with grips, or each thing by its own outline with none. Each answers as before by default.
 - Ink (`StrokeItem`) and text (`TextItem`) turn as shapes do (`ICanvasTransformed`): about the middle of their box,
-  picked and caught by a band where they are drawn, kept by a copy.
+  picked and caught by a band where they are drawn, carried over by a copy.
 - `WebViewOptions.ColorScheme` (`WebViewColorScheme`: `System`, `Light`, `Dark`): the color scheme every page is asked
   in - what its `prefers-color-scheme` reads - whatever the system's; the system's by default. In the system's dark one
   Chromium paints an empty page, as about:blank, dark; `Light` makes it white. The sandbox asks its pages in `Light`.
@@ -374,7 +374,7 @@ and are put here at a release.
   unless the window binds those keys itself. The page going elsewhere counts its matches again. The sandbox's Web tab
   keeps the search in its view model, so it outlives the view made again on another theme.
 
-- `ContentPresenter.ParkShown()`: parks the content it shows when that is kept between visits (`x:KeepAlive`), for the
+- `ContentPresenter.ParkShown()`: parks the content it shows when that is cached between visits (`x:KeepAlive`), for the
   next template's presenter to take up. A control of its own whose template holds a presenter calls it from its
   `OnTemplateRemoving` when another template follows; `TabControl` and `ContentControl` do, a `ContentControl` through
   its `ContentHost` (`PART_ContentPresenter`; `ScrollViewer` names its own). `ParkedVisuals.Release(owner, key)` lets go
@@ -388,12 +388,12 @@ and are put here at a release.
   two circles, a rectangle and a circle, a circle less one inside it.
 - `ZoomBox.PanBy(dx, dy)` moves what the box shows as a drag that far would, stopping at its edges; automation pans a
   zoom box as it pans a canvas (`adam-auto pan`, `<Pan>` in a scenario).
-- The downloads list outlives the run: `WebViewEngine.Downloads` is kept in the profile (`downloads.json`, written off
+- The downloads list outlives the run: `WebViewEngine.Downloads` is saved in the profile (`downloads.json`, written off
   the UI loop, by one run of the profile at a time; a record that cannot be read is left out, a file that cannot be
   read is set aside as `downloads.json.damaged`) and listed again by the next run - a download coming in when the
   application closed as interrupted (`WebDownloadInterruption.ApplicationClosed`), which `ForgetDownload` takes off and
   `Cancel` gives up, its part deleted. A `WebDownload` tells the page it came from (`PageAddress`), when it started and
-  completed (`StartTime`, `EndTime`), and whether `Resume` can be asked (`CanResume`: not of one kept from an earlier
+  completed (`StartTime`, `EndTime`), and whether `Resume` can be asked (`CanResume`: not of one left from an earlier
   run, which Chromium knows nothing of). `WebViewBridge.StartDownload(address)` downloads an http, https or `app`
   address from the page's browser as a link to it would, asked like any download - one from the list fetched again.
   `WebDownloadRequestedEventArgs.SaveInFolder(folder)` saves unasked, as a browser set to save straight to a folder
@@ -415,11 +415,11 @@ and are put here at a release.
   the disk - says why (`InterruptReason`) and is not finished: Chromium may resume it by itself, at the path given,
   unasked; `Resume` goes on with it, `Cancel` gives it up for good and deletes its part. Saved ones are listed in
   `WebViewEngine.Downloads` until `ForgetDownload`. A download outlives the page that started it: closed while one
-  comes in, the page is kept - shown nowhere, silent, blank - until the last is done or given up, an interrupted one
-  keeping it until it is resumed or cancelled; one still asked when its page closes is refused, and `Save` coming too
+  comes in, the page stays - shown nowhere, silent, blank - until the last is done or given up, an interrupted one
+  keeping it until it is resumed or canceled; one still asked when its page closes is refused, and `Save` coming too
   late says so. The sandbox's Web tab lists them under the page.
 - `WebViewEngine.StartAhead()`: Chromium started before the first page - CEF, and its processes (the GPU's, the
-  network's, a page's) kept up by a blank page shown nowhere until the first browser is made, which then shows its
+  network's, a page's) alive on a blank page shown nowhere until the first browser is made, which then shows its
   page without waiting for them to start. Until then they hold their memory; an application calls it as it starts.
 - `InfiniteCanvas.PlaneBounds`: the plane's edges. Empty - the default - leaves it endless, as before. With edges the
   camera stays on the plane through every move - drag, wheel, zoom, inertia, fit: scrolled no further than its edges,
@@ -427,7 +427,7 @@ and are put here at a release.
   zoom near an edge presses it to the edge. A finger or a dragging mouse pulls it a little past an edge against a
   growing pull and it springs back; a flick runs out past the edge and turns back on a spring in one motion. Scroll
   bars (`PART_HorizontalScrollBar`, `PART_VerticalScrollBar` in the canvas's template) show the camera along an axis
-  there is somewhere to go and move it. `ClampToPlane` says where a camera would be kept. The canvas's panel edits the edges.
+  there is somewhere to go and move it. `ClampToPlane` says where a camera would stay. The canvas's panel edits the edges.
 - `InfiniteCanvas.WheelMode` (`CanvasWheelMode.Zoom`, `Scroll`, `None`): the wheel zooms, as before, or scrolls as
   through a document - down and up, across with Shift or a tilted wheel, Ctrl with the wheel zooming - or does nothing.
   The canvas's panel chooses it.
@@ -524,19 +524,19 @@ and are put here at a release.
 - `BitmapImage.ApplyColorProfile`: the ICC profile a PNG, JPEG, TIFF or JPEG 2000 file holds is applied as it is
   read, its colors shown as the profile means them; off by default, the pixels taken as sRGB as stored. It can be set
   before or after `UriSource`, from markup too, and a relative `UriSource` is the application's, as an image path is.
-  A picture read again - a new `UriSource` or `ApplyColorProfile` changed - drops its kept frames, levels and texture
+  A picture read again - a new `UriSource` or `ApplyColorProfile` changed - drops its cached frames, levels and texture
   and says so (`BitmapImage.Reloaded`), and an `Image` showing it draws the new one. The sandbox's Image tab shows a
   wide-gamut picture and an sRGB one, each as stored and with its profile.
 - `Image.QualityLevel`: the quality a picture is drawn at - 0 the full one, each next one a JPEG 2000 quality layer
   less - beside `MipLevel`, which for a JPEG 2000 picture is its resolution; `Image.MipLevelCount` and
   `Image.QualityLevelCount` report what the source has, to bound a choice. A level is decoded off the UI thread, once,
-  and kept by the `BitmapImage` (`GetLevel`, `FindLevel`, `QualityLevelsCount`). `.jp2` and `.j2k` files load as any
+  and cached by the `BitmapImage` (`GetLevel`, `FindLevel`, `QualityLevelsCount`). `.jp2` and `.j2k` files load as any
   picture; the sandbox's Image tab shows two of them with a slider for each.
 - macOS theme: a small `Slider` (`Classes="Small"`), as a Mac's status bar has it - a 14 knob in the compact height,
-  its shadow kept clear.
+  with room for its shadow.
 - `WebView` (Adamantium.UI.WebView, Windows): a web page drawn by Chromium (CEF) off screen and shown by a
   `RenderTargetPanel` - no window of its own. `AddWebView()` registers the application's `WebViewEngine`; a view
-  model takes it from the container and a `WebView` binds its `Engine` to it. A view kept between visits
+  model takes it from the container and a `WebView` binds its `Engine` to it. A view cached between visits
   (`x:KeepAlive`) keeps its page: the browser is hidden while parked and closed once the view is let go. `WebViewOptions` name the profile folder and the locale. The
   sandbox has a "Web" tab. Where the device imports Chromium's own D3D11 texture on the same adapter, a frame is
   copied from it on the GPU instead of written from pixels in memory; `AllowSharedTexture` (on by default) lets it, and
@@ -582,7 +582,7 @@ and are put here at a release.
   (`WebFileDialogMode`, the field's `accept` as `WebFileFilter`s); `AnswerFromFileDialog` asks the platform's
   `FileDialog` and gives the page what was chosen; unhandled, the page gets no file - Chromium shows no window of its
   own. A site asking for the camera, the microphone, the screen, the device's place, notifications or the clipboard
-  asks through `WebViewBridge.PermissionRequested` (`WebPermission`); the answer - `Allow` or `Block` - is kept for the
+  asks through `WebViewBridge.PermissionRequested` (`WebPermission`); the answer - `Allow` or `Block` - is saved for the
   site in the profile, as a browser keeps it, listed by `WebViewEngine.SitePermissions` and taken back with
   `ForgetSitePermission`, after which the site is asked again; unhandled, it is refused and asked again next time.
   Anything else a site asks for is refused unasked. The sandbox answers files through the platform's dialog and asks
@@ -599,7 +599,7 @@ and are put here at a release.
   fill made ready to draw and its edge; changing or copying it afterwards throws. A body drawn from a snapshot of its
   mesh no longer holds the mesh as well.
 - `PropertyMetadata.WriteCheckCallback`: asked before a value is written to the property - from code, markup, a style,
-  a binding or an animation alike - to refuse it; a refused value leaves the property as it was and is not kept, as a
+  a binding or an animation alike - to refuse it; a refused value leaves the property as it was and is not stored, as a
   coercion would keep it to map again. An override that states none keeps the base's.
 - An `InfiniteCanvas` - the drawing board and the node graph - coasts on after a drag or a pinch let go while still
   moving, slowing to a stop; a pinch carries its zoom on about the fingers. A press catches the plane where it is, and
@@ -692,7 +692,7 @@ and are put here at a release.
   the arc of `125`), and whole turns (`720`) the whole ellipse - and up to the engine's
   `MathHelper.Arc.SweepRounding` past them, a ring summed from its shares; the sweep is read by the engine's own
   rule, `MathHelper.Arc.ReduceSweep`, as an ellipse's mesh is. `Ellipse.StartAngle` and
-  `SweepAngle` are kept as written - the start was held to no less than 0, the sweep to 0..360, so a start at twelve and
+  `SweepAngle` stay as written - the start was held to no less than 0, the sweep to 0..360, so a start at twelve and
   a sweep backwards could not be written - and `Ellipse.Span`, `EllipseGeometry.Span` and `EllipsePayload.Span` say what
   they cover. The batch takes a sweep backwards as the same cut gone round clockwise; a dashed or trimmed pen, which
   follows the way round, still goes to the tessellator. A whole ellipse's stroke, a ring's too, begins at its start and
@@ -730,14 +730,14 @@ and are put here at a release.
   it: it was dropped without a word.
 - Every binding takes `Culture` and `IsImmediate` in markup - `{Binding Price, StringFormat='{}{0:N2}', Culture=de-DE}`,
   `{Self Text, IsImmediate=True}` - as it did only in code. A `StringFormat` that starts with the escape `{}` drops it,
-  as WPF's does: it was kept, and the format then failed.
+  as WPF's does: it was left in, and the format then failed.
 - A type written in braces must be a markup extension: `{Name}` of any other type was made with `new` at every build;
   the build now reports it. The library's converters and the sandbox's derive
   from `ValueConverter` or `MultiValueConverter`.
 
 - A `NodeGraph` bound to an application's nodes follows them without walking the whole plane for each: a node put in
   draws only its own wires, a wire made or cut or a socket added only its own node's lines, and the host's own changes
-  no longer make it look for wires somebody drew; the wires are kept over the nodes, put back in that order once per
+  no longer make it look for wires somebody drew; the wires stay over the nodes, put back in that order once per
   frame. Nodes taken out - one, or all of a `Clear` - leave the plane in one change, and so do a `DrawingBoard`'s
   objects. Deleting or duplicating a selection (inside groups too), opening a graph file and taking a step back are one
   walk of the plane, and picking many items no longer searches the selection for each. A graph of 2000 nodes, a wire to
@@ -760,7 +760,7 @@ and are put here at a release.
 - **Breaking:** `UIUniverseOutput.TranslationKeys` and `MouseTranslationKeys` are gone: the translation of a panel's
   input to the engine's moved to one internal listener, which a universe of another process uses too.
 - `RenderTargetUniverseOutput` sends its frames through the engine's `SharedSurfaceProducer`, the ring of shared
-  surfaces it kept itself before; the panel sees no difference.
+  surfaces it held itself before; the panel sees no difference.
 - **Breaking:** a read-only property is written by the component itself, its heirs included, with the protected
   `SetReadOnlyValue`. Writing it any other way - `SetValue`, `SetCurrentValue` or `ClearValue`, by name, from a style or
   a trigger - throws. An attached property is never read-only: `Validation.HasError`, `Errors` and `Error` can be
@@ -771,7 +771,7 @@ and are put here at a release.
   160 frames instead of 76, 1.9 ms of the GPU a frame instead of 8.5); another brush keeps its curves. Strokes under a
   perspective join the stroke batch instead of a draw a contour: the shader reads their width and dashes off the plane
   as the matrix is now, the feather comes in the record, and the overlap tests take their corners divided by w. A
-  stroke's least projected scale reads the extent kept with its contours rather than walking every point.
+  stroke's least projected scale reads the extent stored with its contours rather than walking every point.
 - `WebViewOptions.ColorScheme` is `WebViewColorScheme.Application` by default, not `System`: pages follow the
   application's theme. With no application to follow they are asked in the light scheme; set `System` for the old way.
 - `IsEnabled` follows the ancestors, as WPF's: an element under a disabled one is disabled itself - to the keyboard,
@@ -779,7 +779,7 @@ and are put here at a release.
   the one DataContext comes from, so a template's parts and a popup's content follow their control; a window, an
   overlay one too, does not follow the one under it. The focus leaves an element as it is disabled. A disabled panel
   used to block only the pointer. It is `PropertyMetadataOptions.FollowsAncestors`, beside `Inherits`: a bool the
-  nearest ancestor holding it can only turn off, its own value kept. `FocusManager.LeaveHidden` is now `LeaveUnusable`.
+  nearest ancestor holding it can only turn off, its own value stays. `FocusManager.LeaveHidden` is now `LeaveUnusable`.
 - The themes' DataPager and SegmentedControl no longer fade whole when disabled: their buttons and segments are
   disabled with them and draw themselves so; the pager grays its labels, the segmented control its frame.
 - The buttons of a canvas's tool rail - a tool's, a family's and the rows of a family's list - and a pane's handles
@@ -874,7 +874,7 @@ and are put here at a release.
   where the check took the icon's place. A menu keeps the column only while one of its rows can be checked -
   `IsCheckable`, a command that has said whether it is on, or checked - and then on every row, so its labels start on
   one line and none moves as a check comes or goes on a row that says it can be checked (`MenuItem.ShowsCheckColumn`).
-  The icon column is kept the same way, while one of the rows has an icon (`MenuItem.ShowsIconColumn`): a menu with no
+  The icon column stays the same way, while one of the rows has an icon (`MenuItem.ShowsIconColumn`): a menu with no
   icon has no empty column. A row in no menu keeps the columns it needs. In every theme. The check mark is the theme's
   icon `MenuCheckIcon`, drawn in the row's color (`CurrentColor`) - grayed on a row that cannot be used, the on-accent
   color on a lit row - rather than a shape of each template's own.
@@ -953,8 +953,8 @@ and are put here at a release.
   tiles a curve fill is drawn from (`CurveTileTree`) were made on the loop thread, path after path.
   `Geometry.PrepareForDrawing` makes them and the outline on the calling thread - what recording the draw makes -
   and `PdfPageDrawing.PrepareForDrawing` does so for a page's paths, clips and soft masks on one worker to a core,
-  stopping when cancelled; a path that fails is left to its draw. The tree is made with every tile's list in one
-  buffer, a worker's buffers kept from tree to tree: for that map's 3.8 million pieces on one thread 0.6 GB, not
+  stopping when canceled; a path that fails is left to its draw. The tree is made with every tile's list in one
+  buffer, a worker's buffers reused from tree to tree: for that map's 3.8 million pieces on one thread 0.6 GB, not
   4 GB, the trees the same to the bit - the collections had stopped the whole process for 4.4 s; nothing is held
   once the page is prepared. The page, prepared on 24 cores, is ready 1.3 s after it is written, not 5.6 s;
   `PdfTimings` measures it.
@@ -985,7 +985,7 @@ and are put here at a release.
   question belongs to the one under way when that one's origin asks it, else to the page shown: the end of the page
   shown takes only what was asked of it. A navigation that comes to no page - a download, a stop - leaves nothing under
   way once loading stops. A question is taken for a refusal of the last answer only when the same navigation asks it
-  again, so an answer kept for a site is not forgotten as wrong when the next page of that site asks. The sandbox's sign-in scenario failed on this most
+  again, so an answer saved for a site is not forgotten as wrong when the next page of that site asks. The sandbox's sign-in scenario failed on this most
   runs, its start page being out on the network. It runs on a desktop of its own now, as the generated scenarios do,
   and posts its mouse to the application's own window there (`AutomationSession.DesktopName`, new).
 - In Graphite every flyout that asked for `FlyoutSurfaceFill` was see-through: a tool bar's overflow menu, a table's
@@ -1004,21 +1004,21 @@ and are put here at a release.
   own focus now.
 - `TreeDataGrid`: a cell selected in a branch that was shut landed on the row that moved up into its place; it goes
   with its row now. Cells selected below a branch opened or shut, the active cell, the Shift anchor and an open edit
-  move with their rows; an edit whose row went is cancelled, never written into another record. Rows made again -
+  move with their rows; an edit whose row went is canceled, never written into another record. Rows made again -
   sorted, a details panel opened, the source changed - find the selection, the active cell and the edit on their records.
 - A ribbon put away - collapsed, or in a collapsed part of the window, as when an application shows tool bars in its
   place - leaves Alt to the window: it showed key tips over the hidden strip and took the letters typed after Alt.
 - Command sources ask their commands again after `AnimationManager.Reset` even when asked before the next frame: a
   requery the reset dropped was taken as still waiting until a frame came, so in a run of tests the next test's
-  buttons kept the state they were made with. They ask at most once a frame also when a menu requeried at once in it,
+  buttons stayed as they were made. They ask at most once a frame also when a menu requeried at once in it,
   or a source asked again while they answered: that ask waits for the next frame.
 - A drop-down's row written in markup, chosen through automation before the list was ever opened, is selected and runs
   the drop-down's command; it was taken for no row of the list.
 - A window whose frame was held back for want of room in a batch draws it again: the next frame, its buffers grown,
-  was owed by nothing recorded, so the window kept the frame before until something else changed - and with two
+  was owed by nothing recorded, so the window showed the frame before until something else changed - and with two
   frames unshown the loop stopped recording at all, an application under automation never going idle. Seen when
   many pictures came at once: a PDF viewer's page thumbnails as another document opened.
-- Adamantium.Vulkan 1.3.1 and Slang 1.1.2: an empty string in a structure's field no longer runs past the marshalling
+- Adamantium.Vulkan 1.3.1 and Slang 1.1.2: an empty string in a structure's field no longer runs past the marshaling
   buffer.
 - A canvas's viewport part (`PART_Viewport`) cuts what it holds at its edge, whatever the template says: beside a
   panel of the template's own, a drawing wider than the view - a PDF sheet turned or zoomed - was drawn over the panel.
@@ -1027,7 +1027,7 @@ and are put here at a release.
   with an entry typed it still abandons that entry.
 - A download's name loses direction marks that change how it reads (a right-to-left override shows "invoice",
   override, "fdp.exe" as "invoiceexe.pdf") and dots and spaces at its end together, which Windows drops, so the file is
-  saved under the name kept. Cut to fit, it no longer splits a character or ends in a kind it did not have
+  saved under the name that remains. Cut to fit, it no longer splits a character or ends in a kind it did not have
   ("report.exe" + spaces + "pdf" was saved as "report.exe").
 - A read-only `NumericProperty` row shows its number as the editable row would: `Decimals` places, in the language's
   own way (`523,599` in Russian), not the raw `ToString()` of the value (`523.5987755`); objects that disagree leave it
@@ -1036,8 +1036,8 @@ and are put here at a release.
   element hidden, its layout being re-captured, or another window's (every window plays every fade). One the window
   gave a fade slot keeps fading in it; any other is left to the window that draws it.
 - An element shown again drew at the size it had while collapsed - a browser tab's busy ring stayed 0x0 - now and
-  then. An animation still turning under a collapsed element brought its layout back from the copy kept for a theme
-  swap, and the render thread then read the hidden chain off the interface thread, mid-layout, and kept what it read.
+  then. An animation still turning under a collapsed element brought its layout back from the copy stored for a theme
+  swap, and the render thread then read the hidden chain off the interface thread, mid-layout, and stored what it read.
   A hidden or removed element's copy now goes with it, and sorting the composited animations - every window's, in every
   window - reads only the layouts the window holds.
 - Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z undo and redo on a canvas wherever its focus is - on a button of its own bar or in
@@ -1045,11 +1045,11 @@ and are put here at a release.
   text entry inside answers them first for its own text; a tool in the middle of something takes the key and nothing
   happens; with nothing to take back the key goes on up to a canvas around it or the application's own undo. Ctrl held
   never picks a tool by its letter.
-- A tooltip follows the theme and its variant: the one card every tooltip is shown on, kept out of every window between
-  tips, came back in the theme the application started with - a dark card on a light theme. Anything kept out of every
+- A tooltip follows the theme and its variant: the one card every tooltip is shown on, out of every window between
+  tips, came back in the theme the application started with - a dark card on a light theme. Anything left out of every
   window while another theme came in is restyled as it joins a window again.
 - A canvas tool from another library shows what it is making as the pointer moves: the canvas draws the glass again
-  after each pointer event, key or text a tool handled and after a tool or one of its pointers is cancelled, not only
+  after each pointer event, key or text a tool handled and after a tool or one of its pointers is canceled, not only
   when the tool asked. A
   change of the snap mark draws only the glass again, not every layer.
 - A routed command about to run asks its binding again from where it came (`OriginalSource`, `Source`): a binding that
@@ -1110,7 +1110,7 @@ and are put here at a release.
 - A closed popup no longer keeps alive the lists it showed and their items, once its source changed: the render cache
   let go of the last clip owner only at its next frame, which a closed popup never draws; a scroll viewer's presenter
   held the panel it scrolled for after that panel left its content, until it was measured again; and a list's panel
-  that left the tree kept where every item stood. A game's code shown in the editor's Add component list could not be
+  that left the tree held where every item stood. A game's code shown in the editor's Add component list could not be
   unloaded.
 - A `TreeView` follows the member its `HierarchicalDataTemplate.ItemsSource` binding names: a node that gives another
   children collection - a folder's list read again from disk - is read again. A leaf that gained children shows its
@@ -1130,10 +1130,10 @@ and are put here at a release.
 - An item that is its own container - a menu row written in markup - keeps the visibility its author gave it: a list
   showed every such item it laid out, a row bound to hide itself too, and only shows again one it hid itself.
 - The frame verifier no longer raises an alarm on every pan of a canvas with text. It read where the tree has a glyph
-  from a copy of the placement's matrix kept on the text's unit, which a batched glyph never refreshes - only its
+  from a copy of the placement's matrix stored on the text's unit, which a batched glyph never refreshes - only its
   transform slot is written when the placement moves. It now reads the newest matrix the cache holds for the placement
   (`RenderCache.PlacedNow`), as the overlap tests already do.
-- A text long enough to be kept in a band (2048 glyphs and more) no longer runs out of glyphs when a canvas is panned
+- A text long enough to be drawn in a band (2048 glyphs and more) no longer runs out of glyphs when a canvas is panned
   past the band. The band was fitted with the same stale copy of the placement, so it went on covering where the text
   stood at the last walk; it is now fitted with the placement's newest matrix.
 - Batched draws keep the scene's order across every pair of batches. Each batch has one place in the flush order
@@ -1156,33 +1156,33 @@ and are put here at a release.
   own parents inside) is no longer reported as having found no ancestor: it is out of the tree with that part.
 - A resource looked up with no element asking finds the current theme's palette before the theme's dictionaries, as
   a lookup from an element always did: a key both declare had one value from an element and another without one.
-- A page kept between visits (`x:KeepAlive`) stays the same page when its `ContentControl` or `ScrollViewer` takes
+- A page cached between visits (`x:KeepAlive`) stays the same page when its `ContentControl` or `ScrollViewer` takes
   another template - a theme swapped - as a `TabControl`'s page does; it was let go and made again. A `ContentControl`
   left with no template shows its content itself, as before, and what was parked for it is let go. A page built in the
   background (`DeferContent`) is one page: built
   again while its tab was left and entered again, the first one is shown and the second let go; landing late while the
-  tab shows one, or for a template taken down, it is let go - before, it was kept beside the page shown for as long as
+  tab shows one, or for a template taken down, it is let go - before, it stayed beside the page shown for as long as
   the control lived, or took the place of the page parked there, its history gone. A page built in the background and
   let go unshown is discarded whole: a browser page in it was left running. One landing after its presenter was thrown
   away - its window closed - is let go, not hosted there for good. A header showing the same content as its body no
   longer takes the body's parked page, nor parks over it: each part of a template parks and takes only its own.
   `ParkedVisuals.MoveOwner` lets go of a view parked where the moved one lands; it was left there unreachable for good.
-- A tab's page kept between visits (`x:KeepAlive`) stays the same page when the `TabControl` takes another template -
+- A tab's page cached between visits (`x:KeepAlive`) stays the same page when the `TabControl` takes another template -
   its strip moved to another side. It was let go and made again: a browser tab loaded its page from scratch, its history and what
   was typed in it gone, and showed its address in place of its title until the page came back.
 - A component with a `ComponentUpdated` subscriber and no `PropertyChanged` one was not told its properties changed, so
-  a `GeometryGroup` or `CombinedGeometry` kept drawing a child as it was before the child changed; a group now watches
+  a `GeometryGroup` or `CombinedGeometry` still drew a child as it was before the child changed; a group now watches
   its children as a combined geometry does its operands.
 - An arc ending where it starts is left out and one with no radius is a straight line, as SVG reads them, instead of
   making the figure's points not numbers.
-- A `PathGeometry` or `GeometryGroup` processed again kept the triangles it was cut into before.
+- A `PathGeometry` or `GeometryGroup` processed again still had the triangles it was cut into before.
 - A fill's soft fringe keeps the points of the mesh it feathers. They went through `float` on the way, so far from the
   origin - past about 10,000, where a `float` steps by 0.001 - the fringe stood off the fill's edge.
 - A regular polygon with a ring thickness (`RegularPolygonGeometry.Build`) fills its band. It came out empty: its
   outline had no contour for the combination to read.
 - `PathGeometry` and `StreamGeometry` stroke their figures as given. A ring passing one point twice was stroked
   without its second pass, closed by a side it never had. A filled `PathGeometry` figure was stroked twice, and in an
-  even-odd `GeometryGroup` it was laid in twice and cancelled out.
+  even-odd `GeometryGroup` it was laid in twice and canceled out.
 - `ZoomBox.Reset()` holds: a wheel zoom still easing, or one waiting for its extent, no longer undoes it.
 - A style `BasedOn` another keeps its own value of a property the base sets too: a base's `{ObservableResource}`
   setter wrote its resource over the derived style's value when the resource came in or moved - a theme swap took
@@ -1195,9 +1195,9 @@ and are put here at a release.
   along the outer arc, back along the inner.
 - `CombinedGeometry` combines exactly outlines that cross, touch, overlap or run along one another. The two are laid
   over each other: every edge is cut wherever another crosses or touches it, and the pieces lying on one another are
-  made one. A piece is kept where the mode fills one side of it and not the other. Which side is filled is counted by
+  made one. A piece stays where the mode fills one side of it and not the other. Which side is filled is counted by
   winding: a ray from the piece's middle, across it, counts each operand's winding by the operand's own fill rule. The
-  kept pieces are joined into closed rings that part where they meet at a point, and the rings are filled by ear
+  remaining pieces are joined into closed rings that part where they meet at a point, and the rings are filled by ear
   clipping, face by face.
   - Before, shared edges were guessed at: a sector less the sector inside it hung the thread or filled the wrong side,
     and squares meeting along an edge drew that edge twice.
@@ -1209,13 +1209,13 @@ and are put here at a release.
   - The operands' own meshes are no longer changed by combining them.
   - Large shapes combine many times faster: 2000 points against 2000 took 16 s, now about 25 ms.
 - A page that asks before it is left - `beforeunload` - closes when its `WebView` goes: the question came to the view
-  again as the browser closed, and a view that answered "stay", or was gone and never answered, kept the browser and its
+  again as the browser closed, and a view that answered "stay", or was gone and never answered, held the browser and its
   process for good.
 - A rectangle, ellipse or regular polygon whose brush changes into one no batch can record drew nothing: it had been
   built for the batch and was left without a body of its own. It gets one - with its edge and outline - and is drawn;
   a path whose gradient fill stops being instanced draws its body and edge again. The edge of a sector or a framed
   rectangle spans its gradient over the body's box, so it takes the body's colors.
-- A regular polygon whose outline pen changed kept its old outline.
+- A regular polygon whose outline pen changed was still drawn with its old outline.
 - A `BitmapImage` made from pixels in memory was never drawn by `Image`: it did not count as loaded.
 - A group that blends by a mode inside a group that only cuts mixed with nothing: the cut is drawn apart from what
   lies under it. A cut holding such a group now starts from a copy of what lies under it and is laid back in its place,
@@ -1230,16 +1230,16 @@ and are put here at a release.
 - Wayland: NumLock is NumLock and Pause is Pause as a key's place (`PhysicalKey`) - NumLock came as Pause and Pause
   as nothing - and the keys past the main block (F13-F24, volume and media keys, the keypad's `=` and `,`, the
   Japanese conversion keys) have their places too.
-- `TabControl`: a view kept alive (`x:KeepAlive`) in a tab authored as a `TabItem` waits for its tab while another is
+- `TabControl`: a view that stays (`x:KeepAlive`) in a tab authored as a `TabItem` waits for its tab while another is
   shown; it was let go on every visit elsewhere and built again on the way back - a browser's page reloaded each time.
   It still goes when its tab is closed.
 - `adam-auto shot` takes the window's own frame, read back from what it drew - popups, adorners and hosted surfaces
   included - and cuts an element's picture from it; it drew the element again on its own, which left out the menus,
   drop-downs and tooltips over it.
 - A theme manager let go is collected with its theme and all its styles: it followed the OS appearance through a
-  static event that kept it - now only while it follows the system, and weakly - and the theme's resource routing
-  kept the theme.
-- `Grid.ColumnSpacing` stands between every two columns: a grid of one row lost it after its first column, and kept
+  static event that held it - now only while it follows the system, and weakly - and the theme's resource routing
+  held the theme.
+- `Grid.ColumnSpacing` stands between every two columns: a grid of one row lost it after its first column, and had
   it after its last.
 - What a template's markup binds stands at the template's level, as its plain values do: the template's triggers -
   a `DataTrigger` of a `DataTemplate` too - outrank it, where a `{Binding}` used to outrank every trigger; a control
@@ -1255,7 +1255,7 @@ and are put here at a release.
 - A tab strip of its own on a side, built on the theme's, shows its tabs after the strip moves there: the theme's
   template for the side was applied first and taken away again, and its panel, still serving the control, took the tabs
   out of the new strip. A template taken away now lets go of its panel.
-- Tabs bound to items keep a page each when their page asks to be kept (`x:KeepAlive`): one content template for all of
+- Tabs bound to items keep a page each when their page asks to stay (`x:KeepAlive`): one content template for all of
   them made the presenter re-point the first tab's page at every tab, so a page showed each tab in turn and loaded
   again.
 - A sharp corner of a rect, border, polygon or image drawn by its distance field is whole, and so is the square corner
@@ -1348,8 +1348,8 @@ and are put here at a release.
 
 - The shared meshes of instanced fills are held within a budget - a sixteenth of the device's memory - the ones drawn
   longest ago giving way past it, and let go ten seconds after nobody draws them, a still scene included: they were
-  kept until 600 frames had passed without them, and a scene that stops changing draws no frames. A vector map zoomed
-  across levels held a gigabyte of meshes and kept it; a map left on screen kept what it no longer showed. What was
+  cached until 600 frames had passed without them, and a scene that stops changing draws no frames. A vector map zoomed
+  across levels held a gigabyte of meshes for good; a map left on screen held what it no longer showed. What was
   retired before the scene went still is freed then, not when it moves again.
 
 - A fill's vertices take under a third of the memory: a point in 3D, 12 bytes - every fill maps its brush from the
@@ -1472,7 +1472,7 @@ and are put here at a release.
   logarithmic steps, so zooming in and out by the same number of notches takes the same time.
 - `IResourceFactory.UpdateTextureRegions`: writes new pixels into parts of a texture - atlas cells, map tiles - on the
   device that owns it.
-- `TextureArrayImage` and `ImageLayer`: a picture of many layers of one size, each written on its own, kept in one
+- `TextureArrayImage` and `ImageLayer`: a picture of many layers of one size, each written on its own, stored in one
   texture array that starts at 16 layers and grows as layers are taken - an atlas of map tiles or thumbnails. A
   rectangle, ellipse or regular polygon filled with an `ImageBrush` whose source is an `ImageLayer` draws that layer,
   turned or not, and shapes filled from layers of one image batch into one draw; other shapes, and the image drawn
@@ -1710,7 +1710,7 @@ and are put here at a release.
   (`Adamantium.UI.Themes.SplashTheme.Splash`, or one its markup names through `ThemeContext.Theme`), never the
   application's - its border does not take the application's accent either - and carries a close button
   (`ShowCloseButton`): closing it before the hand-over cancels the start - `UIApplication.StartupCancellation` is
-  cancelled (an `OperationCanceledException` for it ends the start quietly), the startup window is not shown and the
+  canceled (an `OperationCanceledException` for it ends the start quietly), the startup window is not shown and the
   application ends - and `Elapsed`, how long it has been up, for a ticking timer. It takes the keyboard while it is
   active, but it is never the application's `ActiveWindow`, so no dialog takes it for its owner. `UIApplication.HoldSplash` keeps it up until what it returns is
   disposed - for a start that opens its first window later, from work of its own - and `UIApplication.IsStarting`
@@ -1729,7 +1729,7 @@ and are put here at a release.
   shows each.
 - `IWindow.ShowDialogAsync()`: a native modal window - the application's other windows, those open when it is shown,
   take no input until it closes or is hidden, which ends the task (`IsModal` says so meanwhile); a window already closed
-  ends it at once. How they are kept from input is the platform's (`IWindowWorkerService.UpdateModal`): on Windows each
+  ends it at once. What stops their input is the platform's (`IWindowWorkerService.UpdateModal`): on Windows each
   is disabled while any modal window blocks it and enabled again before the last of them is hidden or goes, whichever
   thread closes it, so activation returns to the owner - unless something else disabled it, as a system file dialog
   does its owner; a modal window is never blocked itself, and a click on a blocked one gets the system's beep and
@@ -1906,7 +1906,7 @@ and are put here at a release.
   shown only once a color has been applied through "More colors".
 - `DropDownButton`, `SplitButton` and `ToggleSplitButton`: buttons that drop a list of their items, as `DropDown`
   does - `ItemsControl`s, the items written in place as `DropDownButtonItem`s or made for `ItemsSource` and shown by
-  `ItemTemplate` - but a picked item is an action, not a value kept: it runs its own command, then `ItemCommand` with
+  `ItemTemplate` - but a picked item is an action, not a value stored: it runs its own command, then `ItemCommand` with
   the item, and raises `ItemClick`; a row with no command of its own that `ItemCommand` cannot run for is drawn
   disabled and cannot be picked (`DropDownButtonItem.IsAvailable`) - its own `IsEnabled` is left to its author. Rows
   written in place take the button's data. A disabled button closes its list and does not open it. A press on the
@@ -1939,7 +1939,7 @@ and are put here at a release.
   the groups in the order they first appear, an item that comes later joining its own - in the band and in the
   drop-down, which titles each group with a `RibbonGalleryGroupHeader`, a row of its own across the cells that Up and
   Down step over. The sandbox's Materials gallery groups metals, stones and natural ones.
-- `TreeView.SelectedItems`: every node selected, kept in step with a view-model's list both ways - the tree writes
+- `TreeView.SelectedItems`: every node selected, synchronized with a view-model's list both ways - the tree writes
   into it what is clicked (Ctrl adding, Shift a run), and selects what is written into it, a node in a closed branch
   when its row comes. A node of the list written into `SelectedItem` becomes the one chosen last without letting the
   rest go.
@@ -2029,7 +2029,7 @@ and are put here at a release.
   time for a `TimeOnly`, both otherwise - edited in the picker for those parts - a calendar for a date, the times of a day for a time,
   both for both - or in a `DurationField`; a character typed on a cell opens the field with it, Enter keeps a part being
   typed, and an emptied field empties a property that can be empty. What is picked goes back as the type the record
-  holds, the record's own offset or kind kept - in a cell, in the strip for a new record and in an inspector alike: the
+  holds, the record's own offset or kind left - in a cell, in the strip for a new record and in an inspector alike: the
   write through the property turns the picker's `DateTime` into a `DateOnly`, a `TimeOnly` or a `DateTimeOffset`.
   `DataGridColumn.TextOf` is the value as a column reads it - what a search looks in, what the filter lists and
   compares, what a group is named by (`DataGridGroupHeader.KeyText`) and what a copy carries - and `ValueOfText` the way
@@ -2127,7 +2127,7 @@ and are put here at a release.
   formats of one's own as `byte[]` under their name - and `Contains` / `GetData` read one back. `IClipboard` has these
   as new members, so a clipboard of one's own implements them too. The Windows clipboard tries to open again for a
   moment when another application holds it, as one does right after every copy.
-- `xml:space="preserve"` in markup, as in WPF: on an element, or one around it, the white space of its text is kept as
+- `xml:space="preserve"` in markup, as in WPF: on an element, or one around it, the white space of its text stays as
   written - in a property element, in content and among inlines; `xml:space="default"` inside undoes it.
 - `FocusManager.ReturnsFocus`: a focus scope whose commands give the focus back - after a button, a drop-down, a
   segment or a gallery inside it has run its command, the focus goes back to the element that had it in the scope
@@ -2202,7 +2202,7 @@ and are put here at a release.
 
 - Named paragraph and character styles, as InDesign's: `ParagraphStyle` (`HorizontalTextAlignment`, `Margin`,
   `TextIndent`, `LineHeight` and the text's formatting) on `Paragraph.ParagraphStyle`, `CharacterStyle` on
-  `Inline.CharacterStyle`, each with `BasedOn`, kept as resources. A paragraph takes its style under what it sets itself
+  `Inline.CharacterStyle`, each with `BasedOn`, as resources. A paragraph takes its style under what it sets itself
   (field by field), an inline its character style over its paragraph's and under what it and the spans around it set
   themselves; the nearest inline's style wins. A hyperlink's underline and theme color yield only to a character style
   on the link or inside it, as in CSS: styles around it, and its paragraph's, add their lines to its underline and
@@ -2265,7 +2265,7 @@ and are put here at a release.
   by its own `Transform` - draws only what of the range is inside it: as in WPF it goes with the characters, and with
   `ClipFollowsTransform="False"` it stays, so they pass through it; of the effects over a character, the last that clips
   it does. A block counts its whole text, an inline from its own start. Only the drawing changes: the lines, the caret,
-  selection and hit testing stay. The effects are kept in the renderer's transform table, so a changed one - a frame of
+  selection and hit testing stay. The effects live in the renderer's transform table, so a changed one - a frame of
   an animation - is a few slot writes: the text is neither laid out, drawn again nor packed again, and allocates nothing
   of its own. An effect binds against its holder's data; name its transform to animate it, as any;
   `TextEffectResolver` splits one effect into one a character, for letters moved in turn. A text box has none: rich text
@@ -2318,7 +2318,7 @@ and are put here at a release.
 - `Paragraph` in a `TextBlock`'s inlines, as HTML's `p`: it starts on lines of its own, and the inlines between
   paragraphs make a paragraph of their own unless they hold nothing but white space. `HorizontalTextAlignment` (null
   takes the block's), `Margin` (left and right keep its lines from the edges, top and bottom are the room above and
-  below it - between two paragraphs only the larger is kept), `TextIndent` (the first line's; negative hangs it out)
+  below it - between two paragraphs only the larger is used), `TextIndent` (the first line's; negative hangs it out)
   and `LineHeight` (NaN takes the block's); its inline formatting goes to its inlines as a span's does. It stands only
   directly in the block: in a span the build reports it, and adding one to a span throws. Its end is copied as a new
   line.
@@ -2414,7 +2414,7 @@ and are put here at a release.
     trace, and a compile error in a step, point at the `.ascenario` line.
   - **Checks at build.** The build checks the schema, every selector path and steps that cannot run (a drag without
     its points, an `Expect` with nothing to check). It also refuses two scenarios of one name, a project without the
-    application, and scenarios kept outside a test project. Each is an error at the file's line (`AUS000`-`AUS010`).
+    application, and scenarios placed outside a test project. Each is an error at the file's line (`AUS000`-`AUS010`).
   - **Where the tests run.** They are in the category `Scenario` and run one at a time. They need a desktop and a GPU,
     so CI leaves them out: run them with `dotnet test --filter TestCategory=Scenario`. The sandbox's 40 scenarios
     are in `Tests/Adamantium.UI.Sandbox.Tests/Scenarios`.
@@ -2645,7 +2645,7 @@ and are put here at a release.
   scrolling to it if it is out of the window, instead of at the container last focused, which by then showed another
   row.
 
-- `ItemsControl.KeyboardIndex`: the place of the item the keyboard is on, kept as its index rather than its container,
+- `ItemsControl.KeyboardIndex`: the place of the item the keyboard is on, stored as its index rather than its container,
   and moved with inserts, removes and moves. Every focusable items control now does what only the tree did: a focused
   row scrolled out of a virtualizing panel leaves the focus with the list instead of riding its container onto another
   row (or being lost when the container is parked), and the row scrolled back takes the focus again, with the ring only
@@ -2748,7 +2748,7 @@ and are put here at a release.
 
 - Text written straight into markup among inlines, as WPF's: `<TextBlock>Hello <Bold>world</Bold></TextBlock>`
   holds runs, `<Run>text</Run>` is its text. White space collapses to one space, the ends of the content are trimmed,
-  and none is kept around a `LineBreak`. The build, the designer's loader and the language server read it alike
+  and none is left around a `LineBreak`. The build, the designer's loader and the language server read it alike
   (`[Content]` on `TextBlock.Inlines` and `Run.Text`; `ContentWrapperAttribute` names the type text is wrapped in,
   `TrimSurroundingWhitespaceAttribute` the elements white space is dropped around).
 
@@ -3033,10 +3033,10 @@ and are put here at a release.
   the top-left corner of the primary screen.
 - A window comes back where it was closed: on the same screen, wherever that screen has been moved, at its place and size,
   maximized if it was (`RemembersPlacement`, on by default; `PlacementKey` for several windows of one type). A screen no
-  longer connected leaves it to `StartupLocation`. The places are kept by `IWindowPlacementStore` - by default
+  longer connected leaves it to `StartupLocation`. The places are saved by `IWindowPlacementStore` - by default
   `FileWindowPlacementStore`, a file in the user's local application data - and dialogs in windows are not remembered.
 - `Displays.Screens`, `VirtualScreen` and `IsOnScreen` (`ScreenInfo`: id, bounds, work area, scale), told by the
-  platform's `IDisplayPlatform` registered on `Displays.Platform` - monitors are output, kept apart from the input
+  platform's `IDisplayPlatform` registered on `Displays.Platform` - monitors are output, separate from the input
   settings of `PlatformSettings` - and `IWindowWorkerService.RestoreBounds`.
 - `IRegionManager.NavigateToAsync<TViewModel>(regionName, ...)`: a named region navigated in one call. A region no
   control has declared yet is created, and the control that declares it later shows what it navigated to.
@@ -3070,7 +3070,7 @@ and are put here at a release.
   passed in as `DockingRegion.KeyParameter`, so a document is never open twice. A document a region opened is disposed
   when it is closed, if it is `IDisposable`.
 - `DockingArea.ResetLayout` and `DockingWorkspace.Reset`: back to the arrangement written in markup, closed tools
-  brought back, open panes kept, closed documents left closed. `DockingWorkspace.SaveAs(name)`, `Apply(name)` and
+  brought back, open panes left open, closed documents left closed. `DockingWorkspace.SaveAs(name)`, `Apply(name)` and
   `Layouts`: named arrangements, which the application keeps where it keeps its settings.
 - `DockingArea.LayoutVersion` (`DockingWorkspace.Version`) is written into a saved layout; one saved under an older
   version goes through `PaneMigrating` on load, which gives a renamed pane its new id. `DockingLayoutSerializer`
@@ -3166,7 +3166,7 @@ and are put here at a release.
   way (`BitmapImage.LoadsInFlight`, `LoadsFinished`) - and the frame showing that drawn. `IdleBlocker` says what it is still waiting on. An animation that never ends counts as
   idle: one that loops forever, and a ticker registered with `AnimationManager.AddEndlessTicker` (a caret's blink, an
   animated picture). Automation waits for it after every action instead of for two frames, and `adam-auto` says what
-  kept the application busy when it does not settle.
+  made the application stay busy when it does not settle.
 - `TypeOfAttribute` and `MarkupFileAttribute` say what a markup value may name. `[TypeOf(typeof(StyleSet))]` on a
   `Type`-valued property admits only types derived from that base - `StyleInclude.Source` takes style sets,
   `ResourceLink.Source` resource dictionaries - and the build and the live preview reject any other type, naming the
@@ -3272,7 +3272,7 @@ and are put here at a release.
   `adam-auto dock <pane> top|left|bottom|right|fill|none [--beside <pane>]`, `dock` to expect,
   `AutomationElement.DockAsync`.
 - Windows move and resize through automation (the Transform pattern) while they are neither minimized nor maximized;
-  so does an `OverlayWindow`, kept inside the window it is shown over, and a floating `CanvasPane` - moved as its grip
+  so does an `OverlayWindow`, staying in the window it is shown over, and a floating `CanvasPane` - moved as its grip
   and widened as its edge would. `adam-auto move` / `resize` take them like any other element.
 - Selections of many through automation: `ISelectionItemProvider.AddToSelection` and `RemoveFromSelection` add an item
   to what is selected and take it out, leaving the rest - in a list, a tree, a data grid's rows and cells and on a
@@ -3322,7 +3322,7 @@ and are put here at a release.
   classes on a component instead of the strongest replacing the rest: `Classes="x"` under `Classes="y"` gives `x y`. A
   `{Binding}` or a resource for `Classes` still sets the collection, and setters' classes go into the one it sets.
 - A stroke of solid lines, and of dashes with flat ends, keeps only its points: its vertex shader works out each
-  vertex of the ribbon where it is drawn, at whatever width and scale, so nothing is expanded or kept per vertex - about
+  vertex of the ribbon where it is drawn, at whatever width and scale, so nothing is expanded or held per vertex - about
   16 bytes a point instead of the ribbon's 264 (miter) to 2 376 (round join) - and a width or zoom that changes every
   frame costs nothing. Flat-ended dashes are a mask along the line's length, feathered like its edge, joined at a
   corner only where a dash runs on through it, an odd pattern taken twice; dashes with shaped ends, fitted dashes and
@@ -3343,9 +3343,9 @@ and are put here at a release.
   of a dispatch and a draw per contour. Dashes fitted to a closed contour keep a draw per contour, as they are
   stretched to it. The output a dashed contour reserves is bounded by the periods of its pattern rather than by its
   shortest dash, so a pattern of short marks far apart no longer reserves a hundred times what it draws.
-- A fill's antialiased edge is kept as one 40-byte record per edge instead of six 24-byte corners; the vertex stage makes
+- A fill's antialiased edge is stored as one 40-byte record per edge instead of six 24-byte corners; the vertex stage makes
   the corners. With the body of an instanced fill now sharing the mesh copy its instances are drawn from, and the
-  shared meshes kept at their exact size rather than rounded up to a power of two, a map tile of 2 300 areas holds
+  shared meshes stored at their exact size rather than rounded up to a power of two, a map tile of 2 300 areas holds
   about 5 MB for drawing instead of 13.
 - A continuous GPU stroke of many contours - a map's roads, a chart's series - is expanded by one compute dispatch and
   drawn by one draw instead of one of each per contour: its contours' points lie one after another with a table of
@@ -3356,10 +3356,10 @@ and are put here at a release.
 - `CursorType.SizeEWE` and `Cursors.SizeEWE` are renamed `SizeWE`, the west-east resize arrow, as `SizeNS` is the
   north-south one; markup writes `Cursor="SizeWE"`. `Cursor="SizeEWE"` is no shape any more, so markup takes it as
   the path of a cursor file, which is not found.
-- No state is kept per thread. A transform tells its holders from a list of its own; a text style passes the styles
+- No state is stored per thread. A transform tells its holders from a list of its own; a text style passes the styles
   its news has gone through on with it, so a chain set in a loop still hears once; a binding tried once more knows it
   is being retried; a routed command handed on from one focus scope to the next counts the hand-ons in its arguments;
-  the compositor folds the animations of one transform without a table kept between frames. A region's navigation no
+  the compositor folds the animations of one transform without a table carried between frames. A region's navigation no
   longer waits for the one it overtook: that one is canceled and applies nothing - it checks after every hook, the
   page it was leaving included - so a navigation started from a hook of the region needs telling apart from no other.
 - A ribbon's contextual group names its tabs from the tab row, just before them, and no longer from a band over them:
@@ -3410,8 +3410,8 @@ and are put here at a release.
   letters drawn in Inter. The extension is 0.3.5.
 - `Adamantium.Vulkan` 1.1.0 and `Adamantium.Vulkan.ShaderObjectLayer` 1.0.1: an application gets the shader-object
   layer, for GPUs whose driver has no shader objects.
-- Enter in a single-line `TextBox` is no longer kept by the box: what is subscribed to `EnterPressed` keeps it by
-  setting `Handled`, and an Enter nothing kept goes on up to the default button (`IsDefault`) of the `Window` or
+- Enter in a single-line `TextBox` is no longer taken by the box: what is subscribed to `EnterPressed` keeps it by
+  setting `Handled`, and an Enter nothing took goes on up to the default button (`IsDefault`) of the `Window` or
   `Popup` the box is in, as in WPF - a card's address field submits the card. `NumericUpDown` and `PropertyRow` keep
   an Enter whose value they refuse and pass on one they took in, an editable `DropDown` keeps the Enter that picks
   from its open list, a grid cell's editor every Enter, and a `TreeDataGrid` acts only on an Enter from itself, a cell
@@ -3631,7 +3631,7 @@ and are put here at a release.
   `KeyboardNavigation.MoveInto(container, ringVisible)` moves the focus in with or without it.
 - A focused element that stops being shown hands the focus to its nearest ancestor that can take it, or lets it go
   when there is none (`FocusManager.LeaveHidden`), and a window coming back does not return the focus into a hidden
-  element. Keys used to go on into a hidden button - a game's menu closed by its Continue button kept them all.
+  element. Keys used to go on into a hidden button - a game's menu closed by its Continue button took them all.
 - `RenderTargetPanel` holds the controls laid over the picture as its children. Only input aimed at the panel itself
   reaches the universe, and a key the universe takes while it is running is not acted on further up: an arrow turns the
   camera instead of moving the focus off the panel. Keys are left to the interface while the simulation is paused.
@@ -3655,7 +3655,7 @@ and are put here at a release.
   builds Debug. An existing checkout can delete the old `artifacts/bin/Debug`, `Release`, `net10.0` and
   `netstandard2.0` folders once.
 
-- Window places (`FileWindowPlacementStore`) and the sandbox's canvas and docking layouts are kept in
+- Window places (`FileWindowPlacementStore`) and the sandbox's canvas and docking layouts are saved in
   `ApplicationData.Folder`. The sandbox's layouts move there from `%LocalAppData%\Adamantium`, so the sandbox opens
   once with its default layout.
 - `adam-auto`'s one-off commands go through the same typed API as tests do. Some input used to crash the tool; it now
@@ -3680,7 +3680,7 @@ and are put here at a release.
     unit and the layer sit, how each fades and is clipped, the brushes it paints with, the masks of layers inside it, and
     the glyphs landed in the font atlas. A layer that moves, or whose subtree the compositor moves, is drawn again, as
     is one in a frame where a brush was repainted after the frame began.
-  - **What is never kept.** A subtree with anything that changes with time or loads later is drawn every frame:
+  - **What is never cached.** A subtree with anything that changes with time or loads later is drawn every frame:
     images, tile and pattern brushes, noise, materials, living auras, copies drawn by `RenderClones`, text whose glyphs
     are still being rasterized. A frame that walks the tree draws every layer again.
   - Each layer has one texture more than there are frames in flight, so the one written is never one an earlier frame
@@ -3908,31 +3908,31 @@ and are put here at a release.
 - Text drawn with no solid-color foreground - none set, or a gradient where the text is drawn on its own - failed the
   whole frame; it now draws nothing.
 - `Classes` of a component that never had them set was one collection shared by every component: a class added to it
-  in code reached all of them and restyled none. Each component now has its own, made when first asked for and kept
+  in code reached all of them and restyled none. Each component now has its own, made when first asked for and staying
   beneath a value markup or code sets; a class added to it restyles the component.
-- A bevel join kept room for a round one's disc - 48 vertices a point where it writes 6.
+- A bevel join reserved room for a round one's disc - 48 vertices a point where it writes 6.
 - A batch of dashed contours let each reserve the batch's whole output; each now reserves no more than a contour alone
   may write.
-- A mitred GPU stroke lost both segments at a point where the line turned exactly back on itself; they now meet flat.
+- A mitered GPU stroke lost both segments at a point where the line turned exactly back on itself; they now meet flat.
 - A cut dash pattern of an odd count, offset by more than its length, started with its runs on and off the wrong way
   round.
 - A dash animated by its phase jumped once a loop where an entry was shorter than a pixel.
 - A stroke of one contour past 32 768 points blended twice at the joins of its later pieces.
-- A `DropDown` whose list was replaced under its choice kept showing a row the list no longer had - "Column 1" over
+- A `DropDown` whose list was replaced under its choice went on showing a row the list no longer had - "Column 1" over
   a list of "Name" and "Sum". As a `ListBox` and a `SegmentedControl` do, the choice now follows its item to where it
   stands, or its value to the new row that holds it - a `SelectedValue` named before its row too - and is cleared when
   neither is there - an emptied list too, as WPF's. A row added never takes the choice away, so items added one by
   one from markup reach a `SelectedIndex` named before them without clearing it on the way, and a `SelectedItem` named
   before its list comes is chosen when its row does. Nobody picked anything, so its `Command` does not run; a command's value the new list lacks is shown
   as the command reports it.
-- A stroke drawn on the CPU threw a mitred corner out without end where the line turned nearly back on itself -
+- A stroke drawn on the CPU threw a mitered corner out without end where the line turned nearly back on itself -
   common in map data: a corner of a 10-pixel pen reached a thousand pixels past it. Its tip now reaches no farther than
   four half-thicknesses, as the GPU stroke already clamped it.
 - A card opened from a menu's item left the focus nowhere when it closed: the item it had the focus from was gone with
   its menu. `FocusReturn.Restore` takes the element the overlay stands on and, the opener gone, gives the focus to what
   had it last in that element's focus scope - the field the menu was opened from; a popup passes its place in the tree.
 - An element drawing many geometries - a map's tiles - that gained or lost one before the others handed every
-  geometry after it to its neighbour's unit, and each was frozen, edged and stroked anew: dragging a vector map
+  geometry after it to its neighbor's unit, and each was frozen, edged and stroked anew: dragging a vector map
   stalled the drawing thread for seconds. A geometry now goes back to the unit that already drew it, wherever it
   stands; the edge's hole test also skips contours whose box cannot hold the probe. A `MeshGeometry` with its
   `Boundary` gets its fill ready for drawing - vertices, edge, antialiasing ring - where it is processed, on the worker
@@ -3947,12 +3947,12 @@ and are put here at a release.
   of 20 points took 26 s to process and filled nothing. Only filled figures are cut now, as in `PathGeometry`; the
   others are stroked as given (about 50 ms for the same lines), an open figure staying open.
 - A closed contour of two points stroked with miter joins drew from NaN vertices; it is drawn open now.
-- The depth a translucent stroke clears for its union fell short of a mitred corner's tip when zoomed out.
+- The depth a translucent stroke clears for its union fell short of a mitered corner's tip when zoomed out.
 - A key that types into a focused text field ran the gestures of what holds the field: a minus typed into a field
   placed on a map zoomed the map out. The elements around a text entry no longer take its typing keys for their key
   bindings or command gestures; the field's own bindings, and Ctrl or function keys, reach them as before.
 - A discarded menu item stayed alive for as long as the view-model whose elements its submenu showed: the panel of the
-  submenu kept them as its children, and each kept the panel - and through it the discarded menu - as its parent. A
+  submenu held them as its children, and each held the panel - and through it the discarded menu - as its parent. A
   panel gone for good now lets go of what it only showed for another.
 - An animated `Image` ignored its `Viewport`: the frame was drawn whole into the fitted frame, so a cropped animated GIF
   showed the whole picture, and `UniformToFill` squeezed it instead of cutting it. An animation is now laid into its
@@ -3975,7 +3975,7 @@ and are put here at a release.
   taken from its ancestors when it changes, and each element told compares what it read with what it reads. An
   element cut off from the ancestor whose brush it drew with lets go of that brush, and a brush is taken and let go by
   what an element's value actually was and becomes, so no path leaves one held twice or held by an element it left.
-- The page of a tab not selected during a theme swap kept the old theme when its tab was selected afterwards, and its
+- The page of a tab not selected during a theme swap was in the old theme when its tab was selected afterwards, and its
   colors no longer followed dark and light: only the page itself took the new theme, not what is on it.
 - After a second theme swap a tab no longer belonged to its TabControl: the strip of the old template let go of a tab
   the strip of the new one already showed.
@@ -3992,8 +3992,8 @@ and are put here at a release.
 - An item dragged within a list whose `DragDrop.InsertionCue` is `None` - one that keeps an order of its own - stays
   where it is: with no insertion point the drop took it out and appended it at the end. The drag over its own list
   shows that nothing would happen; dropped into it from another list, it lands as before.
-- A tab put into a `TabControl` before the selected one leaves the selection on that tab; the control kept the index,
-  which selected its neighbour.
+- A tab put into a `TabControl` before the selected one leaves the selection on that tab; the control held the index,
+  which selected its neighbor.
 - A tab dragged along a strip that pans keeps its title and its bar: past the visible part, its container was parked
   from under the pointer, leaving the gap empty and the bar where it had been. Let go far from where it started, it
   settles straight into its new place: the settle was summed from the widths of the tabs it passed, and those the strip
@@ -4025,20 +4025,20 @@ and are put here at a release.
   application opening its first window from its own start had to hold it by hand. `IWindow.Displayed` is raised when
   the window comes on screen and `IWindow.Hidden` when it is hidden, and a window opened by window navigation is
   returned once it has come on screen or been hidden - so the window it replaces goes then, rather than leaving nothing
-  in its place meanwhile; one closed before it came on screen fails the opening, and a cancelled wait leaves the window
+  in its place meanwhile; one closed before it came on screen fails the opening, and a canceled wait leaves the window
   open. A splash left up does not keep an application that ends with its last window running.
 - Docking: a tab folded against a side has its icon above its turned label, upright, in Fluent, Graphite and MacOs;
   the icon stood beside the label in the row, as on a tab lying flat.
 - Docking: a panel put away from the top or the bottom where it ran across the whole area shows, revealed, and comes
   back, pinned, across it again; it showed and came back under the center column only. `PaneGroupNode.RestoresAcross`
-  says which, kept in a saved layout; one put away from under the center comes back under it, however many bands
+  says which, stored in a saved layout; one put away from under the center comes back under it, however many bands
   across the whole area were docked since (`DockingLayout.FindCenterColumn`).
 - A dialog or an overlay asked for while the application is not in front shows over its last window shown: it showed
   nowhere, and the dialog answered at once, when no window of the application was active and the main one was not
   set - a window opened by window navigation is not the main one. `IUIApplication.FrontWindow` is the window they go
   over.
 - Ribbon: a command that is off no longer answers the pointer, and a `RibbonToggleButton` that is on but off shows its
-  accent dimmed, as a plain toggle does; it kept its full accent and lit up under the pointer. One that is on keeps its
+  accent dimmed, as a plain toggle does; it had its full accent and lit up under the pointer. One that is on keeps its
   accent under the pointer - a notch dimmer in Fluent - instead of the neutral hover fill under the accent's white text.
 - A drop tells where it landed in the target's own coordinates, as its `DragOver` does (`DragDropEventArgs.Position`);
   it told where in the window, so a target away from the window's corner put what was dropped in the wrong place - a
@@ -4050,7 +4050,7 @@ and are put here at a release.
   first items arrive - nothing shown chosen meanwhile, and another choice made meanwhile gives it up; with other items
   there it was dropped and "nothing" written back in its place.
 - `{Ancestor}` and `{Self}` as a setter's value in a style written in a view, not a dictionary - an `ItemContainerStyle`,
-  say - are kept for the setter to bind on each element it styles, as `{Binding}` is; the view did not compile.
+  say - are left for the setter to bind on each element it styles, as `{Binding}` is; the view did not compile.
 - Windows: an activated window takes the keyboard focus. A dialog shown over its owner was active with no focus
   anywhere - its text box showed the caret, but no key reached it until the dialog was clicked.
 - Windows: a window's Vulkan surface is created with the application's module as its `hinstance`, as Vulkan requires;
@@ -4089,13 +4089,13 @@ and are put here at a release.
   are sent to the compositor at once.
 - Waiting for the application to settle - an automation step, say - never ended while every window was minimized and
   glyphs waited to be uploaded: they land only in a frame, and no window drew one.
-- A misspelt weight or width of a run or a span (`FontWeight?`, `FontStretch?`) passed the build and threw where the
+- A misspelled weight or width of a run or a span (`FontWeight?`, `FontStretch?`) passed the build and threw where the
   view was built: the build checks values of a nullable property's type too now.
 - A finger or pen held still for the holding time could tap instead of hold - lifted, or joined by a second finger
   that took it into a manipulation: the hold's timer reaches the loop on its own, and a busy loop took the next event
   first. The next pointer event now starts every hold its time says is due before anything answers it.
 - With no deep-zoom fractal live, the fractal batch cleared the reference orbits' address by writing four bytes of the
-  eight, so the address kept the upper half of the last one.
+  eight, so the address still had the upper half of the last one.
 - Automation: a touch or pen hold could lift before the application had started the hold - its timer's tick
   reaches the loop on its own queue - and became a tap, a button clicked or a context menu not opened. A hold now
   lifts once the application holds every contact it means to, and settles before the lift; one that never starts
@@ -4116,7 +4116,7 @@ and are put here at a release.
   floor its mirror image meets its own glow as a mirror would, fading from where the mirrored element begins.
 - Leaving a `NumericUpDown`, or pressing Enter in it, with its text as it was shown put the shown number in - 453.5433
   shown as 453.54 became 453.54. Text left as shown now puts nothing in.
-- A grid of labelled boxes in a ribbon's group showed to automation as a stand-in button that could do nothing, the
+- A grid of labeled boxes in a ribbon's group showed to automation as a stand-in button that could do nothing, the
   boxes in it out of reach. They are the group's children now (`ItemsControlAutomationPeer.ShowsWhatPanelsHold`).
 - A picture larger than the device's textures - past its maxImageDimension2D - went to the GPU as it was. It goes up
   shrunk to fit (`ImageDownscaler`), each texel the average of the pixels it covers, once for every device of that
@@ -4149,7 +4149,7 @@ and are put here at a release.
   already thrown away with that template, left in the window. An items control's generator now lets go of its
   containers with the template, and the new one makes its own.
 - `DockingArea` made a new divider for every split on every rebuild and threw it away when the split had not changed,
-  and kept the dividers a changed split no longer had: each stayed subscribed to the application's resources and held
+  and left the dividers a changed split no longer had: each stayed subscribed to the application's resources and held
   the area - and its window - for good. An editor window closed and reopened in one process stayed in memory every
   time. A divider is made only when a split's children change, a live one is reused, and one no longer wanted is let
   go of.
@@ -4218,7 +4218,7 @@ and are put here at a release.
   and takes the accent off it; a view rebuilt by a theme swap does not announce tools closed long before. A layout
   loaded into an area not built yet is applied once it is built, so markup arriving later no longer replaces it.
 - A dialog fitted to its content in a window of its own (`SizeToContent`) was centered at the size it started with,
-  then grew from its corner. It is moved back to center as it is fitted, until it first shows or is moved, and kept
+  then grew from its corner. It is moved back to center as it is fitted, until it first shows or is moved, and stays
   inside the screen's work area.
 - A docking layout file with a value of the wrong kind in one of its tables, or a table named twice, threw on load or
   migration instead of being read as far as it could.
@@ -4234,7 +4234,7 @@ and are put here at a release.
 - A theme swap scrolled a tab strip back to its start, the selected tab out of view: the new template's strip starts
   unpanned, and the selected tab is now brought into view again.
 - A panel put away against a side stayed as wide as its tabs had been lying flat: tabs added while it was docked turned
-  when it folded, and the strip, behind its tab panel's measure boundary, kept the old width. `TabStripScroller` now
+  when it folded, and the strip, behind its tab panel's measure boundary, was still as wide. `TabStripScroller` now
   re-measures itself when its panel's size across the strip changes.
 - A press on a put-away panel's ▾ revealed the panel, whose flyout then fought the list for the press: the ▾ opened and
   closed out of turn. Only a press on a tab reveals the panel now, and a tab picked from the ▾ list reveals it too.
@@ -4248,7 +4248,7 @@ and are put here at a release.
   strip that fitted left the strip unaware it overflowed. A tool panel's strip also measured its tabs unbounded
   through an Auto column.
 - A window's size or scale that changed while the render thread was rebuilding its swapchain was lost: the swapchain
-  kept the old size until the next resize, so the picture was stretched and clicks missed what they were drawn over -
+  had the old size until the next resize, so the picture was stretched and clicks missed what they were drawn over -
   seen at the start of a window on a fractional-scale monitor. `IWindowRenderer.ResizePresenterToWindow()` sizes the
   presenter to the window and leaves a change made meanwhile for the next frame.
 - A window closed before its first frame - a tooltip or a popup closed by a theme switch - was registered for drawing
@@ -4282,7 +4282,7 @@ and are put here at a release.
 - A vector shape filled in the instanced batch was patched in place - a recolor, a shape blanked or replaced, a new one
   placed on a clean frame - in the copy the frames since the last walk were drawing from. The first patch of a frame
   moves every key to the next copy and fills it with what the keys hold, as the other batches do.
-- The cue of a finger or pen held still is kept with its contact (a weak table by `Pointer`), and comes down from the
+- The cue of a finger or pen held still is stored with its contact (a weak table by `Pointer`), and comes down from the
   window it went up in: the cues were one dictionary by pointer id for every window, so two contacts numbered alike -
   test windows side by side - showed one cue between them, and written from the hold timer's thread on a test run,
   it broke when two windows held at once (a test host crashed on it).
@@ -4336,7 +4336,7 @@ and are put here at a release.
 - A click into a `RenderTargetPanel` takes the keyboard focus, with any button: only a mouse-look did, so after a
   click on a toolbar the keys - Esc to a scene's tool among them - went on to the toolbar instead of the universe.
 - A ribbon group measured at another size than it is drawn at answers that size's width when it holds a gallery: the
-  gallery's new column count was template levels down and the levels between kept their old measure, so it answered
+  gallery's new column count was template levels down and the levels between still had their old measure, so it answered
   the width it was drawn at, and the band flipped between two choices on every pass. The same held for the group's
   own padding, read off a measure that had not reached its commands: every width it reported was off. A group's width
   at each layout is now the group measured at it, caption included - a caption wider than the commands of a small
@@ -4346,7 +4346,7 @@ and are put here at a release.
   vanished beside the style gallery).
 - A component whose classes change is styled by its new classes: class styles were matched only when the theme was
   applied, and a style its classes no longer named was not taken off - detaching checked that the style still
-  matched, which it no longer did. A seven-segment figure going from 8 to 1 kept its segments lit. Only the styles
+  matched, which it no longer did. A seven-segment figure going from 8 to 1 left its segments lit. Only the styles
   that stop or start applying change; those that stay keep their triggers as they are, so a hovered button does not
   replay its animations. The same classes set again change nothing.
 - A `DispatcherTimer` ticks on the application's update loop: made in the loop it ticked on the thread pool, made while
@@ -4355,13 +4355,13 @@ and are put here at a release.
   seven-segment clock showed segments it had turned off. One tick waits for the loop at a time - a stalled loop does
   not run a burst of them - and one queued before `Stop` or `Start` is dropped. `LoopSignal.Claim` names the loop.
 - An animation started while its element is laid out for the first time plays from where layout puts it: the first
-  frame drew it as if it stood at its parent's corner, and a designer preview kept it there.
+  frame drew it as if it stood at its parent's corner, and a designer preview left it there.
 - The designer's live preview runs what is posted to the loop between its frames, as the application's loop does - a
   timer's tick among it.
 - Taking off a style that never applied leaves the values other styles gave: it cleared the property's whole style
   value - a style removed from an element's own `Styles`, its class absent, took the theme's background with it.
 - A checked menu row's label starts on the line of the others, in every theme: the check mark collapsed the icon
-  that holds the gutter's width, so the label moved in by the difference; the icon is hidden now, its room kept.
+  that holds the gutter's width, so the label moved in by the difference; the icon is hidden now, its room reserved.
 - A font family the system does not have no longer throws: text in it - Word's Aptos pasted on a machine without it,
   an SVG drawing naming it - threw a `NullReferenceException` as it was laid out. `ResolveFont` and `TryResolveFont`
   set it in `UIComponent.DefaultFontFamily`, as a browser does; the family itself keeps its name (`Source`, written
@@ -4372,7 +4372,7 @@ and are put here at a release.
   beside the open card puts it away too, rather than turning the rows hidden under it.
 - A bound key of `{Localize}` or `{ObservableResource}` takes its binding's `StringFormat`:
   `Key={Binding Kind, StringFormat='{0}Styles'}` read the bare value. Such a binding has no target property of its own,
-  and a binding without one kept its raw value, as a trigger's condition must; one read as text now says so
+  and a binding without one passed on its raw value, as a trigger's condition must; one read as text now says so
   (`BindingExpressionBase.ProducesText`). A bound argument's `StringFormat` writes it in the phrase's language and
   follows a language switch, while its value still chooses a counted or selected phrase's form; a format the phrase
   gives its placeholder (`{size:N2}`) is applied first, the binding's around it.
@@ -4415,7 +4415,7 @@ and are put here at a release.
   before go at once; it stayed selected beside the new one when its row came. The new row comes selected - a node
   keeping its own selection is marked - and, with a `ParentPath`, is scrolled to.
 - A property element's text (`<TextBlock.Text>`, `<Button.Content>`) has its white space collapsed to single spaces and
-  none at its ends, as WPF reads it: two spaces stayed two, and a text on lines of its own kept its line breaks. In
+  none at its ends, as WPF reads it: two spaces stayed two, and a text on lines of its own retained its line breaks. In
   any text, a line break between two East Asian characters is dropped, as WPF drops it (`日本`↵`語` is "日本語").
 - A property element in the middle of an element's text (`Hello <TextBlock.Tag>t</TextBlock.Tag> world`) is an error,
   as in WPF; the texts either side were joined with both their spaces. One among elements alone stays allowed.
@@ -4444,7 +4444,7 @@ and are put here at a release.
 - A tool panel folded to the edge of a docking area takes the area's tab policy, as a docked one does.
 - What a docking area says of its panels' strips - the selection bar's side and thickness, the pinned row, now the
   padding - sits beneath what a panel states itself, and is taken back when it is unset or no longer applies: a panel
-  kept the last value it was given, and one turned from a tool into a document kept the tools' bar.
+  stayed with the last value it was given, and one turned from a tool into a document still had the tools' bar.
 - A nullable enum or bool property - a docking area's `ToolSelectionIndicatorPlacement` or `PinnedTabsPlacement`,
   `ToggleButton.IsChecked`, a run's `Kerning` - is checked as the run time parses it: its null (nothing, or `null` in
   any case) and its type's values, an enum's names in any case. The build, the preview and the language server took
@@ -4487,7 +4487,7 @@ and are put here at a release.
   the object's property type before the converter had turned it into one, so a color picked for a vector was refused.
   The converter's `ConvertBack` now says whether it fits.
 - A page that slid in through a `ContentPresenter` transition gets the presenter's size back once the page it replaced
-  has slid out: the presenter kept the size of the larger of the two, so the topic area of the Text tab scrolled through
+  has slid out: the presenter had the size of the larger of the two, so the topic area of the Text tab scrolled through
   empty space after a long topic.
 - The frame verifier no longer throws in `TryGetSegment` after a batch let its GPU buffers go: the segments went, but the
   map from a segment's id to its place stayed, and pointed past the end.
@@ -4535,7 +4535,7 @@ and are put here at a release.
 - Content that stretches, adopted by a `ContentPresenter` after a deferred build, fills the presenter. The layout pass
   could arrange it on its own first, into its desired size, and the presenter's next arrange at its old size took that
   for "nothing changed": a page opened for the first time stayed as tall as its content asked.
-- A text box lays its text out again when its `Language` or the application's language changes: it kept the forms and
+- A text box lays its text out again when its `Language` or the application's language changes: it had the forms and
   the case of the language it was first laid out in until the caret moved.
 - `adam-auto type` hands a character outside the Basic Multilingual Plane on whole, as the platform's window does,
   not as two halves.
@@ -4544,8 +4544,8 @@ and are put here at a release.
 - A paragraph separator (U+2029) pasted into a text box is a line break, a space in a single-line box.
 - The designer's loader takes a nullable enum written in markup (`BaselineAlignment="Top"` on a run) without warning
   that it has no type parser: it knew `Nullable` by the name the build gives it, not by reflection's.
-- The application goes idle again after a visual brush or a visual snapshot was drawn: a recolor kept for the next record
-  is kept for the loop frame of the record that missed it only. The one-off record of a snapshot went through the shared
+- The application goes idle again after a visual brush or a visual snapshot was drawn: a recolor left for the next record
+  is left for the loop frame of the record that missed it only. The one-off record of a snapshot went through the shared
   scope, and every later recolor in it outlived every clear, so the loop never stopped recording.
 - A busy indicator keeps turning while a theme is switched or a view is being built: an animation the render thread
   plays runs for exactly the records made between its start and its stop, so the record still on screen keeps its
@@ -4560,7 +4560,7 @@ and are put here at a release.
   `AnimationManager.Ticks`).
 - A recycled DataGrid row no longer draws its new text in the colors of the row before it, and a tab strip whose
   selection moves in the same frame as its page changes no longer keeps the old tab's colors: a recolor that arrived
-  while a frame was being recorded is kept for the next record, a structural record carries the frame's recolors, and
+  while a frame was being recorded is left for the next record, a structural record carries the frame's recolors, and
   packets applied in one frame merge into the larger of their build kinds instead of the last one.
 - A skeleton list that stops loading no longer leaves its collapsed placeholder in the paint order: a clone host that
   draws nothing of its own leaves the order when collapsed in a frame that renumbers it, and moves with the order while
@@ -4582,7 +4582,7 @@ and are put here at a release.
   tool panel takes its own template, and the first template's content host, measured after it was thrown away, took
   the body from the second.
 - A selected docking tab carried out into a window and back no longer loses its caption, and the strip's selection bar
-  no longer slips under it: the tab's border drew nothing while it was not selected, kept its place in the paint order
+  no longer slips under it: the tab's border drew nothing while it was not selected, held its place in the paint order
   from before the trip, and once selected drew its background from there - over its own caption. A group that draws
   nothing is now put at its new rank too, and a group whose rank changes moves in the paint order instead of only
   taking the number.
@@ -4604,15 +4604,15 @@ and are put here at a release.
   the pane's: the menu parks a page while another shows; a row takes its page with it when it goes, and the menu its
   auxiliary pane and footer.
 - The row chosen in the File backstage no longer stays lit in the dropped panel whatever the pointer goes to: the
-  choice is the backstage's, kept for when it is back, and the panel lights only the row under the pointer.
+  choice is the backstage's, remembered for when it is back, and the panel lights only the row under the pointer.
 - The File menu dropped under its button, opened by a click, no longer shows a focus ring on its first row: it takes
   the keyboard in without one, and shows it once a key asks.
 - Markup hot reload no longer makes an editor's save fail: it read a saved file without sharing it for writing, so a
   save made while it read was refused.
 - `InfiniteCanvas`: the plane follows a theme variant switch. Its ground copied the colors of `Background`,
-  `GridBrush` and `AxisBrush` and kept them when the variant recolored those brushes in place, so the plane stayed
+  `GridBrush` and `AxisBrush` and still had them when the variant recolored those brushes in place, so the plane stayed
   dark in a light window until the camera moved.
-- `CanvasPane` folded is its handles. A pane with a width - the inspector - kept that width folded, so its grip could
+- `CanvasPane` folded is its handles. A pane with a width - the inspector - was as wide folded, so its grip could
   not be carried up to the canvas's far edge; the width now waits and comes back when the pane opens, and a layout
   saved while it is folded keeps it. Folding and opening by the grip leave the grip where it stood, and opening moves
   the pane in only as far as it has to fit. A folded pane offers no resize edge.
@@ -4648,7 +4648,7 @@ and are put here at a release.
 - The new-record strip keeps what was typed under its column, not under the place the column stood: a column
   inserted, removed or moved while a record is being filled in no longer sends the values into other columns, and a
   removed column's value is not made into the record. Moving the column of the open field keeps the field open.
-- With values kept in the new-record strip, Enter and Escape on a cell of the table commit or cancel that cell. They
+- With values waiting in the new-record strip, Enter and Escape on a cell of the table commit or cancel that cell. They
   made a record out of the strip, or emptied it, and left the cell in edit.
 - The Scene tab: a numeric box under the frame-rate labels can be scrubbed again, and the game hears the keyboard after
   the menu closes.
@@ -4680,7 +4680,7 @@ and are put here at a release.
   generator outside a reference pack.
 
 - Deleting an `.auml`, `.alang` or `.ascenario` file rebuilds the project: the build counted these files only by their
-  dates, so with one gone it stayed "up to date" and kept the class, table or test generated from it.
+  dates, so with one gone it stayed "up to date" and still had the class, table or test generated from it.
 
 - Memory held after theme swaps and tab visits.
   - **A view's content is discarded with the view.** A theme swap rebuilds a host's template and a view's own one. The
@@ -4690,12 +4690,12 @@ and are put here at a release.
     element when that element is out of the tree. An item container lets go of an item that is an element of its own
     before it is discarded, so the list can show the item again.
   - **Layout work queued before a subtree joins the tree moves with it.** A template is built without a parent, under
-    a layout manager of its own. When the subtree joined a window, that manager kept its queue and the elements in it
+    a layout manager of its own. When the subtree joined a window, that manager held its queue and the elements in it
     for good, and the managers of discarded roots linked one generation of templates to the next
     (`LayoutManager.HandOver`).
   - **Content a presenter built is discarded with the presenter.** A label made for string content, or a view built from
     a data template, used to be let go of and left alive, still listening to the resources.
-  - **The render cache lets go of released elements.** The adorner layer's cache never reconciled, so it kept every
+  - **The render cache lets go of released elements.** The adorner layer's cache never reconciled, so it held every
     element it had drawn. Every cache now drops the layout it froze for an element once a packet recorded after the
     element's release has been applied.
   - **Drawings follow their brushes weakly.** A `GeometryDrawing` or `GlyphRunDrawing` subscribed to a theme brush's
@@ -4704,34 +4704,34 @@ and are put here at a release.
   - **A released element's animations stop.** Parking a page stopped them, discarding one did not: an endless animation
     on a page torn down by a theme swap went on playing, and through it the whole page stayed in memory.
   - **The render cache hands back the opacity, clip and transform slots of released elements.** The adorner layer's
-    cache never did, so each slot kept its element and everything that element reached.
+    cache never did, so each slot held its element and everything that element reached.
   - **A destroyed `InfiniteCanvas` discards the controls it built around the application's objects.** They were only
     taken off the scene and stayed alive, listening to the resources.
-  - **A kept view no longer holds the presenter that built it.** A theme swap rebuilds the presenter a kept page was
+  - **A cached view no longer holds the presenter that built it.** A theme swap rebuilds the presenter a cached page was
     built in; the parked page went on naming the old one as its templated parent, and through it the whole old
     template. The presenter that takes the page up now becomes its host (`TemplateResult.Rehost`), and what a presenter
     inside the page parked moves with it (`ParkedVisuals.MoveOwner`).
-  - **A discarded element that linked a Global dictionary is no longer kept by it.** The dictionary stays, as global
-    resources outlive what linked them, but its owners kept every copy of a page that linked one - one per visit
+  - **A discarded element that linked a Global dictionary is no longer held by it.** The dictionary stays, as global
+    resources outlive what linked them, but its owners held every copy of a page that linked one - one per visit
     (`IResourceManager.ForgetGlobalSourceOwner`, `ResourceProvider.ForgetOwner`).
   - **The render cache lets go of layouts it read live** from an element released since, at once. The adorner layer
-    records only when its adorners change, and until then kept every released ancestor of an adorned control.
+    records only when its adorners change, and until then held every released ancestor of an adorned control.
   - **A discarded `Popup` discards its content.** The content is not a visual child, so a template the popup is part of
     neither reached it when torn down nor counted it among its parts. A docked group's reveal flyout outlived the group,
     its localized buttons listening to the resources and holding the group. What the content shows for others stays: the
     items of a list or menu in it, and anything back in a tree. `DiscardedVisuals.PublishSubtree` publishes an element
     and everything under it.
-  - **Overlay stages record again once released elements are all let go of**, so their caches drop what they kept for
-    them; an idle stage recorded nothing and kept it.
+  - **Overlay stages record again once released elements are all let go of**, so their caches drop what they held for
+    them; an idle stage recorded nothing and went on holding it.
   - **A closed window is discarded with everything in it**, its focus ring and other adorners among them, and its
-    entity leaves the application's world. Kept alive, it stayed an owner of every theme brush it painted with - a
+    entity leaves the application's world. Left alive, it stayed an owner of every theme brush it painted with - a
     window is its own root, so to a brush it never leaves a tree - and its renderer queued frames nobody drew, about
     14,000 a run of the sandbox's scenarios.
   - **The pointers let go of released elements** - what they were over, hovered, clicked last or were captured by. The
     window the pointer last touched stayed alive after it closed.
   - **An adorner layer discards the focus ring, hover frame and selection frames it replaces.**
   - **A render scope whose surface is gone takes no marks and drops those it held** (`RenderDirtyRouter.Forget`). A
-    context menu a style shares among windows still named the scope of the one it was last shown in, and kept what was
+    context menu a style shares among windows still named the scope of the one it was last shown in, and held what was
     marked there.
   - **A discarded items control discards its own items** - elements put in it, not from a source - shown or not: the
     tabs of a closed ribbon that were never selected stayed alive. **An element discards the whole of its own context
@@ -4740,20 +4740,20 @@ and are put here at a release.
     from the theme's template with the panel as its templated parent, the card lived on out of the tree, listening to
     the resources and holding the panel - and with it each list the Layout page threw away, about 60 MB a visit. A
     placeholder dropped that way was also never shown again; it is built anew.
-  - **An items control's automation peer lets go of the stand-ins of items it no longer holds.** It kept one for every
+  - **An items control's automation peer lets go of the stand-ins of items it no longer holds.** It had one for every
     item the control ever held while automation looked at it.
   - **Popups, adorners and live snapshots compose their transforms afresh on every record.** The memo was never cleared
-    for them, so it kept every element they had shown. A closed menu kept the whole table it had been opened over, ten
+    for them, so it held every element they had shown. A closed menu held the whole table it had been opened over, ten
     thousand rows in the sandbox, on every visit.
   - **A data grid's sorting and grouping strips discard the chips that fewer keys no longer need.** Only taken out of
     the strip, a chip went on following the theme and, through its column, held the whole table after the table itself
     was gone.
   - **A property grid discards the rows a pass no longer wants**, such as the parts of a composite folded again. They
-    held the grid and, through their reset buttons, stayed owners of the theme's brushes, so each kept its page. **It
+    held the grid and, through their reset buttons, stayed owners of the theme's brushes, so each held its page. **It
     discards the sections it built** for an object no longer inspected or for a type no longer selected, and, when it is
     discarded itself, those out of the tree, such as the ones a search leaves out.
   - **A `Path` lets go of its geometry when it is discarded.** It followed the geometry's changes until it was given
-    another one, so an icon a view model hands out kept every path that had drawn it, with its page.
+    another one, so an icon a view model hands out held every path that had drawn it, with its page.
   - **A `Slider` and a `RangeSlider` discard their value badges with themselves.** A badge is not in its slider's visual
     tree; it stayed alive, following the theme, and held the slider.
   - **A discarded `Popup` closes.** One discarded while open - a slider torn down mid-drag, its badge up - stayed on the
@@ -4763,7 +4763,7 @@ and are put here at a release.
     the whole set when a new template replaces it. Out of its tree, their rows held the panel and followed the theme, so
     every canvas page visited stayed in memory.
   - **An `InfiniteCanvas` discards the dialog it asks a question in once it is answered**, and closes and discards one
-    still open when the canvas itself is discarded. Closed and kept, its buttons followed the theme and, through the
+    still open when the canvas itself is discarded. Only closed, its buttons followed the theme and, through the
     question, held the canvas and its page.
   - **An `InfiniteCanvas` discards its node controls with their templates.** Only the control itself was discarded; its
     template - sockets and labels following the theme - lived on and held the node and the canvas, about 11 MB a visit
@@ -4780,7 +4780,7 @@ and are put here at a release.
     of since - cannot be pointed at, framed or selected.
   - **A picture swapped for another of the same size is drawn as the new one, and no longer takes the application
     down.** Nothing but the texture changed, so the frame patched the element's record in place - and the recorded
-    segment binds one texture, the old one. The window kept showing the old picture (a second live snapshot on the
+    segment binds one texture, the old one. The window went on showing the old picture (a second live snapshot on the
     Visual -> Image page showed the first), and once nothing held that picture and its texture was freed, the next
     replay drew a freed texture and the process died. A textured, material or pattern fill now patches only while what
     its segment binds - the texture, a material's pass, source and mapping, a pattern's kind - is what it was recorded
@@ -4790,37 +4790,37 @@ and are put here at a release.
     changed, or when the drawing was baked at too many sizes, re-records the elements that draw bakes. A
     `BitmapSource` thrown away while the render thread is about to draw it has no texture to give
     (`GetOrCreateTexture` answers null, as for a picture still decoding) rather than throwing on that thread.
-  - **An element a `VisualBrush` painted from is no longer kept for good.** The raster kept every source it had ever
-    watched in a set of its own and never took one out, and a source that lived on kept the elements thrown away after
+  - **An element a `VisualBrush` painted from is no longer held for good.** The raster retained every source it had ever
+    watched in a set of its own and never took one out, and a source that lived on held the elements thrown away after
     drawing with it. A source that changed waited in another set for a wake that, once its page was gone, never ran.
-  - **The cache every off-screen picture shares lets go of the trees it drew.** It kept every group it had ever drawn in
+  - **The cache every off-screen picture shares lets go of the trees it drew.** It held every group it had ever drawn in
     a map nothing read, and the elements the compositor moved in its last frame until it drew again. With a shared
-    glow or shadow and a theme brush also holding on (below), a pass of the sandbox's brushes scenario kept about
+    glow or shadow and a theme brush also holding on (below), a pass of the sandbox's brushes scenario retained about
     12 MB of managed memory; it now keeps none.
   - **An element gives up exactly the brushes it holds when it is discarded.** It gave up the brushes its properties held
-    at that moment, so a theme brush taken by any other way kept the element for good, and with it its page. Each
+    at that moment, so a theme brush taken by any other way retained the element for good, and with it its page. Each
     element now lists what it is an owner of (`IRenderAttachable.Release`), at no cost to painting or recoloring.
   - **A shared `Aura` or `Shadow` lets go of an element when it is discarded.** The element listened to it for as long
     as the glow lived, so one handed out by a view model held every page lit with it.
-  - **A closed window takes its regions and kept pages with it.** A region lives in the application's manager, so the
+  - **A closed window takes its regions and cached pages with it.** A region lives in the application's manager, so the
     tabs a closed window showed stayed in it, and the next window asking for the name opened on them. Closing a window
     now removes each region declared in it by name that no other window shows (`IRegionManager.RemoveRegionAsync`) -
     a region a view model hands over with `Region.Source` stays the view model's: its view models
     hear `OnNavigatedFromAsync` and its journal is emptied. The view model of a window opened by `OpenWindowAsync`
     hears `OnNavigatedFromAsync` when the window closes (`INavigationService.LeaveWindowAsync`), as it heard
-    `OnNavigatedToAsync` when it opened. A page kept between visits (`x:KeepAlive`) goes when the control that kept it is
-    discarded; it waited to be evicted, and one kept as `Required` stayed for good.
-  - **A binding's converted value is kept once per item and property, not once per converter.** A converter written as
-    `Converter={conv:ToBrush}` is a new instance on every element, and each was kept as a key of its own with the item,
-    so an item kept a brush for every element ever realized for it - a pass of the sandbox's scenarios kept about 7,000
+    `OnNavigatedToAsync` when it opened. A page cached between visits (`x:KeepAlive`) goes when the control caching it is
+    discarded; it waited to be evicted, and one cached as `Required` stayed for good.
+  - **A binding's converted value is cached once per item and property, not once per converter.** A converter written as
+    `Converter={conv:ToBrush}` is a new instance on every element, and each was held as a key of its own with the item,
+    so an item held a brush for every element ever realized for it - a pass of the sandbox's scenarios left about 7,000
     brushes more each time. The converter's parameter now tells two bindings apart too: one converter on one property
     with two parameters handed both the first one's value.
   - **A closed overlay window lets go of what it was shown on.** The manager discards the card and the dim it made for
     that showing, and a window the framework made for one dialog, overlay or question is discarded with its view once
-    closed. Kept, the window's frame stayed an owner of the default overlay brush, which lives as long as the
+    closed. Left alive, the window's frame stayed an owner of the default overlay brush, which lives as long as the
     application, and held the dialog's view for good.
   - **Parts made for a moment are discarded when they are done.** A data grid's total cells of a column gone and a drag's
-    insertion cue as the pointer moves on were only taken out; each went on following the theme and was kept for good. A discarded docking area closes
+    insertion cue as the pointer moves on were only taken out; each went on following the theme and stayed for good. A discarded docking area closes
     the window its compass is shown in - a real window, with its renderer and GPU memory, only hidden between drags.
   - **A closed document's pane is discarded, and a docking area discards the panes it holds out of sight.** A document
     closed is gone for good, and so is the pane a docking region made for a view model that left it, but each was only
@@ -4828,12 +4828,12 @@ and are put here at a release.
     by the discard of its area. Each went on following the theme and the language, holding the view it showed.
   - **An element's context menu made by its template is discarded with it, and so is a ribbon drop-down's menu.** Only
     a menu set on the element itself was; one a template made for that very element was treated as one a style
-    shares and only unhooked, and a closed ribbon window's application menu kept its modules and commands for good.
+    shares and only unhooked, and a closed ribbon window's application menu retained its modules and commands for good.
   - **A released element is not subscribed to a resource again.** A style or trigger still running on it as it went - a
     pane's selection undone while its region let it go - connected it to the resource manager, which outlives
     everything, and nothing closed that connection.
   - **A tab control showing a region follows it until it is discarded.** It let go of the region when it left the tree,
-    so on a kept page it stopped following its region after the page came back, and one never in a tree never let go.
+    so on a cached page it stopped following its region after the page came back, and one never in a tree never let go.
   - **The focus manager knows focus scopes only weakly.** A scope dropped without leaving its tree stayed in the map of
     what each scope focused last.
   - **A `ContentPresenter` lets go of its content when that content is released or taken by another parent**, told so
@@ -4847,20 +4847,20 @@ and are put here at a release.
   - **A canvas tool rail discards the buttons and tips it replaces** when it is rebuilt - on every mode switch - and a
     family's list, with its rows' tips, once it closes; discarded, it takes its buttons' tips and an open list with it. Only taken out of the
     panel, each button's picture followed the theme and held the button, its tip and the rail. A pass of the sandbox's
-    canvas scenario kept about 6.5 MB of managed memory; it now keeps about 0.3 MB.
+    canvas scenario retained about 6.5 MB of managed memory; it now keeps about 0.3 MB.
   - **The canvas inspector no longer hands a new selection to the lines of the old one.** A wire picked after a node had
     the node's lines read its kind and title off the wire, one binding error each.
   - **A discarded adorner leaves the element it adorned as its inheritance parent**, and a hold's cue is discarded as
     the hold ends. The element listed every adorner it had worn as an inheritance child for as long as it lived: each
     focus ring a button had shown, each hold cue of the session on the window.
   - **A docking area discards the panel groups and split hosts it drops** when a layout change leaves their nodes
-    behind, and **leaves its `DockingWorkspace` when it is discarded.** Kept out of the tree, a dropped group's buttons
+    behind, and **leaves its `DockingWorkspace` when it is discarded.** Left out of the tree, a dropped group's buttons
     followed the theme and held the view model they were bound to; the workspace the view model keeps held the area -
     each docking page visited stayed in memory.
   - **Popups, adorners and live snapshots hand back the clip, opacity and node slots of what they no longer show.** It handed them
     back only for elements thrown away, so a closed dialog went on holding the canvas that had asked its question, and
     the page around it.
-  - **The render cache lets go of what a splice staged once the splice is done.** The stage was kept until the same
+  - **The render cache lets go of what a splice staged once the splice is done.** The stage stayed until the same
     family was spliced again, and with it the controls last spliced and everything they reached.
   - The render cache clears the buffers of its structural pass after each frame.
   - `FundamentalUIComponent.ReleasedInBatch`: which batch of discarded elements released this one, 0 while it is not
@@ -4869,7 +4869,7 @@ and are put here at a release.
 - An application whose GPU device was lost makes a new one and draws again, in a few seconds and without input. Every
   window used to stay blank until the application was restarted.
 
-- The sandbox's theme chooser shows the theme in use when the theme was changed some other way. It kept showing the one
+- The sandbox's theme chooser shows the theme in use when the theme was changed some other way. It still showed the one
   it was opened on.
 
 - `InfiniteCanvas.BringIntoView` brings something wholly out of view to the middle. Moved only as far as the edge, a
@@ -4909,7 +4909,7 @@ and are put here at a release.
 
 - A two-way binding whose converter answers `UnsetValue` on the way back writes nothing to the source. It used to write
   the marker, which threw inside the target's change report, and every listener after the binding missed the change:
-  ribbon tools bound to one choice (`EnumToBoolConverter`) all kept their checked look as the choice moved between them.
+  ribbon tools bound to one choice (`EnumToBoolConverter`) all stayed checked in looks as the choice moved between them.
 
 - A ribbon group filled from data (`ItemsSource` + `ItemTemplate`) behaves as the same commands written out: each item's
   command is the control its template builds, bound to the item, rather than a presenter around it. The size the group
@@ -4928,7 +4928,7 @@ and are put here at a release.
   layout, and froze them on a layer that had no parent yet.
 
 - A page that was closed - a gallery tab switched away from, content replaced - stayed in memory for the life of the
-  application, and every page visited added to it. What kept it:
+  application, and every page visited added to it. What held them there:
   - a control following a collection or an object of the view model it was given (`TreeDataGrid`, `TreeView`,
     `ListBox.SelectedItems`, `PropertyGrid`, `Ribbon`, `DataPager`, `InfiniteCanvas`, `Polygon`, `Polyline`, a table
     row and its record): they now follow through `FundamentalUIComponent.Follow`, and a discarded element lets go of
@@ -4937,26 +4937,26 @@ and are put here at a release.
   - a navigation region shown in a `ContentControl` or an `ItemsControl`: the region lives as long as the application,
     and its host stayed among its listeners;
   - an `InfiniteCanvas` showing the application's scene: a discarded canvas takes the node controls and wires it put
-    on the scene off it again, leaving the graph as it was - the scene kept the canvas, and a canvas shown on the same
+    on the scene off it again, leaving the graph as it was - the scene held the canvas, and a canvas shown on the same
     scene again laid a second set beside the first;
   - a table row following a record that reports only its errors (`INotifyDataErrorInfo` without
     `INotifyPropertyChanged`);
-  - an `Image` showing a shared `DrawingImage` (a theme icon): the icon kept the first image that showed it;
+  - an `Image` showing a shared `DrawingImage` (a theme icon): the icon retained the first image that showed it;
   - an `{ObservableResource}` that a trigger set after the element was unloaded;
   - a theme brush, which lists the elements painting with it: a discarded element now leaves the list even when it
     never left a tree to give it up there, and an element that came back into a tree after the brush it inherits had
     changed no longer takes it twice;
-  - a context menu, which is not in the visual tree: one bound to a view model's collection kept the element it belongs
+  - a context menu, which is not in the visual tree: one bound to a view model's collection held the element it belongs
     to. An element's own menu now goes with it, and one its style shares with others is unhooked from it;
   - the runs of a `TextBlock`: they are not in the visual tree, so a discarded block left them painting with their
-    brushes, and a theme brush kept each run and the block with it;
+    brushes, and a theme brush held each run and the block with it;
   - the node controls an `InfiniteCanvas` built for the application's graph: their bindings to the nodes stayed open,
-    so every node it ever showed kept its control, the canvas and the page;
-  - the drawing raster (`DrawingImage` baked for an `ImageBrush` or a nine-slice), which kept every element that ever
+    so every node it ever showed held its control, the canvas and the page;
+  - the drawing raster (`DrawingImage` baked for an `ImageBrush` or a nine-slice), which held every element that ever
     asked for a bake so a repainted palette could redraw it - it holds them weakly now;
   - a `DockingArea`, which listened to its window's closing and activation and never stopped;
-  - a window's layout manager, which kept the elements of its last layout pass in a reused list until the next pass;
-  - two registries kept for a leak hunt - one weak reference per layout manager ever made and per brush that ever had
+  - a window's layout manager, which retained the elements of its last layout pass in a reused list until the next pass;
+  - two registries made for a leak hunt - one weak reference per layout manager ever made and per brush that ever had
     an owner - which only grew;
   - the render cache's fallback for composited animations, which remembered every element ever animated - it keeps
     only the ones animated now;
@@ -4976,7 +4976,7 @@ and are put here at a release.
   960x540 GIF, thrown away the moment it was uploaded, on every visit to the page that shows it. The frames are now read
   and indexed one at a time through a single buffer; only an animation of more than 256 colors still needs them all.
 
-- A rectangle, ellipse or polygon drawn turned or slanted kept the color its brush had when it was first drawn that way:
+- A rectangle, ellipse or polygon drawn turned or slanted had the color its brush had when it was first drawn that way:
   a brush recolored in place (a palette variant) never reached it.
 
 - The designer preview: a value-type element with its value as text (`<Color x:Key="Accent">#FF0000FF</Color>`,
@@ -5004,22 +5004,22 @@ and are put here at a release.
   frame is now held back (`IGraphicsDevice.WithholdFrame`): the window keeps the frame before it, and the next one,
   its buffers grown to hold everything, draws the scene whole.
 
-- A control that drew one more vector icon (a `DrawingImage`) kept its old icons drawn too, and showed a stray copy,
+- A control that drew one more vector icon (a `DrawingImage`) had its old icons drawn too, and showed a stray copy,
   until something redrew the window: the patch could not find the instanced batch's recorded draw and left the old run
   in place. It replaces the run now.
 
-- Controls in a `SlidePanel` or another popup kept the previous theme's templates and styles after a theme switch;
+- Controls in a `SlidePanel` or another popup stayed in the previous theme's templates and styles after a theme switch;
   only their colors changed. Content a new template re-homes takes the new theme, open or closed.
 
 - An element under a collapsed one was measured and arranged on its own when it changed, at the size it asked for,
   so a hidden control behaved as if it were on screen. Its layout now waits until the collapsed element is shown.
 
-- An open popup's content kept every element it had asked to be measured or arranged - removed ones too - for as
+- An open popup's content retained every element it had asked to be measured or arranged - removed ones too - for as
   long as the popup lived: its layout queues were never drained. A measure a list in a popup put off to the next
   frame, to finish filling, never ran either; it runs on the next frame now.
 
 - An inherited value (font size, color, font) changed on an element stopped at a node the property is not registered
-  on - an inline between a text block and a control set into its line - so the control kept the old value; and taking
+  on - an inline between a text block and a control set into its line - so the control had the old value; and taking
   a child away from such a node threw. Such a node now passes the change on.
 
 - A canvas node on screen could not be scrolled into view by automation - only its off-screen stand-in could - so
@@ -5029,7 +5029,7 @@ and are put here at a release.
   to the ones already there, so the preview showed them twice; children written into a `[Content]` list were not
   updated at all. Both are rebuilt now.
 - A `TextBlock` laid out again with the same text and size - a new last-line alignment, single-word justification,
-  kashidas switched off, a run's baseline shift - kept its old glyphs on screen: the renderer told text apart only by
+  kashidas switched off, a run's baseline shift - left its old glyphs on screen: the renderer told text apart only by
   its string and size. It compares the layout's revision too now.
 - A text line thinner than a pixel - the strikethrough of 12 px Segoe UI, the underline of a small footnote mark - could
   fall between pixel rows and not be drawn. `TextBlock` draws underlines and strikethroughs on whole device pixels, at
@@ -5040,7 +5040,7 @@ and are put here at a release.
   bound the part's own property of the same name instead: its `Name`, or its `ToolTip`, which no trigger of the
   template could then override. It binds the attached property now, and the designer previews it.
 - `TextBox.MaxLength` with room for half of an emoji inserted a lone surrogate; it inserts none of the emoji now.
-- A virtualized list that wants its rows kept the height of the rows it had: a folder opened in a tree with a
+- A virtualized list that wants its rows stayed at the height of the rows it had: a folder opened in a tree with a
   `MaxHeight` scrolled its new rows under the tree's edge. It now grows with them, up to the slot.
 - A list nothing scrolls - an `ItemsControl` on a scrolling page, measured unbounded - realized a default screenful of
   rows and left the rest of its height empty. A virtualizing panel arranged larger than the window it realized now
@@ -5097,7 +5097,7 @@ and are put here at a release.
 - Waiting for the application to go idle did not wait for work invoked on the dispatcher - a window closing, a drop
   finishing - so automation could read the state before it changed.
 - A `BezierLine` could not be made: its properties were registered with the value type and the owner swapped.
-- A layer an `InfiniteCanvas` took off its stack - the camera moved away from what it held - kept those controls as
+- A layer an `InfiniteCanvas` took off its stack - the camera moved away from what it held - still had those controls as
   its children, so each still had the dead layer for a parent. The layer now lets them go.
 - A name given inside a template (`x:Name` in a `DataTemplate`) made a field of the view that nothing ever set - a
   warning, so a build with warnings as errors failed. Such a name belongs to each copy the template stamps; the view
@@ -5230,7 +5230,7 @@ and are put here at a release.
   and left its place empty: a page listing a ribbon's buttons emptied the ribbon's groups for good. Such an element is
   left where it stands, its slot stays empty and the mistake is logged. A list in a control's template still shows the
   items written into that control.
-- A ribbon tab's header in the strip kept the label the tab had when the strip was built: after a language switch the
+- A ribbon tab's header in the strip had the label the tab had when the strip was built: after a language switch the
   tabs went on in the old language.
 - An items list whose `ItemsPanel` changed to a virtualizing panel (a `StackPanel` or a `WrapPanel`) showed nothing: the
   new panel found every item realized already, in the panel it replaced, and the replaced panel took back whatever was
@@ -5241,14 +5241,14 @@ and are put here at a release.
 
 - `DockingArea` and `PaneHost` threw "Invalid size returned for Measure" when offered unbounded space - an `Auto` row
   of a `Grid`, a `StackPanel`, a `ScrollViewer`. They now measure to what their panes need.
-- An inspector line whose name, description or tip changed while shown - a language switch - kept the old words.
+- An inspector line whose name, description or tip changed while shown - a language switch - stayed in the old words.
 - A `DropDown` whose picked item's content changed went on showing the old content in its header.
 - A number written out in markup, `count=5`, took the `Other` form of a counted phrase whatever it was.
 - A `{Localize}` argument that was itself a `{Localize}` was built as its text; the designer read it right.
 - A file dialog given a file type without a name showed an empty line for it; it shows the type's patterns.
 - A `ListBox` wrote its selection above the application's binding: after the first pick the view model could no longer
   change what the list had selected. It writes current values, as the other selectors do.
-- A `ListBox` kept its selection by position when its items changed: an item removed or inserted above the selected one
+- A `ListBox` held its selection by position when its items changed: an item removed or inserted above the selected one
   moved the highlight to a neighbor, and a selected item that left the list stayed `SelectedItem`. The selection follows
   its items; one that leaves is no longer selected, and a bound view model hears so.
 - A `ListBox` whose `SelectedItem` was bound before its items arrived came up with nothing selected.
@@ -5256,7 +5256,7 @@ and are put here at a release.
   slot: it replaced a binding the element stated itself, outranked a value its template set, and stayed when the style
   went. It is now that style's value: under what the element and its template say, following the DataContext, gone with
   the style. A control's current value on such a property goes into the style's slot, so a two-way setter keeps
-  following its source. A trigger's `{Ancestor}` and `{Self}` go when the trigger lets go - a data grid row kept its
+  following its source. A trigger's `{Ancestor}` and `{Self}` go when the trigger lets go - a data grid row had its
   error wash after the error was fixed - and a trigger's `{Binding}` is a live binding rather than the binding object
   written as the value.
 - `RemoveBinding` did nothing, and threw when given a property; it removes the element's binding.
@@ -5281,7 +5281,7 @@ and are put here at a release.
 - A `PaneGroup` declared before the documents' group became the documents.
 - A saved docking layout lost the document area whenever no document was open in it - documents are never saved, so
   that was every save - and so did a reset after the last document was closed: the tools closed up over the hole and
-  one of them came back as the documents. The area is kept, empty if need be.
+  one of them came back as the documents. The area stays, empty if need be.
 - A panel in a side column split top and bottom counted as standing at the top or bottom: a pane opened at the bottom
   joined the column's lower half instead of a band along the bottom.
 - Navigating a docking region to the view model it already had as current did not bring its pane to the front.
@@ -5291,7 +5291,7 @@ and are put here at a release.
   `Width="1280"` window opened two thirds as large, and was remembered so. They are logical now, like every size in
   markup.
 - An element moved under another parent did not tell the elements below it that what they inherit through it had
-  changed, unless something watched the value at the element itself: a binding below kept the value of the moment the
+  changed, unless something watched the value at the element itself: a binding below had the value of the moment the
   element was out of the tree. A watched element moved under a new parent no longer takes that parent's mere default
   over its own theme value - only what an ancestor states is inherited, as when it is read.
 - A tab that is its own container, taken out of a virtualizing tab strip and put into another, was parked by the strip
@@ -5300,7 +5300,7 @@ and are put here at a release.
 - `{ObservableResource}` and `{ThemeResource}` on an element moved from one tree to another stopped following their
   resource for good: the tree it left unloaded it, and nothing connected them again. Unloaded, they still let go of the
   resource manager and the theme; they connect again once the element is in a tree again.
-- A pane opened under the id of a closed tool left that tool kept as well: bringing it back put the id in the layout
+- A pane opened under the id of a closed tool left that tool there as well: bringing it back put the id in the layout
   twice. Likewise a closed tool that a loaded layout has open.
 - A style setter for an attached property of a static service - `KeyTipService.KeyTip`, `ToolTipService.Placement`,
   `AutomationProperties.AutomationId` - was passed over without a word: only component owners such as `Grid` were

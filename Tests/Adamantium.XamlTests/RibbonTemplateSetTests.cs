@@ -15,7 +15,7 @@ using NUnit.Framework;
 namespace Adamantium.XamlTests;
 
 /// <summary>A ribbon bound to view models of several kinds, its labels from one set of templates and each tab's groups
-/// from another, both picked by the view model's type: every tab is labelled and filled by its own kind, and opening
+/// from another, both picked by the view model's type: every tab is labeled and filled by its own kind, and opening
 /// another tab swaps what the groups area shows.</summary>
 [TestFixture]
 public class RibbonTemplateSetTests
@@ -56,7 +56,7 @@ public class RibbonTemplateSetTests
     }
 
     [Test]
-    public void EachTab_IsLabelledAndFilledByItsKind()
+    public void EachTab_IsLabeledAndFilledByItsKind()
     {
         var ribbon = new Ribbon
         {

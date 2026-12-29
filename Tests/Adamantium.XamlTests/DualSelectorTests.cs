@@ -212,7 +212,7 @@ public class DualSelectorTests
         Press(TreeLoop.Context.Focus.Focused, Key.UpArrow, InputModifiers.LeftAlt);
         Settle();
         var closedByAltUp = selector.IsDropDownOpen;
-        var keptByAltUp = selector.PrimarySelectedItem;
+        var choiceAfterAltUp = selector.PrimarySelectedItem;
         Press(selector, Key.Enter);
         Settle();
         var openedByEnter = selector.IsDropDownOpen;
@@ -226,7 +226,7 @@ public class DualSelectorTests
             Assert.That(reopened, Is.True, "F4 opens it");
             Assert.That(closedByF4, Is.False, "F4 in the lists closes them");
             Assert.That(closedByAltUp, Is.False, "Alt+Up in the lists closes them");
-            Assert.That(keptByAltUp, Is.EqualTo("Size"), "and chooses nothing on its way out");
+            Assert.That(choiceAfterAltUp, Is.EqualTo("Size"), "and chooses nothing on its way out");
             Assert.That(openedByEnter, Is.True, "Enter opens it");
             Assert.That(selector.IsDropDownOpen, Is.False, "disabled, it closes");
         });
@@ -249,7 +249,7 @@ public class DualSelectorTests
         Assert.Multiple(() =>
         {
             Assert.That(shownWhileDisabled, Is.False);
-            Assert.That(selector.IsDropDownOpen, Is.True, "the ask is kept, not refused");
+            Assert.That(selector.IsDropDownOpen, Is.True, "the ask is remembered, not refused");
             Assert.That(popup.IsOpen, Is.True);
         });
     }

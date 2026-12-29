@@ -1,0 +1,23 @@
+<Language>
+    <Phrase Key="Hint" Text="Move the pointer over a tile to see its cursor."/>
+    <Phrase Key="None" Text="Hidden"/>
+    <Phrase Key="Arrow" Text="Arrow"/>
+    <Phrase Key="AppStarting" Text="Working in the background"/>
+    <Phrase Key="Crosshair" Text="Crosshair"/>
+    <Phrase Key="Hand" Text="Hand"/>
+    <Phrase Key="Help" Text="Help"/>
+    <Phrase Key="IBeam" Text="Text"/>
+    <Phrase Key="No" Text="Not allowed"/>
+    <Phrase Key="SizeAll" Text="Move"/>
+    <Phrase Key="SizeNESW" Text="Resize from the top right"/>
+    <Phrase Key="SizeNS" Text="Resize vertically"/>
+    <Phrase Key="SizeNWSE" Text="Resize from the top left"/>
+    <Phrase Key="SizeWE" Text="Resize horizontally"/>
+    <Phrase Key="UpArrow" Text="Up arrow"/>
+    <Phrase Key="Wait" Text="Wait"/>
+    <Phrase Key="DragCopy" Text="Drop copies"/>
+    <Phrase Key="DragLink" Text="Drop links"/>
+    <Phrase Key="DragMove" Text="Drop moves"/>
+    <Phrase Key="Grab" Text="Open hand"/>
+    <Phrase Key="Grabbing" Text="Closed hand"/>
+</Language>

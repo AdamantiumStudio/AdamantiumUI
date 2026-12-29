@@ -14,7 +14,6 @@ using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Rendering;
-using Adamantium.Vulkan.Core;
 using NUnit.Framework;
 
 namespace Adamantium.UITests.Rendering;
@@ -38,7 +37,7 @@ public class TextPatchRenderTests
         public ITexture CreateTexture(TextureDescription description, byte[] pixelData) => throw new NotSupportedException();
         public ITexture CreateTextureArray(TextureDescription description, IReadOnlyList<byte[]> layers) => throw new NotSupportedException();
         public ITexture ImportSharedSurface(SharedSurfaceDescriptor descriptor) => throw new NotSupportedException();
-        public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, ImageLayout desiredLayout) => throw new NotSupportedException();
+        public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, TextureLayout desiredLayout) => throw new NotSupportedException();
 
         public FontRenderer GetFontRenderer(IGraphicsDevice graphicsDevice)
         {
@@ -195,7 +194,7 @@ public class TextPatchRenderTests
         AssertMatchesAFullWalk(scene, Pixels(scene.Renderer), "the neighbor's glyphs must be recolored where they are now");
     }
 
-    // An underline is drawn after the text, so the neighbor's group is the text's and the line's rects are kept apart:
+    // An underline is drawn after the text, so the neighbor's group is the text's and the line's rects stay separate:
     // its glyph run still describes its text alone after the move, and a recolor patches it instead of walking the scene.
     [Test]
     public void AGrownRun_LeavesAnUnderlinedNeighborPatchable()

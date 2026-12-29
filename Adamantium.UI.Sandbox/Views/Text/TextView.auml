@@ -1,6 +1,5 @@
 <View xmlns="http://adamantium/ui"
       xmlns:x="http://adamantium/ui/xaml/extensions"
-      xmlns:conv="clr-namespace:Adamantium.UI.Sandbox.Converters"
       xmlns:nav="clr-namespace:Adamantium.UI.Controls.Navigation;assembly=Adamantium.UI.Controls"
       xmlns:local="clr-namespace:Adamantium.UI.Sandbox">
     <!-- DataContext is the TextViewModel. This file is the tab's frame: a title, the topic selector and the region the
@@ -9,62 +8,62 @@
         <StackPanel Orientation="Vertical" Margin="24">
             <TextBlock Text="{Localize TextStrings.Title}" FontSize="20" MarginBottom="10"/>
 
-            <!-- Radio buttons styled as toggles, one per topic, all bound to one property via EnumToBoolConverter. -->
+            <!-- Radio buttons styled as toggles, one per topic, all bound to one property via EnumToBooleanConverter. -->
             <WrapPanel Orientation="Horizontal" MarginBottom="10">
                 <RadioButton Classes="Toggle" Content="{Localize TextStrings.TopicBasics}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding Stand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Basics, Mode=TwoWay}"/>
+                             IsChecked="{Binding Stand, Converter={EnumToBooleanConverter}, ConverterParameter=Basics, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle"
                              Content="{Localize TextStrings.TopicDecorations}"
                              MarginRight="6"
                              MarginBottom="6"
-                             IsChecked="{Binding Stand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Decorations, Mode=TwoWay}"/>
+                             IsChecked="{Binding Stand, Converter={EnumToBooleanConverter}, ConverterParameter=Decorations, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize TextStrings.TopicEditing}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding Stand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Editing, Mode=TwoWay}"/>
+                             IsChecked="{Binding Stand, Converter={EnumToBooleanConverter}, ConverterParameter=Editing, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize TextStrings.TopicFaces}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding Stand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Faces, Mode=TwoWay}"/>
+                             IsChecked="{Binding Stand, Converter={EnumToBooleanConverter}, ConverterParameter=Faces, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize TextStrings.TopicColor}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding Stand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Color, Mode=TwoWay}"/>
+                             IsChecked="{Binding Stand, Converter={EnumToBooleanConverter}, ConverterParameter=Color, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize TextStrings.TopicOpenType}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding Stand, Converter={conv:EnumToBoolConverter}, ConverterParameter=OpenType, Mode=TwoWay}"/>
+                             IsChecked="{Binding Stand, Converter={EnumToBooleanConverter}, ConverterParameter=OpenType, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize TextStrings.TopicVariable}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding Stand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Variable, Mode=TwoWay}"/>
+                             IsChecked="{Binding Stand, Converter={EnumToBooleanConverter}, ConverterParameter=Variable, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize TextStrings.TopicScripts}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding Stand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Scripts, Mode=TwoWay}"/>
+                             IsChecked="{Binding Stand, Converter={EnumToBooleanConverter}, ConverterParameter=Scripts, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle"
                              Content="{Localize TextStrings.TopicParagraph}"
                              MarginRight="6"
                              MarginBottom="6"
-                             IsChecked="{Binding Stand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Paragraph, Mode=TwoWay}"/>
+                             IsChecked="{Binding Stand, Converter={EnumToBooleanConverter}, ConverterParameter=Paragraph, Mode=TwoWay}"/>
                 <RadioButton AutomationProperties.AutomationId="VerticalTopic"
                              Classes="Toggle"
                              Content="{Localize TextStrings.TopicVertical}"
                              MarginRight="6"
                              MarginBottom="6"
-                             IsChecked="{Binding Stand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Vertical, Mode=TwoWay}"/>
+                             IsChecked="{Binding Stand, Converter={EnumToBooleanConverter}, ConverterParameter=Vertical, Mode=TwoWay}"/>
                 <RadioButton AutomationProperties.AutomationId="FinishingTopic"
                              Classes="Toggle"
                              Content="{Localize TextStrings.TopicFinishing}"
                              MarginRight="6"
                              MarginBottom="6"
-                             IsChecked="{Binding Stand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Finishing, Mode=TwoWay}"/>
+                             IsChecked="{Binding Stand, Converter={EnumToBooleanConverter}, ConverterParameter=Finishing, Mode=TwoWay}"/>
                 <RadioButton AutomationProperties.AutomationId="TypesettingTopic"
                              Classes="Toggle"
                              Content="{Localize TextStrings.TopicTypesetting}"
                              MarginRight="6"
                              MarginBottom="6"
-                             IsChecked="{Binding Stand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Typesetting, Mode=TwoWay}"/>
+                             IsChecked="{Binding Stand, Converter={EnumToBooleanConverter}, ConverterParameter=Typesetting, Mode=TwoWay}"/>
                 <RadioButton AutomationProperties.AutomationId="PathTopic"
                              Classes="Toggle"
                              Content="{Localize TextStrings.TopicPath}"
                              MarginRight="6"
                              MarginBottom="6"
-                             IsChecked="{Binding Stand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Path, Mode=TwoWay}"/>
+                             IsChecked="{Binding Stand, Converter={EnumToBooleanConverter}, ConverterParameter=Path, Mode=TwoWay}"/>
                 <RadioButton AutomationProperties.AutomationId="ShapeTopic"
                              Classes="Toggle"
                              Content="{Localize TextStrings.TopicShape}"
                              MarginRight="6"
                              MarginBottom="6"
-                             IsChecked="{Binding Stand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Shape, Mode=TwoWay}"/>
+                             IsChecked="{Binding Stand, Converter={EnumToBooleanConverter}, ConverterParameter=Shape, Mode=TwoWay}"/>
             </WrapPanel>
 
             <!-- The topic itself, navigated in by key: leaving a topic drops its markup, and what the topics share (the

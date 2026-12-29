@@ -6,7 +6,7 @@ namespace Adamantium.UI.WebView.Cef;
 /// <summary>
 /// A site asking to use something - the camera and the microphone through Chromium's media request, the rest through
 /// its permission prompt: Chromium's callback held until the answer, once, from whichever thread answers first; CEF hears
-/// it on its own thread. An answer the user gives is kept for the site (<see cref="Decide"/>); the browser's own - a page
+/// it on its own thread. An answer the user gives is saved for the site (<see cref="Decide"/>); the browser's own - a page
 /// gone, a request refused unasked - is not (<see cref="Answer"/>).
 /// </summary>
 internal sealed unsafe class WebViewPermissionRequest
@@ -59,7 +59,7 @@ internal sealed unsafe class WebViewPermissionRequest
     /// <summary>Answered or gone: whoever shows it puts it away. Told on the UI loop.</summary>
     public event EventHandler Closed;
 
-    /// <summary>The user's answer: kept for the site, and given to the page.</summary>
+    /// <summary>The user's answer: saved for the site, and given to the page.</summary>
     public void Decide(bool allowed)
     {
         if (IsAnswered)
@@ -67,12 +67,12 @@ internal sealed unsafe class WebViewPermissionRequest
             return;
         }
 
-        // Answered first: what is kept reaches Chromium's own settings, which would settle the request itself.
+        // Answered first: what is saved reaches Chromium's own settings, which would settle the request itself.
         Reply(allowed, blocked: !allowed);
         decided?.Invoke(this, allowed);
     }
 
-    /// <summary>Gives the page <paramref name="allowed"/>, kept for nobody: a refusal is put away, as a prompt the user
+    /// <summary>Gives the page <paramref name="allowed"/>, not saved: a refusal is put away, as a prompt the user
     /// let go - Chromium's "block", which it keeps for the site, is the user's alone.</summary>
     public void Answer(bool allowed) => Reply(allowed, blocked: false);
 
@@ -120,7 +120,7 @@ internal sealed unsafe class WebViewPermissionRequest
     }
 
     /// <summary>The page went on: Chromium put its prompt away itself, nothing to answer; a media request is refused,
-    /// kept for nobody.</summary>
+    /// saved for nobody.</summary>
     public void Withdraw()
     {
         if (Volatile.Read(ref media) != 0)

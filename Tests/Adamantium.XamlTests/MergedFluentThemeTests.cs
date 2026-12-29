@@ -116,7 +116,7 @@ public class MergedFluentThemeTests
         var theme = new Fluent();
 
         // No palette brush may be lost (a missing key paints nothing); raise this count deliberately when adding keys.
-        Assert.That(theme.Palette.Count, Is.EqualTo(49));
+        Assert.That(theme.Palette.Count, Is.EqualTo(51));
     }
 
     [Test]
@@ -172,7 +172,7 @@ public class MergedFluentThemeTests
 
         // No style set may go missing (a control would lose its style unnoticed); raise this count deliberately when a
         // set is added.
-        Assert.That(merged.StyleIncludes.Count, Is.EqualTo(72));
+        Assert.That(merged.StyleIncludes.Count, Is.EqualTo(74));
     }
 
     [Test]
@@ -194,7 +194,7 @@ public class MergedFluentThemeTests
         var theme = new Fluent();
 
         // The total of brushes and raw colors is guarded, so no key of either kind goes missing.
-        Assert.That(theme.Palette.Count + theme.RawColors.Count, Is.EqualTo(54));
+        Assert.That(theme.Palette.Count + theme.RawColors.Count, Is.EqualTo(56));
     }
 
     [Test]

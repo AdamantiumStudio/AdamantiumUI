@@ -17,7 +17,7 @@ public static class DiscardedVisuals
 
     /// <summary>Raised once per released batch of any instance, on that instance's loop - what is not an instance's own
     /// yet listens here: the pointer, the tool tip, the application's resources. An instance's own listens to its
-    /// queue's <see cref="DiscardQueue.Released"/>. Handlers must not throw; the batch is a span so it cannot be kept.
+    /// queue's <see cref="DiscardQueue.Released"/>. Handlers must not throw; the batch is a span so it cannot be held.
     /// </summary>
     public static event DiscardedHandler Discarded;
 

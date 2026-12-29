@@ -4,7 +4,7 @@
   <Wait Target="id=Canvas" />
   <Toggle Target="id=PART_ToolRail/id=Rectangle" />
   <Expect Target="id=PART_ToolRail/id=Rectangle" Toggle="On" />
-  <Select Target="id=Canvas>name=Layers,type=RadioButton" />
+  <Select Target="id=AddTab" />
   <Invoke Target="id=Canvas>name=Clear the canvas" />
   <Invoke Target="id=PART_Yes" />
   <Expect Target="id=ItemCountLabel" Name="0 items" />
@@ -22,7 +22,7 @@
   <!-- Ink from a pen and from fingers: a pen pressing harder as it goes draws one stroke, two fingers down together draw
        one each, and a pinch over the drawing zooms rather than draws. -->
   <Toggle Target="id=PART_ToolRail/id=Pen" />
-  <Select Target="id=Canvas>name=Layers,type=RadioButton" />
+  <Select Target="id=AddTab" />
   <Invoke Target="id=Canvas>name=Clear the canvas" />
   <Invoke Target="id=PART_Yes" />
   <Expect Target="id=ItemCountLabel" Name="0 items" />

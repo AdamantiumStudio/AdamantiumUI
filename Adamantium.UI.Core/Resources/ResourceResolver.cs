@@ -180,7 +180,7 @@ public static class ResourceResolver
     }
 
     /// <summary>Answer a non-visual target's deferred resources from <paramref name="anchor"/>'s position in the tree.
-    /// Called when the target finally has one. Entries are kept, not consumed: a theme swap re-resolves through the same
+    /// Called when the target finally has one. Entries stay, not consumed: a theme swap re-resolves through the same
     /// anchor, and the ask is what stays true, not the answer.</summary>
     public static void Resolve(IAdamantiumComponent target, IUIComponent anchor)
     {
@@ -251,7 +251,7 @@ public static class ResourceResolver
                 continue;
             }
 
-            target.SetValue(ask.Property, scoped);
+            target.SetValue(ask.Property, scoped, ask.Priority);
             resolvedAny = true;
         }
 

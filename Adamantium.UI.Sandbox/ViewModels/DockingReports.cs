@@ -6,7 +6,7 @@ public enum DockingAnswer
     NothingAsked,
     Refused,
     UserClosed,
-    UserKept,
+    UserLeftOpen,
     Unsaved,
     Saved,
     Asks,

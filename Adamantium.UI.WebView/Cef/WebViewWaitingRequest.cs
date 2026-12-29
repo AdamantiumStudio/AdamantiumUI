@@ -2,7 +2,7 @@ using Adamantium.UI.WebView.Cef.Interop;
 
 namespace Adamantium.UI.WebView.Cef;
 
-/// <summary>A request of the page's waiting for the view to decide, with the references kept for it until it is let
+/// <summary>A request of the page's waiting for the view to decide, with the references held for it until it is let
 /// go on, or refused.</summary>
 internal sealed unsafe class WebViewWaitingRequest
 {
@@ -33,7 +33,7 @@ internal sealed unsafe class WebViewWaitingRequest
         }
     }
 
-    /// <summary>Lets the request go on, or refuses it, and lets go of the references kept for it.</summary>
+    /// <summary>Lets the request go on, or refuses it, and lets go of the references held for it.</summary>
     public void Finish(bool goesOn)
     {
         if (goesOn)

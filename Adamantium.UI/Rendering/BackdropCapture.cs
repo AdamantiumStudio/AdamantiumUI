@@ -4,7 +4,7 @@ using Adamantium.Graphics.Core;
 using Adamantium.Graphics.Core.Extensions;
 using Adamantium.Mathematics;
 using Adamantium.Imaging;
-using Adamantium.Vulkan.Core;
+using TextureFilter = Adamantium.Graphics.Core.Models.TextureFilter;
 
 namespace Adamantium.UI.Rendering;
 
@@ -25,21 +25,22 @@ internal sealed class BackdropCapture : IDisposable
     // SAME frame, so a single image is written by frame N while frame N-1 is still sampling it - a write-after-read the
     // barriers inside one command buffer say nothing about, and the way this shows up is the GPU dying with the
     // validation layer silent. Indexed by the device's current frame, exactly as ReusableBuffer's ring is.
-    private Texture[] _ring;
-    private Texture _current;
+    private ITexture[] _ring;
+    private ITexture _current;
     private uint _width, _height;
+    private IRenderTarget _upsideDown;
 
     /// <summary>The last captured image, or null if nothing has been captured yet. Bound by the material pass.</summary>
     public ITexture Image => _current;
 
     /// <summary>Where the capture came from, in DEVICE pixels - the material's pixel shader needs it to map a fragment
     /// back into the copy.</summary>
-    public Rect2D Region { get; private set; }
+    public Rectangle<int> Region { get; private set; }
 
     /// <summary>Copy the frame region behind an element into this capture, breaking the render pass open around the
     /// transfer and re-opening it afterwards. Returns false when there is nothing to copy (no target, empty region) -
     /// the caller then draws the element without a backdrop rather than with a stale one.</summary>
-    public bool Capture(IGraphicsDevice gd, Rect2D region, int downscale = Downscale)
+    public bool Capture(IGraphicsDevice gd, Rectangle<int> region, int downscale = Downscale)
     {
         if (gd == null) return false;
 
@@ -52,10 +53,10 @@ internal sealed class BackdropCapture : IDisposable
         // bounds is a GPU fault, not a clipped copy. A layer's target holds one region of the window, so the window's
         // pixels move into its own first.
         var origin = gd.TargetOrigin;
-        var x = (int)Math.Clamp(region.Offset.X - origin.X, 0, (int)source.Width);
-        var y = (int)Math.Clamp(region.Offset.Y - origin.Y, 0, (int)source.Height);
-        var right = (int)Math.Clamp(region.Offset.X - origin.X + region.Extent.Width, 0, source.Width);
-        var bottom = (int)Math.Clamp(region.Offset.Y - origin.Y + region.Extent.Height, 0, source.Height);
+        var x = Math.Clamp(region.X - origin.X, 0, (int)source.Width);
+        var y = Math.Clamp(region.Y - origin.Y, 0, (int)source.Height);
+        var right = (int)Math.Clamp((long)region.X - origin.X + region.Width, 0, source.Width);
+        var bottom = (int)Math.Clamp((long)region.Y - origin.Y + region.Height, 0, source.Height);
         if (right - x < downscale || bottom - y < downscale) return false;
 
         var w = (uint)Math.Max(1, (right - x) / downscale);
@@ -70,68 +71,12 @@ internal sealed class BackdropCapture : IDisposable
         _current = _ring[gd.CurrentFrame % (uint)_ring.Length];
         if (_current == null) return false;
 
-        Region = new Rect2D
-        {
-            Offset = new Offset2D { X = x + origin.X, Y = y + origin.Y },
-            Extent = new Extent2D { Width = (uint)(right - x), Height = (uint)(bottom - y) }
-        };
-
-        var commandBuffer = gd.CurrentCommandBuffer;
-        gd.SuspendRendering();
-
-        // Syncs the texture objects' tracked layouts with the barriers below; assigned, because TransitionImageLayout
-        // opens its own command buffer, which crashes mid-recording.
-        source.ImageLayout = ImageLayout.TransferSrcOptimal;
-        _current.ImageLayout = ImageLayout.TransferDstOptimal;
-
-        gd.InsertImageMemoryBarrier(commandBuffer, source,
-            AccessFlagBits2.ColorAttachmentWriteBit, AccessFlagBits2.TransferReadBit,
-            ImageLayout.ColorAttachmentOptimal, ImageLayout.TransferSrcOptimal,
-            PipelineStageFlagBits2.ColorAttachmentOutputBit, PipelineStageFlagBits2.AllTransferBit);
-
-        gd.InsertImageMemoryBarrier(commandBuffer, _current,
-            AccessFlagBits2.ShaderReadBit, AccessFlagBits2.TransferWriteBit,
-            ImageLayout.ShaderReadOnlyOptimal, ImageLayout.TransferDstOptimal,
-            PipelineStageFlagBits2.FragmentShaderBit, PipelineStageFlagBits2.AllTransferBit);
-
-        var blit = new ImageBlit
-        {
-            SrcSubresource = new ImageSubresourceLayers { AspectMask = ImageAspectFlagBits.ColorBit, LayerCount = 1 },
-            DstSubresource = new ImageSubresourceLayers { AspectMask = ImageAspectFlagBits.ColorBit, LayerCount = 1 },
-            SrcOffsets = new[]
-            {
-                new Offset3D { X = x, Y = y, Z = 0 },
-                new Offset3D { X = right, Y = bottom, Z = 1 }
-            },
-            DstOffsets = new[]
-            {
-                new Offset3D { X = 0, Y = 0, Z = 0 },
-                new Offset3D { X = (int)w, Y = (int)h, Z = 1 }
-            }
-        };
+        Region = new Rectangle<int>(x + origin.X, y + origin.Y, right - x, bottom - y);
 
         // Linear, not Nearest: the filtering IS the first blur pass (see the note above).
-        commandBuffer.BlitImage(source.GetImage(), ImageLayout.TransferSrcOptimal,
-            _current.GetImage(), ImageLayout.TransferDstOptimal, 1, blit, Filter.Linear);
-
-        gd.InsertImageMemoryBarrier(commandBuffer, _current,
-            AccessFlagBits2.TransferWriteBit, AccessFlagBits2.ShaderReadBit,
-            ImageLayout.TransferDstOptimal, ImageLayout.ShaderReadOnlyOptimal,
-            PipelineStageFlagBits2.AllTransferBit, PipelineStageFlagBits2.FragmentShaderBit,
-            0, 1);
-        _current.ImageLayout = ImageLayout.ShaderReadOnlyOptimal;
-
-        // Leaves every other level in ShaderReadOnly too - so nothing more is owed here.
-        BuildPyramid(gd, commandBuffer, _current, (int)w, (int)h);
-
-        gd.InsertImageMemoryBarrier(commandBuffer, source,
-            AccessFlagBits2.TransferReadBit, AccessFlagBits2.ColorAttachmentWriteBit,
-            ImageLayout.TransferSrcOptimal, ImageLayout.ColorAttachmentOptimal,
-            PipelineStageFlagBits2.AllTransferBit, PipelineStageFlagBits2.ColorAttachmentOutputBit);
-
-        source.ImageLayout = ImageLayout.ColorAttachmentOptimal;
-
-        gd.ResumeRendering();
+        gd.CopyRegion(source, new Rectangle<int>(x, y, right - x, bottom - y), _current,
+            new Rectangle<int>(0, 0, (int)w, (int)h), TextureFilter.Linear);
+        BuildPyramid(gd, _current, (int)w, (int)h);
         return true;
     }
 
@@ -170,20 +115,13 @@ internal sealed class BackdropCapture : IDisposable
 
     // Each level is drawn from the one above with a 13-tap filter (CaptureBlurEffect), since a linear blit aliases into
     // moire. Barriers are per level: each written level becomes the next source.
-    private void BuildPyramid(IGraphicsDevice gd, CommandBuffer commandBuffer, Texture texture, int width, int height)
+    private void BuildPyramid(IGraphicsDevice gd, ITexture texture, int width, int height)
     {
         var levels = CountLevels((uint)width, (uint)height);
         if (levels < 2) return;
 
         _blur ??= new Adamantium.UI.FX.CaptureBlurEffect(gd);
-
-        // THE VIEWPORT AND SCISSOR ARE THE FRAME'S, and they are CACHED - the device sends them only when they change.
-        // Each level here needs its own, tiny, and leaving the last one behind clipped everything the frame drew after
-        // the material away: the pane appeared and the panel beside it did not.
-        var viewport = gd.CurrentViewports.Length > 0 ? gd.CurrentViewports[0] : default;
-        var scissor = gd.CurrentScissors.Length > 0 ? gd.CurrentScissors[0] : default;
-        var origin = gd.TargetOrigin;
-        gd.TargetOrigin = default;
+        EnsureUpsideDown(gd, (uint)width / 2, (uint)height / 2);
 
         var w = width;
         var h = height;
@@ -193,58 +131,28 @@ internal sealed class BackdropCapture : IDisposable
             var nw = Math.Max(1, w / 2);
             var nh = Math.Max(1, h / 2);
 
-            gd.InsertImageMemoryBarrier(commandBuffer, texture,
-                AccessFlagBits2.None, AccessFlagBits2.ColorAttachmentWriteBit,
-                ImageLayout.Undefined, ImageLayout.ColorAttachmentOptimal,
-                PipelineStageFlagBits2.TopOfPipeBit, PipelineStageFlagBits2.ColorAttachmentOutputBit,
-                level, 1);
-
-            var attachment = new RenderingAttachmentInfo
-            {
-                ImageView = texture.GetLevelView(level),
-                ImageLayout = ImageLayout.ColorAttachmentOptimal,
-                LoadOp = AttachmentLoadOp.DontCare,
-                StoreOp = AttachmentStoreOp.Store
-            };
-
-            var info = new RenderingInfo
-            {
-                RenderArea = new Rect2D
-                {
-                    Offset = new Offset2D(),
-                    Extent = new Extent2D { Width = (uint)nw, Height = (uint)nh }
-                },
-                PColorAttachments = new[] { attachment },
-                ColorAttachmentCount = 1,
-                LayerCount = 1
-            };
-
-            commandBuffer.BeginRendering(info);
-            gd.SetViewports(new Viewport { Width = nw, Height = nh, MaxDepth = 1.0f });
-            gd.SetScissors(info.RenderArea);
-
+            // What is drawn into a level becomes the next one's source.
+            gd.BeginRendering(_upsideDown == null
+                ? new RenderingDescription { Texture = texture, Level = level, ColorLoad = LoadAction.DontCare }
+                : new RenderingDescription { Texture = _upsideDown, ColorLoad = LoadAction.DontCare });
+            gd.SetViewports(new Viewport<float>(0, 0, nw, nh, 0, 1));
+            gd.SetScissors(new Rectangle<int>(0, 0, nw, nh));
             _blur.SourceTexture.SetResource(texture.GetLevelTexture(level - 1));
             _blur.SourceSampler.SetResource(SamplerStates.LinearClampToEdge);
             _blur.BlurStep.SetValue(new Vector4F(0, nw, nh, 0));
             _blur.CaptureBlurDownPass.Apply();
             gd.Draw(3, 1);
-
-            commandBuffer.EndRendering();
-
-            // What was just drawn becomes the next step's source.
-            gd.InsertImageMemoryBarrier(commandBuffer, texture,
-                AccessFlagBits2.ColorAttachmentWriteBit, AccessFlagBits2.ShaderReadBit,
-                ImageLayout.ColorAttachmentOptimal, ImageLayout.ShaderReadOnlyOptimal,
-                PipelineStageFlagBits2.ColorAttachmentOutputBit, PipelineStageFlagBits2.FragmentShaderBit,
-                level, 1);
+            gd.EndRendering();
+            if (_upsideDown != null)
+            {
+                // With Y up the blur's triangle comes out upside down: the copy into the level turns it over.
+                gd.CopyRegion(_upsideDown, new Rectangle<int>(0, nh, nw, -nh), texture.GetLevelTexture(level),
+                    new Rectangle<int>(0, 0, nw, nh), TextureFilter.Nearest);
+            }
 
             w = nw;
             h = nh;
         }
-
-        gd.TargetOrigin = origin;
-        gd.SetViewports(viewport);
-        gd.SetScissors(scissor);
     }
 
     private Adamantium.UI.FX.CaptureBlurEffect _blur;
@@ -253,7 +161,7 @@ internal sealed class BackdropCapture : IDisposable
     // Re-made only on size change; old images go to the deferred queue, since in-flight frames may still sample them.
     private void EnsureTexture(IGraphicsDevice device, uint width, uint height)
     {
-        _ring ??= new Texture[Math.Max(1, (int)device.MaxFramesInFlight)];
+        _ring ??= new ITexture[Math.Max(1, (int)device.MaxFramesInFlight)];
         if (_ring[0] != null && _width == width && _height == height) return;
 
         // The new copies first: the GPU out of memory, the old ones stay and the next frame asks again.
@@ -269,18 +177,17 @@ internal sealed class BackdropCapture : IDisposable
                 // radius 2^N for the price of a single sample - and there is no radius at which it falls apart.
                 MipLevels = CountLevels(width, height),
                 Samples = MSAALevel.None,
-                Format = Format.R8G8B8A8_UNORM,
-                InitialLayout = ImageLayout.Undefined,
-                DesiredImageLayout = ImageLayout.ShaderReadOnlyOptimal,
-                ImageType = ImageType._2d,
-                ImageAspect = ImageAspectFlagBits.ColorBit,
-                ImageTiling = Vulkan.Core.ImageTiling.Optimal,
+                Format = PixelFormat.R8G8B8A8_UNORM,
+                InitialLayout = TextureLayout.Undefined,
+                DesiredImageLayout = TextureLayout.ShaderRead,
+                ImageAspect = TextureAspects.Color,
+                ImageTiling = TextureTiling.Optimal,
                 // TransferSrc as well: every level but the last is the SOURCE of the blit that makes the next one.
                 // ColorAttachment because a level is also DRAWN into - the filter that fills it is a shader, and a
                 // shader writes through an attachment. No descriptor is involved in that direction, which is why this
                 // route needs nothing from the heap.
-                Usage = ImageUsageFlagBits.SampledBit | ImageUsageFlagBits.TransferDstBit
-                        | ImageUsageFlagBits.TransferSrcBit | ImageUsageFlagBits.ColorAttachmentBit,
+                Usage = TextureUsage.Sampled | TextureUsage.CopyDestination
+                        | TextureUsage.CopySource | TextureUsage.ColorTarget,
                 Dimension = TextureDimension.Texture2D
             }, $"BackdropCapture:{i}"));
 
@@ -295,10 +202,22 @@ internal sealed class BackdropCapture : IDisposable
         _height = height;
     }
 
+    private void EnsureUpsideDown(IGraphicsDevice device, uint width, uint height)
+    {
+        if (!device.IsClipSpaceYUp || (_upsideDown?.Width == width && _upsideDown.Height == height)) return;
+
+        var made = device.CreateRenderTarget(width, height, MSAALevel.None, PixelFormat.R8G8B8A8_UNORM,
+            TextureUsage.Sampled, TextureLayout.ShaderRead, "BackdropUpsideDown");
+        if (_upsideDown is IDisposable old) device.AddToDeferDisposeQueue(old);
+        _upsideDown = made;
+    }
+
     public void Dispose()
     {
         _blur?.Dispose();
         _blur = null;
+        _upsideDown?.Dispose();
+        _upsideDown = null;
         if (_ring == null) return;
 
         for (var i = 0; i < _ring.Length; i++)

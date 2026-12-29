@@ -54,6 +54,7 @@ internal static unsafe class CefWindowInfos
 
             mac->windowless_rendering_enabled = 1;
             mac->runtime_style = CefRuntimeStyle.Alloy;
+            mac->shared_texture_enabled = sharedTexture ? 1 : 0;
             return;
         }
 

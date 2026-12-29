@@ -10,7 +10,7 @@ using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Controls;
 
-/// <summary>The quick-access bar: DOCUMENT commands kept within one click, shown in the caption through
+/// <summary>The quick-access bar: DOCUMENT commands always within one click, shown in the caption through
 /// <see cref="TitleBar.LeadingContent"/>. Its own control and its own list - the user reorders these, while the
 /// window's commands belong to the application, and the reorder gesture must not reach across. It holds no reference
 /// to a <see cref="Ribbon"/>: the two meet at a collection in the shell's view model.</summary>
@@ -98,21 +98,13 @@ public class RibbonQuickAccess : ItemsControl
         set => SetValue(OverflowButtonWidthProperty, value);
     }
 
-    /// <summary>Told by the panel, which is the only thing that knows what fit. The ITEMS are published, not the
-    /// containers: the overflow list draws them through its own template, and a container can only be in one place.</summary>
-    internal void SetOverflow(IReadOnlyList<IUIComponent> hidden)
+    /// <summary>Told by the panel, which is the only thing that knows what fit.</summary>
+    internal void SetOverflow(IReadOnlyList<object> hidden)
     {
-        var items = new List<object>(hidden.Count);
-        foreach (var container in hidden)
-        {
-            var index = ItemContainerGenerator.IndexFromContainer(container);
-            items.Add(index >= 0 && index < Items.Count ? Items[index] : container);
-        }
+        OverflowItems = hidden;
+        HasOverflowItems = hidden.Count > 0;
 
-        OverflowItems = items;
-        HasOverflowItems = items.Count > 0;
-
-        if (items.Count == 0)
+        if (hidden.Count == 0)
         {
             IsOverflowOpen = false;
         }

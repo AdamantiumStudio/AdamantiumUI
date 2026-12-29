@@ -73,7 +73,7 @@ public class BitmapImageColorProfileTests
     }
 
     [Test]
-    public async Task ATurnAfterTheFileLoadedReplacesItsPixelsAndKeptLevels()
+    public async Task ATurnAfterTheFileLoadedReplacesItsPixelsAndCachedLevels()
     {
         var path = Texture("photo-layers.jp2");
         var image = new BitmapImage(new Uri(path));

@@ -7,6 +7,7 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.Resources;
+using Adamantium.UI.Input;
 
 namespace Adamantium.UI;
 
@@ -27,7 +28,7 @@ public sealed class HeadlessApplication : IUIApplication, IWindowPlatformService
         container.RegisterInstance<IDependencyResolver>(container);
         container.RegisterSingleton<IRegionManager, RegionManager>();
         _themes = new ThemeManager(ResourceManager, () => _windows);
-        UIContext = IUIContext.Create(Dispatcher, _themes, ResourceManager, _container, this);
+        UIContext = IUIContext.Create(Dispatcher, _themes, ResourceManager, new DragSession(), _container, this);
         UIAppContext.Initialize(this, this);
         UIAppContext.Replace(this, this);
     }
@@ -42,11 +43,11 @@ public sealed class HeadlessApplication : IUIApplication, IWindowPlatformService
     }
 
     /// <summary>Switches to <paramref name="theme"/>, made while this application is the current one.</summary>
-    public void UseTheme(ITheme theme)
+    public void UseTheme(ITheme theme) => UIContext.RunAsTheLoop(() =>
     {
         _themes.AddTheme(theme.Name, theme);
         _themes.SetTheme(theme);
-    }
+    });
 
     /// <summary>Where the application's own resources go:
     /// <see cref="IResourceManager.AddSource(IAdamantiumComponent, Type, ResourceScope)"/> them as the application

@@ -14,7 +14,7 @@ using NUnit.Framework;
 
 namespace Adamantium.UITests.Rendering;
 
-/// <summary>A view swapped out of a window must not be kept by the window's render cache.</summary>
+/// <summary>A view swapped out of a window must not be held by the window's render cache.</summary>
 [TestFixture]
 [Category("Gpu")]
 public class DepartedViewReleaseTests
@@ -112,7 +112,7 @@ public class DepartedViewReleaseTests
         Settle(stage);
 
         Assert.That(gone.IsAlive, Is.False,
-            "the window's cache never heard the view leave, so it kept the view and everything it drew");
+            "the window's cache never heard the view leave, so it still held the view and everything it drew");
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]

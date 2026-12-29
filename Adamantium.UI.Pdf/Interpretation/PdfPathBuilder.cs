@@ -6,7 +6,7 @@ using Adamantium.UI.Core.Media;
 namespace Adamantium.UI.Pdf.Interpretation;
 
 /// <summary>The current path (ISO 32000-2, 8.5.2), in user space: subpaths begun by <c>m</c> or <c>re</c> and closed by
-/// <c>h</c>. A path that is one rectangle and nothing else is kept as that rectangle - a cut to it can be a scissor.
+/// <c>h</c>. A path that is one rectangle and nothing else is stored as that rectangle - a cut to it can be a scissor.
 /// </summary>
 internal sealed class PdfPathBuilder
 {
@@ -112,7 +112,7 @@ internal sealed class PdfPathBuilder
 
     public void Clear()
     {
-        // As many as a path of many subpaths - a hatch - needs are not kept: those past the few are let go.
+        // As many as a path of many subpaths - a hatch - needs are not retained: those past the few are let go.
         foreach (var subpath in _subpaths)
         {
             if (_spare.Count < MostSpare)

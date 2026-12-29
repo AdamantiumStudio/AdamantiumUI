@@ -2,7 +2,7 @@ using Adamantium.Mathematics;
 
 namespace Adamantium.UI.Core.Media.Curves;
 
-/// <summary>The buffers a <see cref="CurveTileTree"/> is made on, kept from one tree to the next by whoever makes many -
+/// <summary>The buffers a <see cref="CurveTileTree"/> is made on, reused from one tree to the next by whoever makes many -
 /// a page of paths prepared, one set to a thread - and let go with them: what one tree leaves in them is not read by the
 /// next.</summary>
 internal sealed class CurveTileBuffers

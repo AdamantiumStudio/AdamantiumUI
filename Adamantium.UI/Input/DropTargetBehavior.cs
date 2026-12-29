@@ -2,6 +2,7 @@ using Adamantium.Core.Commands;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Behaviors;
 using Adamantium.UI.Core.RoutedEvents;
+using Adamantium.UI.Core.Input;
 
 namespace Adamantium.UI.Input;
 
@@ -13,7 +14,7 @@ namespace Adamantium.UI.Input;
 /// </summary>
 public class DropTargetBehavior : Behavior<AdamantiumComponent>
 {
-    public new static readonly AdamantiumProperty AllowDropProperty = AdamantiumProperty.Register(nameof(AllowDrop),
+    public static readonly AdamantiumProperty AllowDropProperty = AdamantiumProperty.Register(nameof(AllowDrop),
         typeof(bool), typeof(DropTargetBehavior), new PropertyMetadata(true, OnChanged));
 
     public static readonly AdamantiumProperty DropCommandProperty = AdamantiumProperty.Register(nameof(DropCommand),
@@ -26,7 +27,7 @@ public class DropTargetBehavior : Behavior<AdamantiumComponent>
         typeof(ICommand), typeof(DropTargetBehavior), new PropertyMetadata(null, OnChanged));
 
     /// <summary>Whether the host accepts drops (default true).</summary>
-    public new bool AllowDrop { get => GetValue<bool>(AllowDropProperty); set => SetValue(AllowDropProperty, value); }
+    public bool AllowDrop { get => GetValue<bool>(AllowDropProperty); set => SetValue(AllowDropProperty, value); }
 
     /// <summary>Runs on drop with the payload (the target ADDS to its collection).</summary>
     public ICommand DropCommand { get => GetValue(DropCommandProperty) as ICommand; set => SetValue(DropCommandProperty, value); }

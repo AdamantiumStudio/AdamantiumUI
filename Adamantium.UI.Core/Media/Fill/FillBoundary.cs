@@ -98,23 +98,23 @@ internal static class FillBoundary
                 continue;
             }
 
-            Neighbours(adjacent, side.Low).Add(side.High);
-            Neighbours(adjacent, side.High).Add(side.Low);
+            Neighbors(adjacent, side.Low).Add(side.High);
+            Neighbors(adjacent, side.High).Add(side.Low);
         }
 
         return adjacent;
     }
 
-    private static List<Vector2<double>> Neighbours(Dictionary<Vector2<double>, List<Vector2<double>>> adjacent,
+    private static List<Vector2<double>> Neighbors(Dictionary<Vector2<double>, List<Vector2<double>>> adjacent,
         Vector2<double> corner)
     {
-        if (!adjacent.TryGetValue(corner, out var neighbours))
+        if (!adjacent.TryGetValue(corner, out var neighbors))
         {
-            neighbours = new List<Vector2<double>>();
-            adjacent[corner] = neighbours;
+            neighbors = new List<Vector2<double>>();
+            adjacent[corner] = neighbors;
         }
 
-        return neighbours;
+        return neighbors;
     }
 
     private static List<(Vector2<double>[] Points, bool IsClosed)> WalkLoops(
@@ -166,11 +166,11 @@ internal static class FillBoundary
     private static bool TryNextSide(Vector2<double> current, Vector2<double> previous,
         Dictionary<Vector2<double>, List<Vector2<double>>> adjacent, HashSet<TriangleSide> visited, out Vector2<double> next)
     {
-        foreach (var neighbour in adjacent[current])
+        foreach (var neighbor in adjacent[current])
         {
-            if (neighbour != previous && !visited.Contains(new TriangleSide(current, neighbour)))
+            if (neighbor != previous && !visited.Contains(new TriangleSide(current, neighbor)))
             {
-                next = neighbour;
+                next = neighbor;
                 return true;
             }
         }

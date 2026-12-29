@@ -3,11 +3,12 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Runtime.InteropServices;
+using Adamantium.Apple.Foundation;
+using Adamantium.Apple.ObjectiveC;
 using Adamantium.MacOS.AppKit;
 using Adamantium.MacOS.Carbon;
 using Adamantium.MacOS.CoreGraphics;
 using Adamantium.MacOS.Foundation;
-using Adamantium.MacOS.ObjectiveC;
 using Adamantium.Mathematics;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Input;
@@ -48,7 +49,8 @@ internal sealed unsafe class MacOSInput : INativeMouse, INativeKeyboard, INative
         ReadLayouts();
         var observer = NSObject.New(ObserverClass);
         ObjCManagedObject.Attach(observer, this);
-        NSNotificationCenter.AddDistributedObserver(observer, "layoutsChanged:", KeyboardLayout.EnabledChangedNotification);
+        NSDistributedNotificationCenter.AddObserver(observer, "layoutsChanged:",
+            KeyboardLayout.EnabledChangedNotification);
     }
 
     public PixelPoint Position
@@ -61,10 +63,10 @@ internal sealed unsafe class MacOSInput : INativeMouse, INativeKeyboard, INative
         }
         set
         {
-            CoreGraphicsInterop.WarpCursor(_platform.Screens.ToPointsFromTop(value.X, value.Y));
+            CGMouseCursor.Warp(_platform.Screens.ToPointsFromTop(value.X, value.Y));
             // Or the cursor stands still for a moment after; held still by a window that looks by the mouse, it stays so.
             if (!_platform.IsMouseRelative)
-                CoreGraphicsInterop.AssociateMouseAndCursor(true);
+                CGMouseCursor.AssociateWithMouse(true);
         }
     }
 
@@ -81,7 +83,7 @@ internal sealed unsafe class MacOSInput : INativeMouse, INativeKeyboard, INative
     {
         foreach (var keyCode in _platform.Keyboard.CodesOf(key))
         {
-            if (CoreGraphicsInterop.IsKeyDown(Session, keyCode))
+            if (CGEventSource.IsKeyDown(Session, keyCode))
                 return true;
         }
 
@@ -89,7 +91,7 @@ internal sealed unsafe class MacOSInput : INativeMouse, INativeKeyboard, INative
     }
 
     public bool IsKeyToggled(Key key) => key == Key.CapsLock &&
-        ((NSEventModifierFlags)CoreGraphicsInterop.ModifierFlags(Session) & NSEventModifierFlags.CapsLock) != 0;
+        ((NSEventModifierFlags)CGEventSource.ReadModifierFlags(Session) & NSEventModifierFlags.CapsLock) != 0;
 
     public bool HasRightToLeftLayout => _hasRightToLeftLayout;
 

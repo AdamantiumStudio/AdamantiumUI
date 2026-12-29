@@ -303,7 +303,7 @@ public class MeasurableUIComponent : ObservableUIComponent, IName, IMeasurableCo
     private bool MeasureWaitsBelow => _waitingBelowIn != null && _waitingBelowIn.MeasureQueueRanDry == _waitingBelowSince;
 
     // Measuring only to reach what waits below, not told to: a child changed there is heard after, as one measured from
-    // the queue would have been - what it kept of its children was not dropped.
+    // the queue would have been - what it retained of its children was not dropped.
     private bool _measuringDown;
     private bool _childChangedWhileMeasuringDown;
 
@@ -347,7 +347,7 @@ public class MeasurableUIComponent : ObservableUIComponent, IName, IMeasurableCo
         _placedTopKnown = false;
     }
 
-    // PlacedTop, kept until the slot, the parent or this element's own measure or arrange changes it.
+    // PlacedTop, cached until the slot, the parent or this element's own measure or arrange changes it.
     private double KnownPlacedTop()
     {
         if (!_placedTopKnown)
@@ -595,7 +595,8 @@ public class MeasurableUIComponent : ObservableUIComponent, IName, IMeasurableCo
             _measuring = true;
             _measuringDown = measuringDown;
             var unclipped = MeasureCore(availableSize);
-            _unclippedDesiredWidth = unclipped.Width;
+            // Measured unbounded, it never learned its slot: wider than it says nothing, and it is cut to it as ever.
+            _unclippedDesiredWidth = double.IsInfinity(availableSize.Width) ? double.PositiveInfinity : unclipped.Width;
             var desiredSize = unclipped.Constrain(availableSize);
             _measuring = false;
             _measuringDown = false;
@@ -1011,13 +1012,21 @@ public class MeasurableUIComponent : ObservableUIComponent, IName, IMeasurableCo
     /// children, so a child's size change DOES propagate up. A virtualizing items host overrides this further.</summary>
     public virtual bool IsMeasureBoundary => !Double.IsNaN(Width) && !Double.IsNaN(Height);
 
-    /// <summary>Decides when a parent must hear that this element's contribution changed: not while the parent measures us,
-    /// and not at a measure boundary (fixed size or virtualizing host).</summary>
+    /// <summary>Tells the parent that this element's contribution changed, unless it is measuring us.</summary>
     internal override void NotifyParentOfContributionChange()
     {
-        if (VisualParent is MeasurableUIComponent { IsMeasureValid: true, _measuring: false, IsMeasureBoundary: false } parent)
+        if (VisualParent is MeasurableUIComponent { IsMeasureValid: true, _measuring: false } parent)
         {
-            parent.InvalidateMeasure();
+            parent.OnChildSizeChanged(this);
+        }
+    }
+
+    /// <summary>A child takes another size than this element was measured with; a measure boundary ignores it.</summary>
+    protected virtual void OnChildSizeChanged(MeasurableUIComponent child)
+    {
+        if (!IsMeasureBoundary)
+        {
+            InvalidateMeasure();
         }
     }
 
@@ -1077,7 +1086,7 @@ public class MeasurableUIComponent : ObservableUIComponent, IName, IMeasurableCo
         // "already invalid" and drops itself. Re-stating the request is cheap - the manager's queue is a set.
         IsArrangeValid = false;
         InvalidateGeometryFromLayout();
-        // _previousArrange is KEPT (the last correct slot) - see InvalidateMeasure. IsArrangeValid=false forces re-arrange.
+        // _previousArrange STAYS (the last correct slot) - see InvalidateMeasure. IsArrangeValid=false forces re-arrange.
 
         if (_previousArrange != null && !LayoutManager.HasCollapsedAncestor(this))
         {

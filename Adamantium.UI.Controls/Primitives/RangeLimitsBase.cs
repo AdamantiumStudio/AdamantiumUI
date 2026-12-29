@@ -33,7 +33,7 @@ public abstract class RangeLimitsBase : Control
         set => SetValue(MinimumProperty, value);
     }
 
-    /// <summary>Upper limit. Kept &gt;= Minimum by coercing what is selected (the limits themselves are not reordered).</summary>
+    /// <summary>Upper limit. Held &gt;= Minimum by coercing what is selected (the limits themselves are not reordered).</summary>
     public double Maximum
     {
         get => GetValue<double>(MaximumProperty);

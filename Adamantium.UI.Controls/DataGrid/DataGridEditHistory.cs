@@ -39,7 +39,7 @@ internal sealed class DataGridValueEdit : DataGridEdit
     public override void Redo() => _column.Write(_item, _after);
 }
 
-/// <summary>A row coming or going. The INDEX is kept as well as the item: a record put back at the end of the list is
+/// <summary>A row coming or going. The INDEX is stored as well as the item: a record put back at the end of the list is
 /// not the record the user took out of the middle of it.</summary>
 internal sealed class DataGridRowEdit : DataGridEdit
 {
@@ -93,7 +93,7 @@ internal sealed class DataGridEditHistory
     private List<DataGridEdit> _open;
     private int _depth;
 
-    /// <summary>How many acts are kept. Zero keeps none - the history is off, and nothing is recorded at all.</summary>
+    /// <summary>How many acts stay. Zero keeps none - the history is off, and nothing is recorded at all.</summary>
     public int Limit { get; set; } = 100;
 
     /// <summary>True while an act is being put back or done again. Recording is DEAF then: an undo that recorded its own

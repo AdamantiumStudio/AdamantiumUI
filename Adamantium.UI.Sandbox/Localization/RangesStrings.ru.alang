@@ -1,6 +1,7 @@
 <Language>
     <Phrase Key="OneValue" Text="Одно значение, много контролов"/>
     <Phrase Key="Progress" Text="Прогресс (привязан к тому же значению):"/>
+    <Phrase Key="LengthUnknown" Text="Сколько осталось, неизвестно"/>
     <Phrase Key="Range" Text="Диапазон (две границы на одной шкале):"/>
     <Phrase Key="Maximum" Text="Максимум (перемасштабирует всё выше):"/>
     <Phrase Key="ResetAll" Text="Сбросить всё"/>

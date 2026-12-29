@@ -35,7 +35,7 @@ public class DragDropPressTests
         var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top };
         row.Children.Add(_pads[0]);
         row.Children.Add(_pads[1]);
-        _window = new Window { Width = 200, Height = 300, Content = row };
+        _window = new Window { Width = 200, Height = 300, Content = row, UIContext = TreeLoop.Context };
         for (var i = 0; i < 5; i++)
         {
             WindowExtension.UpdateTree(_window);

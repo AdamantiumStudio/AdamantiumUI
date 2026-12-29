@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The sandbox on an iPad: the desktop's own application, from its assembly; what an iPad has none of, Chromium, it
+       leaves out itself. In no solution: it needs a Mac with Xcode and the ios workload, and to be put on an iPad, a
+       signing certificate with a profile for the ApplicationId below.
+       dotnet publish Adamantium.UI.Sandbox.IOS -c Release
+       xcrun devicectl device install app, with the device and the .app -->
+  <PropertyGroup>
+    <TargetFramework>net11.0-ios</TargetFramework>
+    <RuntimeIdentifier>ios-arm64</RuntimeIdentifier>
+    <SupportedOSPlatformVersion>26.0</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <!-- Compiled ahead of time by dotnet publish; dotnet build leaves it to the runtime, and is the faster build. After
+         one the other needs a dotnet clean, or the .app keeps the assemblies it no longer runs. -->
+    <PublishAot>true</PublishAot>
+    <AdamantiumAumlAutoInclude>false</AdamantiumAumlAutoInclude>
+    <!-- What is ours is not trimmed; the rest is not ours to correct. -->
+    <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
+    <ApplicationId>com.adamantiumstudio.metaltests</ApplicationId>
+    <ApplicationTitle>Adamantium</ApplicationTitle>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Adamantium.UI.Sandbox\Adamantium.UI.Sandbox.csproj" />
+  </ItemGroup>
+
+  <!-- A project reference does not resolve runtimes/ - only a package does -, so the library for iOS is named here. -->
+  <ItemGroup Condition="'$(UseVulkanSource)' == 'true'">
+    <NativeReference Kind="Dynamic"
+      Include="$(AdamantiumVulkanDir)Adamantium.Vulkan.Spirv\runtimes\ios-arm64\native\libspirv-cross-c-shared.dylib" />
+  </ItemGroup>
+
+  <!-- Project references hand over the native libraries of the desktops too, which a package does not, and the pointers
+       of Windows in a folder named Resources, which iOS refuses. -->
+  <Target Name="LeaveOutDesktopFiles" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <_LeftOutFile Include="@(ResolvedFileToPublish)"
+        Condition="$([System.String]::Copy('%(FullPath)').Contains('osx-arm64'))
+                   or $([System.String]::Copy('%(Filename)').StartsWith('gameinput-c-shared'))
+                   or '%(Extension)' == '.cur'" />
+      <ResolvedFileToPublish Remove="@(_LeftOutFile)" />
+    </ItemGroup>
+  </Target>
+
+  <Import Project="..\Adamantium.UI.Source.targets" />
+
+</Project>

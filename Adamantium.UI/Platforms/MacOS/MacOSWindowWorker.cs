@@ -1,11 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Adamantium.Apple.CoreGraphics;
+using Adamantium.Apple.Foundation;
+using Adamantium.Apple.ObjectiveC;
+using Adamantium.Apple.QuartzCore;
 using Adamantium.MacOS.AppKit;
 using Adamantium.MacOS.CoreGraphics;
-using Adamantium.MacOS.Foundation;
-using Adamantium.MacOS.ObjectiveC;
-using Adamantium.MacOS.QuartzCore;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls.Internals;
 using Adamantium.UI.Core;
@@ -13,6 +14,7 @@ using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Input.Raw;
 using Adamantium.UI.Core.RoutedEvents;
+using Adamantium.UI.Platforms.Apple;
 using Adamantium.UI.Platforms.MacOS.Accessibility;
 
 using Adamantium.UI.Core.Dispatcher;
@@ -25,12 +27,12 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
 {
     private const int DefaultWidth = 800;
     private const int DefaultHeight = 600;
-    private const int WheelNotch = 120;
     private const int MinWidth = 320;
     private const int MinHeight = 120;
     private const double SmallestPinch = 0.01;
 
     private readonly MacOSPlatform _platform;
+    private readonly AppleWheel _wheel;
     private IWindow _window;
     private IntPtr _nsWindow;
     // Whether its resize mode lets AppKit's own control take it to a full screen; asked for one, it takes it anyway.
@@ -49,7 +51,6 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
     private bool _wantsRelativeMouse;
     private bool _fingersRest;
     private volatile nint _number;
-    private double _pinchNotches;
     private CGRect _restoreFrame;
     private bool _topmost;
     private volatile bool _closed;
@@ -60,6 +61,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
     {
         UIContext = context;
         _platform = (MacOSPlatform)windowSystem;
+        _wheel = new AppleWheel(context);
     }
 
     public IUIContext UIContext { get; }
@@ -103,9 +105,10 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
 
         _window = window;
         _modality = new MacOSModality(_platform, window, Activate, TurnModal);
-        TextInput = new MacOSTextInput(this);
+        TextInput = new AppleTextInput(this);
         UIContext.Focus.Moved += OnFocusMoved;
         window.Closed += OnWindowClosed;
+        _platform.Screens.Changed += OnScreensChanged;
 
         var width = InitialExtent(window.ClientWidth, window.Width, DefaultWidth);
         var height = InitialExtent(window.ClientHeight, window.Height, DefaultHeight);
@@ -151,6 +154,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         window.SetSurfaceHandle(_layer);
         window.DpiScale = new Vector2<double>(_scale, _scale);
         window.DisplayRefreshRate = RefreshRate();
+        window.DisplayPixelRatio = MacOSDisplays.PixelRatioOf(ScreenOfWindow);
         var frame = NSWindow.FrameOf(_nsWindow);
         window.Width = frame.Size.Width * _scale;
         window.Height = frame.Size.Height * _scale;
@@ -165,7 +169,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         UIContext.ThemeManager.ApplyCurrentTheme(window);
         UIContext.UIApplication.AddWindow(window);
         _platform.Register(this);
-        Input.DragDrop.RegisterNativeDropTarget(window);
+        DragDrop.RegisterNativeDropTarget(window);
         _platform.Register(_modality);
         window.OnSourceInitialized();
         window.StateChanged += WindowOnStateChanged;
@@ -426,7 +430,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         BringCursorIn();
         _relativeMouse = true;
         _platform.IsMouseRelative = true;
-        CoreGraphicsInterop.AssociateMouseAndCursor(false);
+        CGMouseCursor.AssociateWithMouse(false);
         NSCursor.Hide();
     }
 
@@ -444,7 +448,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         }
 
         var fromTop = NSScreen.FrameOf(screens[0]).Size.Height - (client.Origin.Y + client.Size.Height / 2);
-        CoreGraphicsInterop.WarpCursor(new CGPoint(client.Origin.X + client.Size.Width / 2, fromTop));
+        CGMouseCursor.Warp(new CGPoint(client.Origin.X + client.Size.Width / 2, fromTop));
     }
 
     private void LeaveRelativeMouse()
@@ -454,7 +458,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
 
         _relativeMouse = false;
         _platform.IsMouseRelative = false;
-        CoreGraphicsInterop.AssociateMouseAndCursor(true);
+        CGMouseCursor.AssociateWithMouse(true);
         NSCursor.Unhide();
     }
 
@@ -544,7 +548,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
 
     internal void OnDragEnded(NSDragOperation operation)
     {
-        // The drag kept the mouse's release to itself.
+        // The drag took the mouse's release for itself.
         if (_pressEvent != IntPtr.Zero)
             OnPointer(_pressEvent, RawPointerEventType.Up, MouseButtons.Left);
         _dragDrop?.Ended(operation);
@@ -642,20 +646,19 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
             return;
 
         var precise = NSEvent.HasPreciseScrollingDeltas(nsEvent);
-        var perNotch = precise ? WheelNotch / 40.0 : WheelNotch;
         var position = PositionOf(nsEvent);
         var modifiers = Modifiers(nsEvent);
         var time = TimeOf(nsEvent);
-        var across = NSEvent.ScrollingDeltaXOf(nsEvent);
-        var down = NSEvent.ScrollingDeltaYOf(nsEvent);
-        var vertical = (int)Math.Round(down * perNotch);
-        var horizontal = (int)Math.Round(-across * perNotch);
-        var pan = precise ? PanOf(nsEvent, window, position, modifiers, time, new Vector2<double>(across, down)) : null;
-        if (pan == null && vertical == 0 && horizontal == 0)
+        var scrolled = new Vector2<double>(NSEvent.ScrollingDeltaXOf(nsEvent), NSEvent.ScrollingDeltaYOf(nsEvent));
+        var pan = precise ? PanOf(nsEvent, window, position, modifiers, time, scrolled) : null;
+        if (pan == null && scrolled == Vector2<double>.Zero)
             return;
 
+        if (!precise)
+            scrolled *= AppleWheel.PointsPerNotch;
+
         var blocked = _modality.IsBlocked;
-        if (blocked && (pan == null || IsKeptFrom(pan.Type)))
+        if (blocked && (pan == null || IsWithheld(pan.Type)))
             return;
 
         Report(() =>
@@ -663,17 +666,12 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
             if (pan != null && UIContext.Pointers.ProcessTrackpad(pan) || blocked)
                 return;
 
-            if (vertical != 0)
-                UIContext.Pointers.ProcessEvent(
-                    new RawPointerWheelEventArgs(vertical, window, position, modifiers, time, false));
-            if (horizontal != 0 && !_closed)
-                UIContext.Pointers.ProcessEvent(
-                    new RawPointerWheelEventArgs(horizontal, window, position, modifiers, time, true));
+            _wheel.Turn(window, scrolled, position, modifiers, time);
         });
     }
 
     // The end of a gesture still goes to a window a modal one has come over, as a release does.
-    private bool IsKeptFrom(RawTrackpadEventType type) => _modality.IsBlocked && type != RawTrackpadEventType.Completed;
+    private bool IsWithheld(RawTrackpadEventType type) => _modality.IsBlocked && type != RawTrackpadEventType.Completed;
 
     // Null for a wheel, which has no phases. Fingers put down begin the pan already: they stop what coasts under them.
     private RawTrackpadEventArgs PanOf(IntPtr nsEvent, IWindow window, Vector2<double> position,
@@ -706,7 +704,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
     internal void OnMagnify(IntPtr nsEvent)
     {
         var window = _window;
-        if (window == null || _closed || TypeOf(NSEvent.PhaseOf(nsEvent)) is not { } type || IsKeptFrom(type))
+        if (window == null || _closed || TypeOf(NSEvent.PhaseOf(nsEvent)) is not { } type || IsWithheld(type))
             return;
 
         var scale = Math.Max(1 + NSEvent.MagnificationOf(nsEvent), SmallestPinch);
@@ -715,31 +713,14 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         Report(() =>
         {
             if (!UIContext.Pointers.ProcessTrackpad(args))
-                TurnWheelByPinch(args);
+                _wheel.TurnByPinch(args);
         });
-    }
-
-    // What takes no pinch is zoomed by it as by the wheel with Control: a whole notch for every tenth, as some step once for
-    // every event, however small.
-    private void TurnWheelByPinch(RawTrackpadEventArgs e)
-    {
-        if (e.Type == RawTrackpadEventType.Started)
-            _pinchNotches = 0;
-
-        _pinchNotches += Math.Log(e.Scale) / Math.Log(1.1);
-        var notches = (int)Math.Truncate(_pinchNotches);
-        if (notches == 0)
-            return;
-
-        _pinchNotches -= notches;
-        UIContext.Pointers.ProcessEvent(new RawPointerWheelEventArgs(notches * WheelNotch, e.RootComponent, e.Position,
-            e.InputModifiers | InputModifiers.LeftControl, e.Timestamp));
     }
 
     internal void OnRotate(IntPtr nsEvent)
     {
         var window = _window;
-        if (window == null || _closed || TypeOf(NSEvent.PhaseOf(nsEvent)) is not { } type || IsKeptFrom(type))
+        if (window == null || _closed || TypeOf(NSEvent.PhaseOf(nsEvent)) is not { } type || IsWithheld(type))
             return;
 
         var args = new RawTrackpadEventArgs(type, ManipulationKinds.Rotate, window, PositionOf(nsEvent),
@@ -828,7 +809,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
     }
 
     /// <summary>What the input method makes of the keys; main thread.</summary>
-    internal MacOSTextInput TextInput { get; private set; }
+    internal AppleTextInput TextInput { get; private set; }
 
     private MacOSAccessibility _accessibility;
 
@@ -1106,6 +1087,13 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         });
     }
 
+    // Another mode of the monitor may keep the window's scale, and AppKit tells the window nothing then.
+    private void OnScreensChanged(object sender, EventArgs e)
+    {
+        if (!_closed)
+            OnScaleChanged();
+    }
+
     internal void OnScaleChanged()
     {
         _scale = NSWindow.BackingScaleFactorOf(_nsWindow);
@@ -1114,6 +1102,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         UpdatePlacement();
         var scale = new Vector2<double>(_scale, _scale);
         var rate = RefreshRate();
+        var pixelRatio = MacOSDisplays.PixelRatioOf(ScreenOfWindow);
         var frame = NSWindow.FrameOf(_nsWindow);
         var width = frame.Size.Width * _scale;
         var height = frame.Size.Height * _scale;
@@ -1126,6 +1115,7 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
             _window.Width = width;
             _window.Height = height;
             _window.DisplayRefreshRate = rate;
+            _window.DisplayPixelRatio = pixelRatio;
         });
     }
 
@@ -1243,11 +1233,16 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         ApplyLevel();
         NSWindow.SetAlphaValue(_nsWindow, double.IsNaN(traits.Opacity) ? 1 : Math.Clamp(traits.Opacity, 0, 1));
         NSWindow.SetIgnoresMouseEvents(_nsWindow, traits.TransparentToInput);
-        CAMetalLayer.SetOpaque(_layer, !traits.SeeThrough);
         if (traits.SeeThrough)
+        {
+            // Before the first frame; the layer is never made opaque again, which slows the frames of Metal 4.
+            CAMetalLayer.SetOpaque(_layer, false);
             NSWindow.MakeTransparent(_nsWindow);
+        }
         else
+        {
             NSWindow.MakeOpaque(_nsWindow);
+        }
         NSWindow.SetHasShadow(_nsWindow, traits.HasShadow);
         if (NSWindow.IsVisible(_nsWindow))
         {
@@ -1321,13 +1316,14 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
 
         _closed = true;
         UIContext.Focus.Moved -= OnFocusMoved;
+        _platform.Screens.Changed -= OnScreensChanged;
         _window.StateChanged -= WindowOnStateChanged;
         _window.ResizeModeChanged -= WindowOnResizeModeChanged;
         _platform.Unregister(this);
         _platform.Unregister(_modality);
         _modality.Close();
 
-        Input.DragDrop.UnregisterNativeDropTarget(_window);
+        DragDrop.UnregisterNativeDropTarget(_window);
         UIContext.UIApplication.RemoveWindow(_window);
         _window.SetHandle(IntPtr.Zero);
         OnMainThread(() =>
@@ -1361,10 +1357,15 @@ public class MacOSWindowWorker : AdamantiumComponent, IWindowWorkerService, ITex
         CAMetalLayer.SetDrawableSize(_layer, new CGSize(width * _scale, height * _scale));
     }
 
-    private double RefreshRate()
+    private double RefreshRate() => NSScreen.MaximumFramesPerSecondOf(ScreenOfWindow);
+
+    private IntPtr ScreenOfWindow
     {
-        var screen = NSWindow.ScreenOf(_nsWindow);
-        return NSScreen.MaximumFramesPerSecondOf(screen != IntPtr.Zero ? screen : NSScreen.Main);
+        get
+        {
+            var screen = NSWindow.ScreenOf(_nsWindow);
+            return screen != IntPtr.Zero ? screen : NSScreen.Main;
+        }
     }
 
     private Vector2<double> PositionOf(IntPtr nsEvent)

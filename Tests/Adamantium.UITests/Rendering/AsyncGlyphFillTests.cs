@@ -15,7 +15,6 @@ using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Rendering;
 using Adamantium.UI.Rendering.Verification;
-using Adamantium.Vulkan.Core;
 using NUnit.Framework;
 
 namespace Adamantium.UITests.Rendering;
@@ -38,7 +37,7 @@ public class AsyncGlyphFillTests
         public ITexture CreateTexture(TextureDescription description, byte[] pixelData) => throw new NotSupportedException();
         public ITexture CreateTextureArray(TextureDescription description, IReadOnlyList<byte[]> layers) => throw new NotSupportedException();
         public ITexture ImportSharedSurface(SharedSurfaceDescriptor descriptor) => throw new NotSupportedException();
-        public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, ImageLayout desiredLayout) => throw new NotSupportedException();
+        public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, TextureLayout desiredLayout) => throw new NotSupportedException();
 
         public FontRenderer GetFontRenderer(IGraphicsDevice graphicsDevice)
         {
@@ -232,6 +231,77 @@ public class AsyncGlyphFillTests
                 Assert.That(FontAtlasStore.HasPendingGlyphs, Is.False, "the letters landed");
                 Assert.That(loop.FrameRequests, Is.GreaterThan(asked), "and woke the loop of the text's instance");
                 Assert.That(Ink(Pixels(renderer)), Is.GreaterThan(0), "and are drawn");
+            });
+        }
+        finally
+        {
+            FontAtlasStore.SynchronousFill = wasSynchronous;
+        }
+    }
+
+    // The overlay takes in every letter after the content looked for them and before it is drawn. The layer has none in
+    // that frame: its texture held as finished, it stayed without them for good.
+    [Test]
+    public void LettersTakenInByAnotherCache_StillReachTheirLayer()
+    {
+        var device = GpuTestDevice.Device;
+        var factory = new RenderUnitFactory(device, new FontResourceFactory());
+        using var renderer = new OffscreenTestRenderer(device, factory, Dim, Dim) { ClearColor = Colors.Black };
+
+        // Letters no other test here asks for.
+        var block = new TextBlock { Text = "i", Foreground = Brushes.White, FontSize = 31 };
+        var layer = new StackPanel { Orientation = Orientation.Vertical, IsLayer = true, Opacity = 0.9 };
+        layer.Children.Add(block);
+        var root = new VisualRoot(layer, Dim, Dim);
+
+        void Draw(int frames)
+        {
+            for (var frame = 0; frame < frames; frame++)
+            {
+                ((IMeasurableComponent)root).Measure(new Size<double>(Dim, Dim));
+                ((IMeasurableComponent)root).Arrange(new Rect(0, 0, Dim, Dim));
+                Assert.That(renderer.RenderFrame(root), Is.True, "off-screen frame must render");
+                TreeLoop.MarksOf(root).Clear();
+            }
+        }
+
+        var wasSynchronous = FontAtlasStore.SynchronousFill;
+        FontAtlasStore.SynchronousFill = false;
+        try
+        {
+            // One letter is there before the rest: the text is drawn in a batch, patched in place as they land.
+            Draw(frames: 1);
+            for (var sw = Stopwatch.StartNew(); FontAtlasStore.HasPendingGlyphs && sw.Elapsed.TotalSeconds < 5;)
+            {
+                Draw(frames: 1);
+            }
+
+            Draw(frames: 2);
+            var one = Ink(Pixels(renderer));
+            block.Text = "iBv6";
+            var taken = false;
+            var overlay = new TestControl
+            {
+                Bounds = new Rect(0, 0, 1, 1),
+                RenderSize = new Size<double>(1, 1),
+                RenderAction = _ =>
+                {
+                    var sw = Stopwatch.StartNew();
+                    while (FontAtlasStore.HasPendingGlyphs && sw.Elapsed.TotalSeconds < 5)
+                    {
+                        taken |= FontAtlasStore.PumpReadyGlyphs();
+                        System.Threading.Thread.Sleep(1);
+                    }
+                }
+            };
+            renderer.Adorners = [overlay];
+            Draw(frames: 3);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(taken, Is.True, "precondition: another cache took the letters in");
+                Assert.That(one, Is.GreaterThan(0), "precondition: the first letter shows");
+                Assert.That(Ink(Pixels(renderer)), Is.GreaterThan(one * 3), "and the layer shows them all");
             });
         }
         finally

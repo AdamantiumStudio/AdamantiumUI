@@ -195,7 +195,7 @@ public class Ribbon : Selector
     /// own menu. Inherited; unset means no menu.</summary>
     public static readonly AdamantiumProperty CommandContextMenuTemplateProperty = AdamantiumProperty.RegisterAttached(
         "CommandContextMenuTemplate", typeof(DataTemplate), typeof(AdamantiumComponent),
-        new PropertyMetadata(null, PropertyMetadataOptions.Inherits));
+        new PropertyMetadata(null, PropertyMetadataOptions.Inherits | PropertyMetadataOptions.InheritsFromTypeStyle));
 
     public static DataTemplate GetCommandContextMenuTemplate(IAdamantiumComponent element) =>
         element.GetValue<DataTemplate>(CommandContextMenuTemplateProperty);
@@ -254,6 +254,12 @@ public class Ribbon : Selector
 
         return false;
     }
+
+    /// <summary>Whether the application has a bar to put commands in: it gave its items or a command to add one, or hears
+    /// the request.</summary>
+    internal static bool HasQuickAccess(IAdamantiumComponent command) =>
+        GetIsInQuickAccess(command) || GetQuickAccessItems(command) != null || GetAddToQuickAccessCommand(command) != null
+        || command is ObservableUIComponent source && source.WouldBeHeard(AddToQuickAccessRequestedEvent);
 
     /// <summary>Run when a command asks to join the bar, with a <see cref="RibbonQuickAccessEventArgs"/> as its
     /// parameter. INHERITED, so it is bound once on the ribbon and every command in the band finds it.</summary>
@@ -536,6 +542,7 @@ public class Ribbon : Selector
         }
 
         set.DataContext = item;
+        AddLogicalChild(set);
 
         var group = new RibbonContextualGroup { Key = $"{nameof(RibbonTabSet)}{++_tabSetCount}" };
         Mirror(group, nameof(RibbonContextualGroup.Header), set, nameof(RibbonTabSet.Header));
@@ -569,6 +576,7 @@ public class Ribbon : Selector
         }
 
         ContextualGroups.Remove(shown.Group);
+        RemoveLogicalChild(shown.Set);
         Follow((nameof(_tabSets), item), null);
     }
 
@@ -1212,7 +1220,7 @@ public class Ribbon : Selector
 
         // The STRIP needs to know the context: the panel cuts its runs from neighboring headers and the theme paints
         // the header in the group's color. The strip holds headers, so the tab's group is copied onto its header.
-        header.ContextualGroup = GroupOf(item as RibbonTab);
+        header.ContextualGroup = GroupOf(item);
         Watch(header.ContextualGroup);
         header.Visibility = IsShown(header.ContextualGroup) ? Visibility.Visible : Visibility.Collapsed;
 
@@ -1331,12 +1339,13 @@ public class Ribbon : Selector
 
     // The tab states its group directly (code, or a view model that owns the contexts) or names it by key. The object
     // wins: a key is only how MARKUP points at one, since a group is not a visual and cannot be named as an element.
-    private RibbonContextualGroup GroupOf(RibbonTab tab)
+    // A tab given as data names it by key alone.
+    private RibbonContextualGroup GroupOf(object item)
     {
-        if (tab == null) return null;
-        if (tab.ContextualGroup is { } stated) return stated;
+        var tab = item as RibbonTab;
+        if (tab?.ContextualGroup is { } stated) return stated;
 
-        var key = tab.ContextualGroupKey;
+        var key = tab != null ? tab.ContextualGroupKey : (item as IRibbonContextualTab)?.ContextualGroupKey;
         if (string.IsNullOrEmpty(key) || _contextualGroups == null) return null;
 
         foreach (var group in _contextualGroups)
@@ -1411,7 +1420,7 @@ public class Ribbon : Selector
     {
         for (var i = Items.Count - 1; i >= 0; i--)
         {
-            if (Items[i] is RibbonTab tab && GroupOf(tab) == null) return i;
+            if (Items[i] is { } tab && GroupOf(tab) == null) return i;
         }
 
         return -1;

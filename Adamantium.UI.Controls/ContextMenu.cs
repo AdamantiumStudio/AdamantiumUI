@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
+using Adamantium.Core.Commands;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Controls.Primitives;
@@ -44,6 +46,9 @@ public class ContextMenu : ItemsControl, IContextMenu
     public static readonly AdamantiumProperty RangeFormatProperty = AdamantiumProperty.Register(nameof(RangeFormat),
         typeof(string), typeof(ContextMenu), new PropertyMetadata(null));
 
+    public static readonly AdamantiumProperty OpeningCommandProperty = AdamantiumProperty.Register(nameof(OpeningCommand),
+        typeof(ICommand), typeof(ContextMenu), new PropertyMetadata(null));
+
     private Popup _popup;
 
     /// <summary>The popup the menu shows on, once its template is built.</summary>
@@ -51,6 +56,9 @@ public class ContextMenu : ItemsControl, IContextMenu
     private TextBlock _rangeLine;
     private IInputComponent _clickRoot;   // the items presenter; leaf-row clicks bubble to it (it IS an input element)
     private ScrollViewer _scroll;         // wraps the items; capped to the window height so a long menu scrolls
+    private int _openings;
+    private bool _waitsToOpen;
+    private bool _keyboardGoesInside;
 
     /// <summary>Nothing of this control is shown where it stands - the rows live in the popup overlay - so a menu nobody
     /// right-clicked builds nothing at all, not even its own portal. Every element may carry one of these, and most are
@@ -102,6 +110,12 @@ public class ContextMenu : ItemsControl, IContextMenu
         set => SetValue(RangeFormatProperty, value);
     }
 
+    public ICommand OpeningCommand
+    {
+        get => GetValue<ICommand>(OpeningCommandProperty);
+        set => SetValue(OpeningCommandProperty, value);
+    }
+
     /// <summary>Extra offset of the popup from its placement (used to open AT the cursor for a right-click menu:
     /// Placement=Relative + the click point).</summary>
     public double HorizontalOffset { get; set; }
@@ -131,6 +145,12 @@ public class ContextMenu : ItemsControl, IContextMenu
     /// tree can be stepped into.</summary>
     public void MoveKeyboardInsideWhenReady()
     {
+        if (_waitsToOpen)
+        {
+            _keyboardGoesInside = true;
+            return;
+        }
+
         if (_popup == null) return;
 
         // Not now: the rows are generated when the flyout is measured, which happens on the popup layer's next pass.
@@ -151,14 +171,10 @@ public class ContextMenu : ItemsControl, IContextMenu
     /// its rows fit the moment - which apply, and what they offer for the point it opens at.</summary>
     public event EventHandler<ContextMenuOpeningEventArgs> Opening;
 
-    /// <summary>Opens the menu positioned against <paramref name="target"/>. A menu that turns out to have no rows shuts
-    /// again before it is drawn: an empty card offers nothing.</summary>
-    public void Open(UIComponent target)
-    {
-        Opening?.Invoke(this, new ContextMenuOpeningEventArgs(target, null));
-        PlacementTarget = target;
-        IsOpen = true;
-    }
+    /// <summary>Opens the menu positioned against <paramref name="target"/>, once an asynchronous
+    /// <see cref="OpeningCommand"/> has ended. A menu that turns out to have no rows shuts again before it is drawn: an
+    /// empty card offers nothing.</summary>
+    public void Open(UIComponent target) => OpenWhenReady(new ContextMenuOpeningEventArgs(target, null), null);
 
     /// <summary>Opens the menu AT <paramref name="point"/> (in <paramref name="target"/>-local coordinates) - the right-click
     /// entry point: places relative to the target's top-left, then offsets to the click point.</summary>
@@ -171,12 +187,73 @@ public class ContextMenu : ItemsControl, IContextMenu
 
     IList<object> IContextMenu.Items => Items;
 
-    private void OpenAt(UIComponent target, Vector2<double> point, Vector2<double>? pointed)
+    private void OpenAt(UIComponent target, Vector2<double> point, Vector2<double>? pointed) =>
+        OpenWhenReady(new ContextMenuOpeningEventArgs(target, pointed), point);
+
+    private void OpenWhenReady(ContextMenuOpeningEventArgs e, Vector2<double>? at)
     {
-        Opening?.Invoke(this, new ContextMenuOpeningEventArgs(target, pointed));
-        Placement = PlacementMode.Relative;
-        HorizontalOffset = point.X;
-        VerticalOffset = point.Y;
+        Opening?.Invoke(this, e);
+        if (OpeningCommand is IAsyncCommand waited)
+        {
+            if (waited.CanExecute(e))
+            {
+                OpenAfter(waited.ExecuteAsync(e), e.Target, at);
+            }
+            else if (!_waitsToOpen)
+            {
+                Show(e.Target, at);
+            }
+
+            return;
+        }
+
+        if (OpeningCommand is { } command && command.CanExecute(e))
+        {
+            command.Execute(e);
+        }
+
+        Show(e.Target, at);
+    }
+
+    private async void OpenAfter(Task ready, UIComponent target, Vector2<double>? at)
+    {
+        var opening = ++_openings;
+        _waitsToOpen = true;
+        _keyboardGoesInside = false;
+        try
+        {
+            await ready;
+        }
+        finally
+        {
+            if (opening == _openings)
+            {
+                _waitsToOpen = false;
+            }
+        }
+
+        // Asked for again meanwhile, or its target gone: nothing is left to open here.
+        if (opening != _openings || !target.IsAttachedToVisualTree)
+        {
+            return;
+        }
+
+        Show(target, at);
+        if (_keyboardGoesInside)
+        {
+            MoveKeyboardInsideWhenReady();
+        }
+    }
+
+    private void Show(UIComponent target, Vector2<double>? at)
+    {
+        if (at is { } point)
+        {
+            Placement = PlacementMode.Relative;
+            HorizontalOffset = point.X;
+            VerticalOffset = point.Y;
+        }
+
         PlacementTarget = target;
         IsOpen = true;
     }
@@ -302,7 +379,7 @@ public class ContextMenu : ItemsControl, IContextMenu
         }
 
         // Any leaf row's Click bubbles up to the items presenter - close the menu after the command has run.
-        // The handler INSTANCE is kept: RemoveHandler matches on the delegate, so a freshly-made one would not take off
+        // The handler INSTANCE is held: RemoveHandler matches on the delegate, so a freshly-made one would not take off
         // the one that was added.
         _itemClicked ??= OnItemClicked;
         _clickRoot?.AddHandler(MenuItem.ClickEvent, _itemClicked, handledEventsToo: true);

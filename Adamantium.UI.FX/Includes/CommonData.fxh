@@ -1,5 +1,7 @@
 // The contract shared by BatchEffect.fx and BrushEffect.fx: vertex layouts, globals both need, and common maths. A global
 // only one effect reads belongs in that effect.
+#include "Includes/TargetModel.fxh"
+
 // A point of geometry (UIVertex), in 3D: a brush maps itself from the shape's box, never from the vertex.
 struct UI_VERTEX
 {
@@ -46,7 +48,7 @@ float FringePixels;       // fringe width in DEVICE pixels
 
 // The transform table (Rendering/TransformTable.cs): one world matrix per motion node, by instance slot; slot 0 is
 // identity for world-baked instances.
-NodeSlot* Transforms;
+POINTER_PARAMETER(NodeSlot, Transforms);
 
 // One table entry: the node's matrix and opacity. Params.x alpha (1 opaque), .y parent opacity slot (-1 none, composed
 // on the CPU), .zw reserved; 16-byte aligned.

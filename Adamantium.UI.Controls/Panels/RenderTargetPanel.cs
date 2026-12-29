@@ -86,7 +86,48 @@ public class RenderTargetPanel : Grid
       set => SetValue(FrameSharingProperty, value);
    }
 
-   // Whether a key the hosted universe took is kept from focus navigation: Tab only while the panel accepts it, and no
+   /// <summary>The least <see cref="ResolutionScale"/>.</summary>
+   public const double LeastResolutionScale = 0.1;
+
+   /// <summary>The most <see cref="ResolutionScale"/>.</summary>
+   public const double MostResolutionScale = 4;
+
+   public static readonly AdamantiumProperty ResolutionScaleProperty = AdamantiumProperty.Register(
+      nameof(ResolutionScale), typeof(double), typeof(RenderTargetPanel),
+      new PropertyMetadata(1.0, OnResolutionScaleChanged, CoerceResolutionScale));
+
+   /// <summary>How many pixels the hosted universe is drawn with for each of the monitor's, along a side: above 1 fine
+   /// patterns shimmer less, below 1 a frame costs less. The frame is stretched to the panel either way, and is never
+   /// larger than the device's largest texture. Default 1.</summary>
+   public double ResolutionScale
+   {
+      get => GetValue<double>(ResolutionScaleProperty);
+      set => SetValue(ResolutionScaleProperty, value);
+   }
+
+   /// <summary>Raised after <see cref="ResolutionScale"/> changes.</summary>
+   public event EventHandler<EventArgs> ResolutionScaleChanged;
+
+   private static void OnResolutionScaleChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+   {
+      var panel = (RenderTargetPanel)component;
+      panel.ResolutionScaleChanged?.Invoke(panel, EventArgs.Empty);
+   }
+
+   /// <summary>The most pixels a unit of the panel can take for its frame to fit a texture
+   /// <paramref name="largestSide"/> pixels a side.</summary>
+   public double MostPixelsPerUnit(uint largestSide)
+   {
+      var longer = Math.Max(ActualWidth, ActualHeight);
+      return longer > 0 ? largestSide / longer : double.PositiveInfinity;
+   }
+
+   private static object CoerceResolutionScale(AdamantiumComponent component, object value) =>
+      value is double scale && double.IsFinite(scale)
+         ? Math.Clamp(scale, LeastResolutionScale, MostResolutionScale)
+         : 1.0;
+
+   // Whether a key the hosted universe took is held from focus navigation: Tab only while the panel accepts it, and no
    // key the window binds to a command.
    internal bool SpendsKey(KeyEventArgs e) =>
       (e.Key != Key.Tab || AcceptsTab && (e.Modifiers & (InputModifiers.LeftControl | InputModifiers.RightControl)) == 0)
@@ -97,6 +138,9 @@ public class RenderTargetPanel : Grid
    private bool _rightDown;  // Drag mode: right button held on the panel
    private bool _middleDown;
    private Vector2<double> _engagePoint;   // panel-relative cursor position at engage; restored (as screen) on release
+   private Vector2<double> _rightPressedAt;
+   private Vector2<double> _rightLooked;
+   private bool _rightTurned;
 
    // Esc is the always-available escape hatch out of mouse-look (frees the hidden cursor), the safety net for
    // Continuous mode and any missed button-up.
@@ -281,17 +325,42 @@ public class RenderTargetPanel : Grid
 
          case MouseButtons.Right:
             _rightDown = true;
+            _rightPressedAt = e.GetPosition(this);
+            _rightLooked = Vector2<double>.Zero;
+            _rightTurned = false;
             e.Pointer.Capture(this);
-            if (MouseLookMode == MouseLookMode.Drag)
-            {
-               Engage();
-            }
-            else if (MouseLookMode == MouseLookMode.Continuous)
+            if (MouseLookMode == MouseLookMode.Continuous)
             {
                Engage();
             }
 
             break;
+      }
+   }
+
+   protected override void OnPointerMoved(PointerEventArgs e)
+   {
+      base.OnPointerMoved(e);
+      if (_rightDown && !_looking && !_rightTurned)
+      {
+         _rightTurned = PlatformSettings.ExceedsDragThreshold(e.GetPosition(this) - _rightPressedAt, this);
+         // Not at the press: a click would blink the cursor.
+         if (_rightTurned && MouseLookMode == MouseLookMode.Drag)
+         {
+            Engage();
+         }
+      }
+   }
+
+   protected override void OnRawMouseMove(UnboundMouseEventArgs e)
+   {
+      base.OnRawMouseMove(e);
+      if (_rightDown && _looking && !_rightTurned)
+      {
+         // The cursor is held still while looking: how far the mouse went, in physical pixels, every way it went.
+         _rightLooked += new Vector2<double>(Math.Abs(e.Delta.X), Math.Abs(e.Delta.Y));
+         var threshold = PlatformSettings.DragThreshold;
+         _rightTurned = _rightLooked.X > threshold.Width || _rightLooked.Y > threshold.Height;
       }
    }
 
@@ -309,6 +378,12 @@ public class RenderTargetPanel : Grid
             break;
 
          case MouseButtons.Right:
+            // A right button that turned the camera was no click: no context menu after it.
+            if (_rightDown && _rightTurned)
+            {
+               e.Handled = true;
+            }
+
             _rightDown = false;
             if (MouseLookMode == MouseLookMode.Drag)
             {

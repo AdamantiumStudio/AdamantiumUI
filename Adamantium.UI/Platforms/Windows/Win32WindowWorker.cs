@@ -43,6 +43,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
     // RenderTargetPanel owns the saved cursor position.
     private bool _relativeActive;
     private NativePoint _recenterScreen;
+    private Vector2<double> _pointerAt;
     private char _highSurrogate;
     private bool _inputMethodOff;
 
@@ -166,13 +167,14 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
         this.window = window;
         windowThread = Environment.CurrentManagedThreadId;
         // Snapshot the chrome config (read once here, on the setup thread, before the loop runs) so the WndProc never
-        // has to touch a lockable AdamantiumProperty. State is kept current by WindowOnStateChanged / HandleSysCommand.
+        // has to touch a lockable AdamantiumProperty. State is updated by WindowOnStateChanged / HandleSysCommand.
         chromeCustom = window.UseCustomChrome;
         chromeResizeMode = window.ResizeMode;
         chromeState = window.State;
-        chromeMinWidth = !double.IsNaN(window.MinWidth) && window.MinWidth > 0 ? window.MinWidth : 320;
-        chromeMinHeight = !double.IsNaN(window.MinHeight) && window.MinHeight > 0 ? window.MinHeight : 120;
-        // What the caller ASKED for, in logical units, kept before creation overwrites it. The window has to be created
+        var isFitted = window.SizeToContent != SizeToContent.Manual;
+        chromeMinWidth = !double.IsNaN(window.MinWidth) && window.MinWidth > 0 ? window.MinWidth : isFitted ? 0 : 320;
+        chromeMinHeight = !double.IsNaN(window.MinHeight) && window.MinHeight > 0 ? window.MinHeight : isFitted ? 0 : 120;
+        // What the caller ASKED for, in logical units, held before creation overwrites it. The window has to be created
         // before its monitor - and so its scale - is known, so the geometry is asked for again once it is (below).
         var requestedLeft = window.Left;
         var requestedTop = window.Top;
@@ -262,7 +264,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
         // the HWND (OLE requires that), never per drag. Silently does nothing when the OS bridge is unavailable.
         if (_application)
         {
-            Input.DragDrop.RegisterNativeDropTarget(this.window);
+            DragDrop.RegisterNativeDropTarget(this.window);
         }
 
         UIContext.ThemeManager.ApplyCurrentTheme(this.window);
@@ -792,7 +794,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
                 Automation.UiaBridge.Disconnect(closing);
                 if (_application)
                 {
-                    Input.DragDrop.UnregisterNativeDropTarget(closing);
+                    DragDrop.UnregisterNativeDropTarget(closing);
                 }
 
                 source.Destroy();
@@ -844,7 +846,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
     // dropping a torn-off window onto a tab strip). Marshaled to the loop thread.
     private IntPtr HandleMoving(WindowMessages windowMessage, IntPtr wParam, IntPtr lParam, out bool handled)
     {
-        // lParam is the rectangle the OS is about to put the window at, so the position can be kept CURRENT through the
+        // lParam is the rectangle the OS is about to put the window at, so the position can stay CURRENT through the
         // whole gesture instead of only at its end. Anything that draws from where the window is on the desktop needs
         // that: a mica backdrop maps the wallpaper through the window's position, and updated only on release it sat
         // frozen for the whole drag and then jumped - the one thing that gives away that it is not really the desktop.
@@ -1472,7 +1474,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
             trackMouse = true;
             Win32Interop.TrackMouseEvent(ref tm);
         }
-        var eventArgs = new RawPointerEventArgs(RawPointerEventType.Move, window, ToLogical(Messages.PointFromLParam(lParam)),
+        var eventArgs = new RawPointerEventArgs(RawPointerEventType.Move, window, PointerAt(lParam),
             WindowsMouseDeviceExtension.GetKeyModifiers(windowMessage, wParam, UIContext.Keyboard), GetTimeStamp());
         DispatchInput(() => UIContext.Pointers.ProcessEvent(eventArgs));
         // A drag's override cursor: WM_SETCURSOR barely fires while the mouse is captured, so re-assert the override on
@@ -1480,6 +1482,17 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
         if (UIContext.CursorState.Override is { } dragCursor) Cursor.Platform?.Apply(dragCursor);
         handled = true;
         return IntPtr.Zero;
+    }
+
+    private Vector2<double> PointerAt(IntPtr lParam)
+    {
+        // While looking, the messages tell of the center the cursor is pinned to: the pointer stays where it vanished.
+        if (!_relativeActive)
+        {
+            _pointerAt = ToLogical(Messages.PointFromLParam(lParam));
+        }
+
+        return _pointerAt;
     }
 
     private IntPtr HandleMouseLeave(WindowMessages windowMessage, IntPtr wParam, IntPtr lParam, out bool handled)
@@ -1496,7 +1509,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
     {
         var modifiers = WindowsMouseDeviceExtension.GetKeyModifiers(windowMessage, wParam, UIContext.Keyboard);
         var eventType = WindowsMouseDeviceExtension.EventTypeFromMessage(windowMessage, wParam, out var button);
-        var eventArgs = new RawPointerEventArgs(eventType, window, ToLogical(Messages.PointFromLParam(lParam)),
+        var eventArgs = new RawPointerEventArgs(eventType, window, PointerAt(lParam),
             modifiers, GetTimeStamp()) { ChangedButton = button };
         DispatchInput(() => UIContext.Pointers.ProcessEvent(eventArgs));
 
@@ -1586,6 +1599,13 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
             Win32Interop.ShowCursor(false);
             _recenterScreen = ClientCenterScreen();
             Win32Interop.SetCursorPos(_recenterScreen.X, _recenterScreen.Y);
+            // Held with no button down - by a game, say - the pointer is nobody's: at the center, not over what was
+            // clicked last.
+            if (!osMouseCaptured)
+            {
+                var center = ScreenToClient(new PixelPoint(_recenterScreen.X, _recenterScreen.Y));
+                _pointerAt = ToLogical(new Vector2<double>(center.X, center.Y));
+            }
         }
         else if (!enable && _relativeActive)
         {
@@ -1667,7 +1687,7 @@ internal partial class Win32WindowWorker : AdamantiumComponent, IWindowWorkerSer
         var eventArgs = new RawPointerWheelEventArgs(
             Messages.GetWheelDelta(wParam),
             window,
-            window.PointToClient(ToPixel(Messages.PointFromLParam(lParam))),
+            _relativeActive ? _pointerAt : window.PointToClient(ToPixel(Messages.PointFromLParam(lParam))),
             WindowsMouseDeviceExtension.GetKeyModifiers(windowMessage, wParam, UIContext.Keyboard),
             GetTimeStamp(),
             windowMessage == WindowMessages.MouseHwheel);

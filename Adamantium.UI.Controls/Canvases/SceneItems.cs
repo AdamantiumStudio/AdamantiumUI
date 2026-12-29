@@ -10,10 +10,10 @@ internal interface ISceneFollower
 
 internal static class SceneItems
 {
-    private static readonly ConditionalWeakTable<ICanvasScene, Kept> Scenes = new();
+    private static readonly ConditionalWeakTable<ICanvasScene, SceneEntry> Scenes = new();
 
     public static ICanvasItem Of(ICanvasScene scene, ICanvasPlaced model) =>
-        Scenes.TryGetValue(scene, out var kept) && kept.Items.TryGetValue(model, out var item) ? item : null;
+        Scenes.TryGetValue(scene, out var entry) && entry.Items.TryGetValue(model, out var item) ? item : null;
 
     public static void Keep(ICanvasScene scene, ICanvasPlaced model, ICanvasItem item) =>
         Scenes.GetOrCreateValue(scene).Items.AddOrUpdate(model, item);
@@ -22,17 +22,17 @@ internal static class SceneItems
     // then discarding - the controls of the one that replaced it.
     public static void Follow(ICanvasScene scene, ISceneFollower follower)
     {
-        var kept = Scenes.GetOrCreateValue(scene);
+        var entry = Scenes.GetOrCreateValue(scene);
 
-        if (kept.Follower != null && kept.Follower.TryGetTarget(out var before) && !ReferenceEquals(before, follower))
+        if (entry.Follower != null && entry.Follower.TryGetTarget(out var before) && !ReferenceEquals(before, follower))
         {
             before.StopFollowing(scene);
         }
 
-        kept.Follower = new WeakReference<ISceneFollower>(follower);
+        entry.Follower = new WeakReference<ISceneFollower>(follower);
     }
 
-    private sealed class Kept
+    private sealed class SceneEntry
     {
         public readonly ConditionalWeakTable<ICanvasPlaced, ICanvasItem> Items = new();
         public WeakReference<ISceneFollower> Follower;

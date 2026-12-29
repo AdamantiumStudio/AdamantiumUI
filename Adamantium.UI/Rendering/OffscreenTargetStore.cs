@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Adamantium.Graphics.Core;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.Rendering;
 
@@ -51,8 +50,8 @@ internal sealed class OffscreenTargetStore
         {
             target = new StoredTarget { Width = StepUp(width), Height = StepUp(height), Store = this };
             target.Texture = gd.CreateRenderTarget(target.Width, target.Height, MSAALevel.None,
-                gd.CurrentRenderTarget.SurfaceFormat, ImageUsageFlagBits.SampledBit | ImageUsageFlagBits.TransferSrcBit,
-                ImageLayout.ShaderReadOnlyOptimal, "GroupTarget");
+                gd.CurrentRenderTarget.SurfaceFormat, TextureUsage.Sampled | TextureUsage.CopySource,
+                TextureLayout.ShaderRead, "GroupTarget");
         }
 
         target.Needed = true;
@@ -76,8 +75,8 @@ internal sealed class OffscreenTargetStore
         level.AskedWidth = Math.Max(level.AskedWidth, width);
         level.AskedHeight = Math.Max(level.AskedHeight, height);
         var frames = Math.Max(1, (int)gd.MaxFramesInFlight);
-        var depthFormat = gd.CurrentDepthStencilBuffer is Graphics.Texture { } windowDepth
-            ? (DepthFormat)windowDepth.Description.Format
+        var depthFormat = gd.CurrentDepthStencilBuffer is { } windowDepth
+            ? (DepthFormat)windowDepth.Description.Format.Value
             : (DepthFormat?)null;
         if (!depthFormat.HasValue
             || (level.Depth.Length == frames && level.Width >= width && level.Height >= height))
@@ -162,14 +161,14 @@ internal sealed class OffscreenTargetStore
     {
         foreach (var target in _free)
         {
-            (target.Texture as IDisposable)?.Dispose();
+            target.Texture?.Dispose();
         }
 
         foreach (var level in _levels)
         {
             foreach (var depth in level.Depth)
             {
-                (depth as IDisposable)?.Dispose();
+                depth?.Dispose();
             }
         }
 
@@ -179,22 +178,22 @@ internal sealed class OffscreenTargetStore
 
     private static uint StepUp(uint size) => (size + Step - 1) / Step * Step;
 
-    private static void Dispose(IGraphicsDevice gd, object resource)
+    private static void Dispose(IGraphicsDevice gd, IDisposable resource)
     {
-        if (resource is IDisposable disposable)
+        if (resource != null)
         {
             if (gd != null)
             {
-                gd.AddToDeferDisposeQueue(disposable);
+                gd.AddToDeferDisposeQueue(resource);
             }
             else
             {
-                disposable.Dispose();
+                resource.Dispose();
             }
         }
     }
 
-    private static void Release<T>(IGraphicsDevice gd, T[] resources)
+    private static void Release<T>(IGraphicsDevice gd, T[] resources) where T : class, IDisposable
     {
         foreach (var resource in resources)
         {

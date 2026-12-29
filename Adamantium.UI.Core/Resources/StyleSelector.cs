@@ -91,6 +91,21 @@ public class StyleSelector
     internal static IFundamentalUIComponent ParentOf(IFundamentalUIComponent node) =>
         node.LogicalParent ?? (node as IUIComponent)?.VisualParent;
 
+    internal bool NamesClasses => Classes.Count > 0 || ClassGroups.Count > 0;
+
+    /// <summary>The selector is met by an element of exactly <paramref name="type"/> with <paramref name="classes"/>,
+    /// wherever it stands and whatever its id: the look a style based on that type and those classes takes.</summary>
+    internal bool IsLookOf(Type type, HashSet<string> classes)
+    {
+        if (HasAncestors || Id != null || (Types.Count == 0 ? !NamesClasses : !Types.Any(t => t == type)))
+        {
+            return false;
+        }
+
+        return Classes.All(classes.Contains)
+               && (ClassGroups.Count == 0 || ClassGroups.Any(group => group.GetElements().All(classes.Contains)));
+    }
+
     // How closely this selector's type facet matches a control's runtime type: 0 = the selector targets the EXACT type,
     // N = it targets a type N inheritance steps up (a base). A selector with no type facet (class/id/condition only) is
     // the least type-specific. Used to order overlapping matched styles base-first so the most-derived one applies last.
@@ -124,17 +139,13 @@ public class StyleSelector
 
     private bool ContainsClassGroup(IFundamentalUIComponent control)
     {
-        // Answer without building the collection - and answer EXACTLY what the loop below answers for an empty one:
-        // `All` over an empty sequence is true, so a class-less component matches the first group there is. That reads
-        // like a bug (a group selector matching everything that names no class at all), but changing it is not this
-        // change's business, so the shortcut reproduces it rather than quietly fixing it.
-        if (!control.HasClassNames) return ClassGroups.Count > 0;
+        // A component with no classes has no group's - answer without building its collection.
+        if (!control.HasClassNames) return false;
 
         var classes = control.ClassNames;
         foreach (var group in ClassGroups)
         {
-            var result = classes.All(x => group.GetElements().Contains(x));
-            if (result)
+            if (group.GetElements().All(classes.Contains))
             {
                 return true;
             }

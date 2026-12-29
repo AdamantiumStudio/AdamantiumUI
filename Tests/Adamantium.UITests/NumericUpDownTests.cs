@@ -4,6 +4,7 @@ using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Controls.Text;
+using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.RoutedEvents;
 using Adamantium.UI.Core.Templates;
 using Adamantium.UI.Extensions;
@@ -55,6 +56,16 @@ public class NumericUpDownTests
     {
         var button = (RepeatButton)box.GetTemplateChild(part);
         button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, button) { RoutedEvent = ButtonBase.ClickEvent });
+    }
+
+    private sealed class Halves : ValueConverter
+    {
+        public override object Convert(object value, System.Type targetType, object parameter, CultureInfo culture) =>
+            string.Create(culture, $"{(double)value * 2} halves");
+
+        public override object ConvertBack(object value, System.Type targetType, object parameter,
+            CultureInfo culture) =>
+            double.TryParse(((string)value).Replace(" halves", ""), culture, out var halves) ? halves / 2 : null;
     }
 
     private sealed class Recorded : Adamantium.Core.Commands.ICommand
@@ -312,6 +323,47 @@ public class NumericUpDownTests
         Assert.That(TextOf(box).Text, Is.EqualTo("3.0 kg"));
     }
 
+    // A number written and typed another way: halves here, as a clock's time is of hours.
+    [Test]
+    public void AConverter_WritesTheValue_AndReadsWhatIsTyped()
+    {
+        var box = NewBox(value: 2, max: 100);
+        box.Culture = CultureInfo.InvariantCulture;
+        box.StringFormat = "N2";
+        box.ValueConverter = new Halves();
+        var text = TextOf(box);
+        var written = text.Text;
+        text.Text = "7 halves";
+        text.RaiseEvent(new RoutedEventArgs(Adamantium.UI.Core.Input.FocusManager.LostFocusEvent));
+        var read = box.Value;
+        text.Text = "nothing of the kind";
+        text.RaiseEvent(new RoutedEventArgs(Adamantium.UI.Core.Input.FocusManager.LostFocusEvent));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(written, Is.EqualTo("4 halves"));
+            Assert.That(read, Is.EqualTo(3.5));
+            Assert.That(box.Value, Is.EqualTo(3.5));
+            Assert.That(text.Text, Is.EqualTo("7 halves"));
+        });
+    }
+
+    // A clock's colon is no part of a number: only a box whose text a converter reads lets it in.
+    [TestCase(false)]
+    [TestCase(true)]
+    public void ACharacterOfNoNumber_IsTyped_WhereAConverterReadsIt(bool isConverted)
+    {
+        var box = NewBox(value: 2, max: 100);
+        box.ValueConverter = isConverted ? new Halves() : null;
+        var typed = new Adamantium.UI.Core.Input.TextInputEventArgs(":")
+        {
+            RoutedEvent = Adamantium.UI.Core.Input.Keyboard.PreviewTextInputEvent
+        };
+        TextOf(box).RaiseEvent(typed);
+
+        Assert.That(typed.Handled, Is.EqualTo(!isConverted));
+    }
+
     [Test]
     public void SnappingRoundsToWholeSteps()
     {
@@ -333,6 +385,27 @@ public class NumericUpDownTests
         Press(box, "PART_Increase");
 
         Assert.That(box.Value, Is.EqualTo(5));
+    }
+
+    // A clock run back below zero in a read-only box, then stopped: nothing changes the number after that.
+    [Test]
+    public void ABoxNoLongerReadOnly_HasItsButtonsBack()
+    {
+        var box = NewBox(value: 1, min: double.MinValue, max: double.MaxValue);
+        var increase = (RepeatButton)box.GetTemplateChild("PART_Increase");
+        var decrease = (RepeatButton)box.GetTemplateChild("PART_Decrease");
+
+        box.IsReadOnly = true;
+        var whileReadOnly = increase.IsEnabled || decrease.IsEnabled;
+        box.Value = -3;
+        box.IsReadOnly = false;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(whileReadOnly, Is.False, "read-only, they are off at once");
+            Assert.That(increase.IsEnabled, Is.True, "up from below zero");
+            Assert.That(decrease.IsEnabled, Is.True);
+        });
     }
 
     /// <summary>Unbounded by default: a spinner that could only count from zero to one would be useless, and every

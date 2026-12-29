@@ -90,6 +90,10 @@ public sealed class WindowDialogHost : IDialogHost
                 (true, false) => SizeToContent.Height,
                 _ => SizeToContent.Manual
             };
+            if (shell.SizeToContent == SizeToContent.WidthAndHeight)
+            {
+                shell.ResizeMode = WindowResizeMode.NoResize;
+            }
 
             // Show FIRST (it attaches the window to the application and builds its tree + render service + theme), THEN
             // load the content, so the view joins a live, themed window (same order as WindowNavigationBackend).

@@ -56,6 +56,12 @@ public class RegularPolygonPayload(Brush brush, Rect destinationRect, int corner
     /// angle. Without it a triangle can only ever point right - this is what stands one on a corner or flat on a side.</summary>
     public Double StartAngle { get; init; }
 
+    public FigurePart Part { get; init; }
+
+    internal bool IsOutlineAlone => Part is FigurePart.Outline or FigurePart.OutlineOverFill;
+
+    internal Brush BodyBrush => IsOutlineAlone ? null : _brush;
+
     public bool RequiresBufferRebuild(IRenderCachePolicy newState)
     {
         if (newState is not RegularPolygonPayload payload) return true;
@@ -65,7 +71,7 @@ public class RegularPolygonPayload(Brush brush, Rect destinationRect, int corner
     }
 
     public override int GetHashCode() =>
-        HashCode.Combine(DestinationRect, Corners, Pen, RingThickness, StartAngle, Placement);
+        HashCode.Combine(DestinationRect, Corners, Pen, RingThickness, StartAngle, Placement, Part);
 
     public bool Equals(RegularPolygonPayload other)
     {
@@ -73,7 +79,7 @@ public class RegularPolygonPayload(Brush brush, Rect destinationRect, int corner
         if (ReferenceEquals(this, other)) return true;
         return Equals(DestinationRect, other.DestinationRect) && Equals(Brush, other.Brush) &&
                Corners == other.Corners && Equals(Pen, other.Pen) && RingThickness.Equals(other.RingThickness) &&
-               StartAngle.Equals(other.StartAngle) && ReferenceEquals(Placement, other.Placement);
+               StartAngle.Equals(other.StartAngle) && Part == other.Part && ReferenceEquals(Placement, other.Placement);
     }
 
     public override bool Equals(object obj)

@@ -1,7 +1,8 @@
 using System;
 using System.Runtime.InteropServices;
+using Adamantium.Apple.Foundation;
+using Adamantium.Apple.ObjectiveC;
 using Adamantium.MacOS.Foundation;
-using Adamantium.MacOS.ObjectiveC;
 using Adamantium.UI.Core.Resources;
 
 namespace Adamantium.UI.Platforms.MacOS;
@@ -23,7 +24,8 @@ internal static unsafe class MacOSAppearance
     {
         SystemAppearance.PrefersDark = PrefersDark;
         SystemAppearance.CaptionDoubleClick = CaptionDoubleClick;
-        NSNotificationCenter.AddDistributedObserver(NSObject.New(ObserverClass), "appearanceChanged:", ChangedNotification);
+        NSDistributedNotificationCenter.AddObserver(NSObject.New(ObserverClass), "appearanceChanged:",
+            ChangedNotification);
     }
 
     // As Desktop & Dock sets it: zoom (the default, "Maximize", or "Fill" since Sonoma), minimize, or nothing.

@@ -3,6 +3,7 @@ using System.IO;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.UI.Automation;
 using Adamantium.UI.Controls.Navigation;
+using Adamantium.UI.Core.Input;
 using Adamantium.UI.WebView;
 
 namespace Adamantium.UI.Sandbox;
@@ -17,7 +18,7 @@ public class SandboxApplication : Adamantium.UI.Universes.MultiverseApplication
     {
         // A dragged picture should also travel as a file: many targets (Paint 3D, packaged apps) ask for a file list
         // and never look at a bitmap. Off by default in the engine because it writes to disk - an application opts in.
-        UI.Input.DragDropOptions.OfferImagesAsFiles = true;
+        DragDropOptions.OfferImagesAsFiles = true;
 
         IsFixedTimeStep = false;
         EnableGraphicsDebug = Environment.GetEnvironmentVariable("ADAM_VK_DEBUG") == "1";
@@ -55,6 +56,10 @@ public class SandboxApplication : Adamantium.UI.Universes.MultiverseApplication
             ToolTip = "Adamantium UI Sandbox", Command = bringToFront, ContextMenu = menu
         });
     }
+
+    // The platform's after the one selected: a page in a browser has neither Vulkan nor Metal.
+    protected override void ConfigureGraphicsBackends(Multiverse.GraphicsDeviceFactoryBuilder graphics) =>
+        graphics.WithBackend(GraphicsBackendSwitch.Read()).WithPlatformBackends();
 
     protected override Adamantium.Graphics.Core.GraphicsSettings CreateGraphicsSettings()
     {
@@ -166,11 +171,18 @@ public class SandboxApplication : Adamantium.UI.Universes.MultiverseApplication
         views.RegisterView<ViewModels.LayoutViewModel, Views.Layout.SkeletonsStandView>(nameof(ViewModels.LayoutStand.Skeletons));
         views.RegisterView<ViewModels.LayoutViewModel, Views.Layout.ExpandersStandView>(nameof(ViewModels.LayoutStand.Expanders));
         views.RegisterView<ViewModels.LayoutViewModel, Views.Layout.TiledPanelStandView>(nameof(ViewModels.LayoutStand.TiledPanel));
+        views.RegisterView<ViewModels.LayoutViewModel, Views.Layout.FlexPanelStandView>(nameof(ViewModels.LayoutStand.FlexPanel));
     }
 
     protected override void OnStartup()
     {
         base.OnStartup();
+        // Neither a page nor an iPad has a Chromium of the application's own.
+        if (OperatingSystem.IsBrowser() || OperatingSystem.IsIOS())
+        {
+            return;
+        }
+
         var engine = Container.Resolve<WebViewEngine>();
         Dispatcher.Post(engine.StartAhead);
     }

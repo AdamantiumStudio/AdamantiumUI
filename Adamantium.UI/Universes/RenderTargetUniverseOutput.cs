@@ -58,9 +58,10 @@ public class RenderTargetUniverseOutput : UIUniverseOutput, ISharedSurfaceConsum
         nativeWindow = (RenderTargetPanel)OutputContext.Context;
         InputComponent = nativeWindow;
         nativeWindow.SizeChanged += NativeWindowOnSizeChanged;
+        nativeWindow.ResolutionScaleChanged += OnResolutionScaleChanged;
         Description = new UniverseOutputDescription(PresenterType.RenderTarget);
 
-        PixelsPerPoint = HostScale;
+        PixelsPerPoint = PanelScale;
         Width = InPixels(nativeWindow.ActualWidth);
         Height = InPixels(nativeWindow.ActualHeight);
         ClientBounds = new Rectangle<int>(0, 0, (int)Description.Width, (int)Description.Height);
@@ -113,6 +114,7 @@ public class RenderTargetUniverseOutput : UIUniverseOutput, ISharedSurfaceConsum
     protected override void Dispose(bool disposeManagedResources)
     {
         nativeWindow.SizeChanged -= NativeWindowOnSizeChanged;
+        nativeWindow.ResolutionScaleChanged -= OnResolutionScaleChanged;
         _producer.Release(retire: true);
         base.Dispose(disposeManagedResources);
     }
@@ -126,6 +128,7 @@ public class RenderTargetUniverseOutput : UIUniverseOutput, ISharedSurfaceConsum
 
     private void NativeWindowOnSizeChanged(object sender, SizeChangedEventArgs e)
     {
+        PixelsPerPoint = PanelScale;
         // SizeChanged bubbles up from children, so the size is read from the panel itself, not from e.NewSize.
         var width = InPixels(nativeWindow.ActualWidth);
         var height = InPixels(nativeWindow.ActualHeight);
@@ -139,8 +142,22 @@ public class RenderTargetUniverseOutput : UIUniverseOutput, ISharedSurfaceConsum
 
     protected override void OnHostScaleChanged()
     {
-        PixelsPerPoint = HostScale;
+        PixelsPerPoint = PanelScale;
         RequestResize(InPixels(nativeWindow.ActualWidth), InPixels(nativeWindow.ActualHeight));
+    }
+
+    private void OnResolutionScaleChanged(object sender, EventArgs e) => OnHostScaleChanged();
+
+    // The panel draws the frame too: it fits the largest texture of the UI's device.
+    private float PanelScale
+    {
+        get
+        {
+            var scale = HostScale * nativeWindow.ResolutionScale;
+            return _uiDevices?.ResourceLoaderDevice?.Adapter is { MaxTextureDimension2D: > 0 and var largest }
+                ? (float)Math.Min(scale, nativeWindow.MostPixelsPerUnit(largest))
+                : (float)scale;
+        }
     }
 
     private uint InPixels(double points)
@@ -169,6 +186,7 @@ public class RenderTargetUniverseOutput : UIUniverseOutput, ISharedSurfaceConsum
         if (!CanHandle(context)) return;
 
         nativeWindow.SizeChanged -= NativeWindowOnSizeChanged;
+        nativeWindow.ResolutionScaleChanged -= OnResolutionScaleChanged;
         _producer.Release(retire: true);
         Initialize(context);
     }

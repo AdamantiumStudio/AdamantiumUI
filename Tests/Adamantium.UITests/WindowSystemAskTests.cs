@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Adamantium.UI.Core.Dispatcher;
@@ -12,24 +11,6 @@ namespace Adamantium.UITests;
 [TestFixture]
 public class WindowSystemAskTests
 {
-    // A window system whose thread is the one that made it, with its queue kept for the test to run.
-    private sealed class QueuedWindowSystem : IWindowSystem
-    {
-        private readonly Thread thread = Thread.CurrentThread;
-
-        public Queue<Action> Queued { get; } = new();
-
-        public bool CheckAccess() => Thread.CurrentThread == thread;
-
-        public void Invoke(Action action, DispatcherPriority priority = DispatcherPriority.Normal) => Queued.Enqueue(action);
-
-        public Task InvokeAsync(Action action, DispatcherPriority priority = DispatcherPriority.Normal)
-        {
-            Queued.Enqueue(action);
-            return Task.CompletedTask;
-        }
-    }
-
     [Test]
     public void AskedOnItsThread_TheAnswerHasEnded_AndNothingIsQueued()
     {

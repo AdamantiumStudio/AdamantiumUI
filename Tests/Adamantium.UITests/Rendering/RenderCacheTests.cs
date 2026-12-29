@@ -8,13 +8,14 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Templates;
+using Adamantium.UI.Input;
 using Adamantium.UI.Rendering;
 using NUnit.Framework;
 
 namespace Adamantium.UITests.Rendering;
 
 // GPU-free tests for the RenderCache lifecycle and update dispatch. Real controls,
-// fake render-unit factory. These are kept as permanent regression coverage.
+// fake render-unit factory. These stay as permanent regression coverage.
 [TestFixture]
 public class RenderCacheTests
 {
@@ -68,6 +69,94 @@ public class RenderCacheTests
         Assert.That(_factory.Created.Select(u => u.Component), Does.Contain(a));
         Assert.That(_factory.Created.Select(u => u.Component), Does.Contain(c));
         Assert.That(_factory.Created.Select(u => u.Component), Does.Not.Contain(b));
+    }
+
+    // The device was made again and the cache with it: the tree reads recorded, but by a cache that is gone.
+    [Test]
+    public void ATreeAnotherCacheRecorded_IsDrawnByANewOne()
+    {
+        var control = AddControl();
+        DrawsRectangle(control);
+        RenderFrame();
+
+        RemakeCache();
+        RenderFrame();
+        RenderFrame();
+
+        Assert.That(_factory.Created.Select(unit => unit.Component), Is.EqualTo(new[] { control }));
+    }
+
+    // A cached view (x:KeepAlive) left before the devices were made again: it comes back into a cache that has recorded
+    // other things since, and nothing of it is dirty.
+    [Test]
+    public void AParkedViewAnotherCacheRecorded_IsDrawnOnItsReturn()
+    {
+        AddControl();
+        var view = AddControl();
+        var inside = new TestControl();
+        view.Add(inside);
+        DrawsRectangle(inside);
+        RenderFrame();
+        ParkedSubtree.Park(view);
+        _root.Remove(view);
+        RenderFrame();
+
+        RemakeCache();
+        RenderFrame();
+        _root.Add(view);
+        ParkedSubtree.Unpark(view);
+        RenderFrame();
+
+        Assert.That(_factory.Created.Select(unit => unit.Component), Is.EqualTo(new[] { inside }));
+    }
+
+    // The same for what was collapsed while the devices were made again.
+    [Test]
+    public void ACollapsedViewAnotherCacheRecorded_IsDrawnWhenShown()
+    {
+        AddControl();
+        var view = AddControl();
+        var inside = new TestControl();
+        view.Add(inside);
+        DrawsRectangle(inside);
+        RenderFrame();
+        view.Visibility = Visibility.Collapsed;
+        RenderFrame();
+
+        RemakeCache();
+        RenderFrame();
+        view.Visibility = Visibility.Visible;
+        RenderFrame();
+
+        Assert.That(_factory.Created.Select(unit => unit.Component), Is.EqualTo(new[] { inside }));
+    }
+
+    // An element another window took over is the other window's: the one it left disturbs it no more as it closes.
+    [Test]
+    public void ACacheThatGoes_LeavesAloneWhatLeftItsTree()
+    {
+        var control = AddControl();
+        DrawsRectangle(control);
+        RenderFrame();
+        _root.Remove(control);
+        RenderFrame();
+        var other = new TestRoot();
+        var othersCache = new RenderCache(new DrawingContext(), new FakeRenderUnitFactory());
+        othersCache.DrawsTreeOf(other);
+        other.Add(control);
+        othersCache.BuildFromVisualTree(other);
+
+        _cache.DisposeDeviceResources();
+
+        Assert.That(control.IsGeometryValid, Is.True);
+    }
+
+    private void RemakeCache()
+    {
+        _cache.DisposeDeviceResources();
+        _factory = new FakeRenderUnitFactory();
+        _cache = new RenderCache(new DrawingContext(), _factory);
+        _cache.DrawsTreeOf(_root);
     }
 
     [Test]
@@ -155,7 +244,7 @@ public class RenderCacheTests
     }
 
     // A PARKED control is detached on purpose and coming back (x:KeepAlive, an x:Load slot). Freeing its units would
-    // throw away exactly what parking exists to keep - rebuilding them IS the pause a kept view avoids - so the keep
+    // throw away exactly what parking exists to keep - rebuilding them IS the pause a cached view avoids - so the keep
     // signal is "attached OR parked", and only an unmarked detach means gone.
     [Test]
     public void Parked_Control_KeepsItsUnits_WhileOutOfTheTree()
@@ -189,11 +278,11 @@ public class RenderCacheTests
         ParkedSubtree.Unpark(c);
         RenderFrame();
 
-        Assert.That(_factory.Created, Has.Count.EqualTo(1), "the return must reuse what parking kept, not build again");
+        Assert.That(_factory.Created, Has.Count.EqualTo(1), "the return must reuse what parking held, not build again");
         Assert.That(unit.DeferDisposeCount, Is.EqualTo(0));
         // Keeping the units is worth nothing if the group does not go back into the paint order: the view returns BLANK,
         // which is exactly what the live stand showed.
-        Assert.That(_cache.PaintOrder, Does.Contain(c.RenderId), "a returned view has to be drawn again, not just kept");
+        Assert.That(_cache.PaintOrder, Does.Contain(c.RenderId), "a returned view has to be drawn again, not just retained");
     }
 
     [Test]
@@ -203,7 +292,7 @@ public class RenderCacheTests
         RenderFrame();
         var unit = _factory.Created.Single();
 
-        // Hide: skipped from drawing but still attached -> resources kept.
+        // Hide: skipped from drawing but still attached -> resources stay.
         c.Visibility = Visibility.Collapsed;
         RenderFrame();
         Assert.That(unit.DeferDisposeCount, Is.EqualTo(0));
@@ -320,7 +409,7 @@ public class RenderCacheTests
     }
 
     // A map draws its tiles' geometries one after another; a tile coming in before the others must not hand every
-    // following geometry to its neighbour's unit, which would rebuild them all.
+    // following geometry to its neighbor's unit, which would rebuild them all.
     [Test]
     public void AGeometryDrawnInAnotherPlace_KeepsItsUnit()
     {
@@ -656,6 +745,8 @@ public class RenderCacheTests
         var b = new Border { Width = 20, Height = 20, Background = brush };
         _root.Add(a);
         _root.Add(b);
+        a.Measure(new Size<double>(20, 20));
+        b.Measure(new Size<double>(20, 20));
         a.Arrange(new Rect(0, 0, 20, 20));
         b.Arrange(new Rect(0, 20, 20, 20));
         RenderFrame();
@@ -836,7 +927,7 @@ public class RenderCacheTests
     }
 
     // A recolor that arrives while a frame is recorded (a Render flushing bindings) belongs to the next record: neither the
-    // window's own clear nor the one after every window has recorded may wipe it - a recycled row kept the old colors.
+    // window's own clear nor the one after every window has recorded may wipe it - a recycled row had the old colors.
     [Test]
     public void APaintMarkTakenDuringTheRecord_SurvivesTheClear()
     {
@@ -858,11 +949,11 @@ public class RenderCacheTests
     }
 
     // ...for the loop frame of that record only. A scope recorded once - a one-off snapshot of a visual records through
-    // the shared scope - kept every later mark for good, and the application never went idle again.
+    // the shared scope - retained every later mark for good, and the application never went idle again.
     [Test]
-    public void ALatePaintMark_IsKeptForTheFrameOfItsRecordOnly()
+    public void ALatePaintMark_LastsForTheFrameOfItsRecordOnly()
     {
-        var marks = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null).RenderMarks;
+        var marks = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null, new DragSession()).RenderMarks;
         var scope = marks.Default;
         var late = new TestControl();
 
@@ -881,7 +972,7 @@ public class RenderCacheTests
     [Test]
     public void TwoRecordsAppliedInOneFrame_BuildAsTheLargerOfThem()
     {
-        var kept = AddControl(); DrawsRectangle(kept);
+        var remaining = AddControl(); DrawsRectangle(remaining);
         var gone = AddControl(); DrawsRectangle(gone);
         RenderFrame();
 
@@ -889,8 +980,8 @@ public class RenderCacheTests
         _cache.RecordFrame(_root);
         TreeLoop.MarksOf(_root).Clear();
 
-        DrawsRectangle(kept, Brushes.Blue);
-        kept.Invalidate();
+        DrawsRectangle(remaining, Brushes.Blue);
+        remaining.Invalidate();
         _cache.RecordFrame(_root);
         TreeLoop.MarksOf(_root).Clear();
 

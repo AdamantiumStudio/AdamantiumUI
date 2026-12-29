@@ -11,6 +11,7 @@ using Adamantium.UI.Controls.Docking;
 using Adamantium.UI.Controls.Navigation;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Data;
+using Adamantium.UI.Input;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
@@ -128,7 +129,7 @@ public class DockingUnsavedTests
     }
 
     // The window the area is in closing: its workspace hears of it - the last moment to save the arrangement - once what
-    // was not saved is answered for, before the window goes; a cancelled answer leaves the window open and says nothing.
+    // was not saved is answered for, before the window goes; a canceled answer leaves the window open and says nothing.
     [TestCase(true, UnsavedAnswer.Discard, 1)]
     [TestCase(true, UnsavedAnswer.Cancel, 0)]
     [TestCase(false, UnsavedAnswer.Cancel, 1)]
@@ -148,7 +149,7 @@ public class DockingUnsavedTests
         AnswerWith(area, answer);
         var window = new Adamantium.UI.Controls.Window
         {
-            UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null), Width = 1000, Height = 800, Content = area
+            UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null, new DragSession()), Width = 1000, Height = 800, Content = area
         };
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
 
@@ -173,6 +174,7 @@ public class DockingUnsavedTests
 
         public string Key { get; private set; } = "untitled";
         public int Saves { get; private set; }
+        public bool InUse { get; set; }
         public bool Disposed { get; private set; }
         public int Line { get; private set; }
         public NavigationMode Mode { get; private set; }
@@ -196,9 +198,17 @@ public class DockingUnsavedTests
 
         public Task<bool> SaveAsync(CancellationToken cancellationToken = default)
         {
+            if (InUse) return Task.FromResult(false);
+
             Saves++;
             IsDirty = false;
             return Task.FromResult(true);
+        }
+
+        public Task<bool> SaveBeforeClosingAsync(CancellationToken cancellationToken = default)
+        {
+            InUse = false;
+            return SaveAsync(cancellationToken);
         }
 
         public Task OnNavigatedToAsync(NavigationContext context, CancellationToken cancellationToken = default)
@@ -271,6 +281,24 @@ public class DockingUnsavedTests
             Assert.That(script.Disposed, Is.True, "a closed document is done with");
             Assert.That(docking.ViewModels, Does.Not.Contain(script));
         });
+    }
+
+    // Not to be saved while it is in use, it is closed all the same: told to save before closing, it ends that use first.
+    [Test]
+    public async Task ADocumentInUse_IsSavedAsItCloses_AndNotBySavingAlone()
+    {
+        var (area, _, docking, _) = Docking();
+        var script = await docking.OpenDocumentAsync<Script>("main.cs");
+        script.IsDirty = true;
+        script.InUse = true;
+        TreeLoop.Flush(area.PaneById("main.cs"));
+
+        Assert.That(await docking.SaveAllAsync(), Is.False);
+        Assert.That(script.InUse, Is.True);
+
+        AnswerWith(area, UnsavedAnswer.Save);
+        Assert.That(await docking.CloseAsync(script), Is.True);
+        Assert.That(script.Saves, Is.EqualTo(1));
     }
 
     [Test]

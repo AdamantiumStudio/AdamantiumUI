@@ -1,9 +1,9 @@
 using System;
+using Adamantium.Apple.CoreGraphics;
+using Adamantium.Apple.Foundation;
+using Adamantium.Apple.ObjectiveC;
+using Adamantium.Apple.QuartzCore;
 using Adamantium.MacOS.AppKit;
-using Adamantium.MacOS.CoreGraphics;
-using Adamantium.MacOS.Foundation;
-using Adamantium.MacOS.ObjectiveC;
-using Adamantium.MacOS.QuartzCore;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Input;
 

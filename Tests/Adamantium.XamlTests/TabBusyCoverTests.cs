@@ -160,7 +160,7 @@ public class TabBusyCoverTests
         });
     }
 
-    // A folded tool shown over its neighbours carries its content in the flyout; that is what is covered then.
+    // A folded tool shown over its neighbors carries its content in the flyout; that is what is covered then.
     [TestCaseSource(nameof(Themes))]
     public void ARevealedBusyTool_HasItsFlyoutCovered(Func<Theme> theme)
     {

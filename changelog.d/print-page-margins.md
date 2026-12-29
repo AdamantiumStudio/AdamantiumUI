@@ -2,7 +2,7 @@
 
 - Margins for printing: `PrintSettings.Margins` (`PrintMargins`: the document's own, normal, narrow, wide, none, or
   custom by `PrintSettings.CustomMargins`), offered by the print dialog under the paper. Custom shows a number box for
-  each side, kept between what the printer reaches and what leaves room on the sheet, in millimeters or inches by the
+  each side, held between what the printer reaches and what leaves room on the sheet, in millimeters or inches by the
   system's region; the preview draws the margins dashed while they are set. A document with margins of its own
   (`IPrintDocument.HasOwnMargins`, a PDF's pages) keeps them unless others are chosen; one without is laid out inside
   the normal ones, and finds them in `PrintPage.Margins` and `PrintPage.ContentArea`.

@@ -72,7 +72,7 @@ public class CanvasCurveTests
     // The point the tool is still placing is HANDED to the item, not added to it: drawing runs on its own thread, and a
     // tool that added a point, drew and took it off again raced every click.
     [Test]
-    public void AnExtraPointIsDrawnWithoutBeingKept()
+    public void AnExtraPointIsDrawnWithoutBeingAdded()
     {
         var session = new RecordingDrawingSession();
         var curve = new CurveItem(CanvasCurve.Bezier, [new Vector2<double>(0, 0)], Brushes.White, 2);
@@ -169,7 +169,7 @@ public class CanvasCurveTests
         });
     }
 
-    // Every kind draws: the three differ by one call to the maths and by nothing else around them.
+    // Every kind draws: the three differ by one call to the math and by nothing else around them.
     [TestCase(CanvasCurve.Bezier)]
     [TestCase(CanvasCurve.BSpline)]
     [TestCase(CanvasCurve.Nurbs)]

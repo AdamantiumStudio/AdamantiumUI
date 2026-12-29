@@ -12,6 +12,18 @@ namespace Adamantium.UITests;
 // CombinedGeometry's modes (Union / Intersect / Exclude / Xor) on the CPU, through the engine's overlay; no GPU.
 public class CombinedGeometryTests
 {
+    [Test]
+    public void AnotherMode_IsToldOf()
+    {
+        var combined = new CombinedGeometry { Geometry1 = new RectangleGeometry(), Geometry2 = new RectangleGeometry() };
+        var told = 0;
+        combined.ComponentUpdated += (_, _) => told++;
+
+        combined.GeometryCombineMode = GeometryCombineMode.Xor;
+
+        Assert.That(told, Is.GreaterThan(0));
+    }
+
     // ---- disjoint inputs (bounding boxes don't overlap) -> the fixed else-branch ----
 
     [Test]
@@ -35,7 +47,7 @@ public class CombinedGeometryTests
     public void Disjoint_Exclude_KeepsGeometry1Only()
     {
         var m = Combine(GeometryCombineMode.Exclude, DisjointA(), DisjointB());
-        Assert.IsTrue(Covered(m, new Vector2<double>(20, 20)), "G1 kept");
+        Assert.IsTrue(Covered(m, new Vector2<double>(20, 20)), "G1 remains");
         Assert.IsFalse(Covered(m, new Vector2<double>(120, 20)), "G2 removed");
     }
 
@@ -73,7 +85,7 @@ public class CombinedGeometryTests
     public void Overlap_Exclude_CoversAMinusB()
     {
         var m = Combine(GeometryCombineMode.Exclude, OverlapA(), OverlapB());
-        Assert.IsTrue(Covered(m, new Vector2<double>(10, 10)), "A-only kept");
+        Assert.IsTrue(Covered(m, new Vector2<double>(10, 10)), "A-only remains");
         Assert.IsFalse(Covered(m, new Vector2<double>(50, 50)), "overlap removed");
         Assert.IsFalse(Covered(m, new Vector2<double>(90, 90)), "B-only not added");
     }
@@ -94,7 +106,7 @@ public class CombinedGeometryTests
     public void Nested_Exclude_FormsRing()
     {
         var m = Combine(GeometryCombineMode.Exclude, NestedOuter(), NestedInner());
-        Assert.IsTrue(Covered(m, new Vector2<double>(10, 50)), "ring (in outer, outside inner) kept");
+        Assert.IsTrue(Covered(m, new Vector2<double>(10, 50)), "ring (in outer, outside inner) remains");
         Assert.IsFalse(Covered(m, new Vector2<double>(50, 50)), "center (the hole) removed");
         Assert.IsFalse(Covered(m, new Vector2<double>(150, 150)), "exterior empty");
     }
@@ -103,7 +115,7 @@ public class CombinedGeometryTests
     public void Nested_Intersect_KeepsInner()
     {
         var m = Combine(GeometryCombineMode.Intersect, NestedOuter(), NestedInner());
-        Assert.IsTrue(Covered(m, new Vector2<double>(50, 50)), "inner (in both) kept");
+        Assert.IsTrue(Covered(m, new Vector2<double>(50, 50)), "inner (in both) remains");
         Assert.IsFalse(Covered(m, new Vector2<double>(10, 50)), "ring (outer only) not in intersection");
     }
 

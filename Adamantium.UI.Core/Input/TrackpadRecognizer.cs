@@ -83,8 +83,8 @@ internal sealed class TrackpadRecognizer
             _panTaken = false;
         }
 
-        var target = ManipulationRecognizer.TargetOf(hit);
-        if (target == null || e.Kind == ManipulationKinds.Pan && !TakesPan(target, hit, e))
+        var target = e.Kind == ManipulationKinds.Pan ? PanTargetOf(hit, e) : ManipulationRecognizer.TargetOf(hit);
+        if (target == null)
         {
             return;
         }
@@ -125,6 +125,31 @@ internal sealed class TrackpadRecognizer
         _target = target;
         (_translation, _scale, _rotation) = (Vector2<double>.Zero, 1, 0);
         Raise(ManipulationState.Started, e);
+    }
+
+    // The first element up from hit that takes gestures decides, as for the other kinds; on the way, one that takes no
+    // gestures but judges pans itself - a number scrubbed - takes it, or declining passes it on up.
+    private static IInputComponent PanTargetOf(IInputComponent hit, RawTrackpadEventArgs e)
+    {
+        for (IUIComponent at = hit; at != null; at = at.VisualParent)
+        {
+            if (at is not IInputComponent element)
+            {
+                continue;
+            }
+
+            if (Gestures.GetIsManipulationEnabled(element))
+            {
+                return TakesPan(element, hit, e) ? element : null;
+            }
+
+            if (element is ITrackpadPanTarget && TakesPan(element, hit, e))
+            {
+                return element;
+            }
+        }
+
+        return null;
     }
 
     // Over what it holds - a list in a 3D view - a pan scrolls. With Control it zooms, as the wheel does: for a mouse that

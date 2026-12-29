@@ -7,7 +7,7 @@ using NUnit.Framework;
 
 namespace Adamantium.UITests;
 
-/// <summary>A panel put in an items control, as a grid of labelled boxes in a ribbon's group, has no peer of its own: the
+/// <summary>A panel put in an items control, as a grid of labeled boxes in a ribbon's group, has no peer of its own: the
 /// boxes in it are the control's children to automation, not a stand-in that can do nothing.</summary>
 [TestFixture]
 public class ItemPanelAutomationTests

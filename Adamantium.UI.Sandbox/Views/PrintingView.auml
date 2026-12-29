@@ -1,6 +1,5 @@
 <View xmlns="http://adamantium/ui"
       xmlns:x="http://adamantium/ui/xaml/extensions"
-      xmlns:conv="clr-namespace:Adamantium.UI.Sandbox.Converters"
       xmlns:nav="clr-namespace:Adamantium.UI.Controls.Navigation;assembly=Adamantium.UI.Controls"
       xmlns:local="clr-namespace:Adamantium.UI.Sandbox">
     <!-- DataContext is the PrintingViewModel. This file is the tab's FRAME, as the brushes tab's is: a title, the
@@ -20,37 +19,37 @@
                        Foreground="{ResourceReference TextFillColorSecondary}"
                        MarginBottom="12"/>
 
-            <!-- Radio buttons styled as toggles, one per stand, all bound to one property via EnumToBoolConverter. -->
+            <!-- Radio buttons styled as toggles, one per stand, all bound to one property via EnumToBooleanConverter. -->
             <WrapPanel Orientation="Horizontal"
                        MarginBottom="16">
                 <RadioButton Classes="Toggle" Content="{Localize PrintingStrings.Document}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding PrintStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Document, Mode=TwoWay}"/>
+                             IsChecked="{Binding PrintStand, Converter={EnumToBooleanConverter}, ConverterParameter=Document, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize PrintingStrings.Card}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding PrintStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Card, Mode=TwoWay}"/>
+                             IsChecked="{Binding PrintStand, Converter={EnumToBooleanConverter}, ConverterParameter=Card, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize PrintingStrings.Solid}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding PrintStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Solid, Mode=TwoWay}"/>
+                             IsChecked="{Binding PrintStand, Converter={EnumToBooleanConverter}, ConverterParameter=Solid, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize PrintingStrings.Gradient}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding PrintStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Gradient, Mode=TwoWay}"/>
+                             IsChecked="{Binding PrintStand, Converter={EnumToBooleanConverter}, ConverterParameter=Gradient, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize PrintingStrings.Mesh}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding PrintStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Mesh, Mode=TwoWay}"/>
+                             IsChecked="{Binding PrintStand, Converter={EnumToBooleanConverter}, ConverterParameter=Mesh, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize PrintingStrings.Pattern}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding PrintStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Pattern, Mode=TwoWay}"/>
+                             IsChecked="{Binding PrintStand, Converter={EnumToBooleanConverter}, ConverterParameter=Pattern, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize PrintingStrings.Noise}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding PrintStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Noise, Mode=TwoWay}"/>
+                             IsChecked="{Binding PrintStand, Converter={EnumToBooleanConverter}, ConverterParameter=Noise, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize PrintingStrings.Fractal}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding PrintStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Fractal, Mode=TwoWay}"/>
+                             IsChecked="{Binding PrintStand, Converter={EnumToBooleanConverter}, ConverterParameter=Fractal, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize PrintingStrings.Image}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding PrintStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Image, Mode=TwoWay}"/>
+                             IsChecked="{Binding PrintStand, Converter={EnumToBooleanConverter}, ConverterParameter=Image, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize PrintingStrings.NineSlice}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding PrintStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=NineSlice, Mode=TwoWay}"/>
+                             IsChecked="{Binding PrintStand, Converter={EnumToBooleanConverter}, ConverterParameter=NineSlice, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize PrintingStrings.Drawing}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding PrintStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Drawing, Mode=TwoWay}"/>
+                             IsChecked="{Binding PrintStand, Converter={EnumToBooleanConverter}, ConverterParameter=Drawing, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize PrintingStrings.Visual}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding PrintStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Visual, Mode=TwoWay}"/>
+                             IsChecked="{Binding PrintStand, Converter={EnumToBooleanConverter}, ConverterParameter=Visual, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize PrintingStrings.Stroke}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding PrintStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Stroke, Mode=TwoWay}"/>
+                             IsChecked="{Binding PrintStand, Converter={EnumToBooleanConverter}, ConverterParameter=Stroke, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize PrintingStrings.Material}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding PrintStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Material, Mode=TwoWay}"/>
+                             IsChecked="{Binding PrintStand, Converter={EnumToBooleanConverter}, ConverterParameter=Material, Mode=TwoWay}"/>
             </WrapPanel>
 
             <!-- THE STAND ITSELF, navigated in by key: leaving a stand drops its markup, and what it was set to lives on

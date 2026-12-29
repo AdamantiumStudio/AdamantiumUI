@@ -3,6 +3,7 @@ using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Controls;
+using Adamantium.UI.Input;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
@@ -62,7 +63,7 @@ public class TextLineTests
         Assert.That(fitted, Is.EqualTo(free), $"fitted into a slot it is {fitted} tall, with room it is {free}");
     }
 
-    // A SLOT THAT GROWS gives what is in it room to grow. Measured once into a slot too short for it, a label kept that
+    // A SLOT THAT GROWS gives what is in it room to grow. Measured once into a slot too short for it, a label had that
     // height for ever after - it is re-measured against the constraint it was FIRST given, and nothing re-offers the
     // bigger one - so a field that started narrow held a squashed line of text with its glyphs spilling out of it.
     [Test]
@@ -72,7 +73,7 @@ public class TextLineTests
         var around = new Adamantium.UI.Controls.Decorators.Border { Height = 13, Child = block };
         var window = new Adamantium.UI.Controls.Window
         {
-            Width = 400, Height = 200, Content = around, UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null)
+            Width = 400, Height = 200, Content = around, UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null, new DragSession())
         };
 
         Settle(window);
@@ -111,7 +112,7 @@ public class TextLineTests
     }
 
     // A LABEL A PRESENTER MADE takes the size that reaches it LATER too. The words in a drop-down's closed box are one
-    // of those, and they kept the box they were first measured with: measured at 13 pixels while a fresh measure of the
+    // of those, and they held the box they were first measured with: measured at 13 pixels while a fresh measure of the
     // very same block said 16, so the glyphs were drawn at one size into a box laid out for another.
     [Test]
     public void AGeneratedLabelIsMeasuredAgainWhenTheSizeAroundItChanges()
@@ -120,7 +121,7 @@ public class TextLineTests
         var around = new Adamantium.UI.Controls.Decorators.Border { FontSize = 10, Child = presenter };
         var window = new Adamantium.UI.Controls.Window
         {
-            Width = 400, Height = 200, Content = around, UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null)
+            Width = 400, Height = 200, Content = around, UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null, new DragSession())
         };
 
         Settle(window);
@@ -135,7 +136,7 @@ public class TextLineTests
         Settle(window);
 
         Assert.That(words.DesiredSize.Height, Is.GreaterThan(small),
-            "the label kept the box it was first measured with");
+            "the label stayed in the box it was first measured with");
     }
 
     private static TextBlock Words(IUIComponent from)
@@ -165,7 +166,7 @@ public class TextLineTests
 
         var window = new Adamantium.UI.Controls.Window
         {
-            Width = 400, Height = 200, Content = around, UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null)
+            Width = 400, Height = 200, Content = around, UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null, new DragSession())
         };
         Settle(window);
 
@@ -181,7 +182,7 @@ public class TextLineTests
         var around = new Adamantium.UI.Controls.Decorators.Border { FontSize = 12, Child = block };
         var window = new Adamantium.UI.Controls.Window
         {
-            Width = 400, Height = 200, Content = around, UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null)
+            Width = 400, Height = 200, Content = around, UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null, new DragSession())
         };
 
         // Through the ORDINARY passes and not a forced measure: a forced one re-measures whatever the state of the
@@ -193,6 +194,6 @@ public class TextLineTests
         Settle(window);
 
         Assert.That(block.DesiredSize.Height, Is.GreaterThan(small),
-            "the label kept the box it was measured with when its size came from around it");
+            "the label stayed in the box it was measured with when its size came from around it");
     }
 }

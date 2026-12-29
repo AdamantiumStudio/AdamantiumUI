@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using Adamantium.MVVM;
 using Adamantium.UI.Controls;
@@ -270,7 +271,7 @@ public class SegmentedControlTests
     [Test]
     public void ARowRefilledWithANewList_SelectsTheNewItemOfTheSameValue()
     {
-        var row = new SelectorProperty { ValuePath = nameof(Choice.Value), ItemsSource = Choices() };
+        var row = new SelectorDefinition { ValuePath = nameof(Choice.Value), ItemsSource = Choices() };
         var drop = new DropDown();
         row.PrepareEditor(drop, Shading.Both);
 
@@ -298,7 +299,7 @@ public class SegmentedControlTests
         var choices = Choices();
         var editor = new SegmentedControl();
         foreach (var choice in choices) editor.Items.Add(choice);
-        var row = new SegmentedSelectorProperty { ValuePath = nameof(Choice.Value) };
+        var row = new SegmentedSelectorDefinition { ValuePath = nameof(Choice.Value) };
 
         row.PrepareEditor(editor, Shading.Wireframe);
         var shown = editor.SelectedItem;
@@ -325,5 +326,19 @@ public class SegmentedControlTests
             Assert.That(control.SelectedIndex, Is.EqualTo(2));
             Assert.That(((ISelectionProvider)control.GetAutomationPeer().GetPattern(PatternId.Selection)).CanSelectMultiple, Is.False);
         });
+    }
+
+    [Test]
+    public void AnEnumsValues_AreCalledAsTheirAttributesSay()
+    {
+        var control = new SegmentedControl { EnumType = typeof(ShipState) };
+        var names = control.Items.Cast<object>().Select(item =>
+        {
+            var segment = new SegmentedControlItem();
+            control.PrepareContainer(segment, item);
+            return segment.Content;
+        });
+
+        Assert.That(names, Is.EqualTo(new object[] { "In the dock", "On its way", "Lost" }));
     }
 }

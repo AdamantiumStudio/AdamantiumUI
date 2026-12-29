@@ -11,7 +11,7 @@ using NUnit.Framework;
 namespace Adamantium.UITests.Rendering;
 
 /// <summary>A rounded clip owner and a fade root each hold a slot of the transform table. Nothing released those slots
-/// when their owner left the tree, and the render cache kept every such owner - and through it its view - alive.</summary>
+/// when their owner left the tree, and the render cache held every such owner - and through it its view - in memory.</summary>
 [TestFixture]
 [Category("Gpu")]
 public class DepartedSlotsRenderTests

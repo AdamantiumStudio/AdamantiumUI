@@ -32,7 +32,7 @@ public sealed class FileWindowPlacementStore : IWindowPlacementStore
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_file));
-            File.WriteAllText(_file, JsonSerializer.Serialize(_placements));
+            File.WriteAllText(_file, JsonSerializer.Serialize(_placements, WindowPlacementsJson.Default.Placements));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -46,7 +46,9 @@ public sealed class FileWindowPlacementStore : IWindowPlacementStore
     {
         try
         {
-            return File.Exists(_file) ? JsonSerializer.Deserialize<Dictionary<string, WindowPlacement>>(File.ReadAllText(_file)) : null;
+            return File.Exists(_file)
+                ? JsonSerializer.Deserialize(File.ReadAllText(_file), WindowPlacementsJson.Default.Placements)
+                : null;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
         {

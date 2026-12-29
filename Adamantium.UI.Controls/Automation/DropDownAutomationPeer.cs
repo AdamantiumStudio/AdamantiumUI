@@ -1,10 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Adamantium.UI.Controls.Text;
-using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
-using Adamantium.UI.Core.Data;
 
 namespace Adamantium.UI.Controls.Automation;
 
@@ -58,33 +55,6 @@ public class DropDownAutomationPeer : ItemsControlAutomationPeer, ISelectionProv
 
     /// <summary>An item of its closed list is called what its item template's first text would show of it - an enum's
     /// value in the application's words - else as an items control calls it.</summary>
-    protected internal override string NameOfItem(object item)
-    {
-        if (item == null || ((DropDown)Owner).ItemTemplate?.Build(Owner)?.RootComponent is not IUIComponent shown ||
-            FirstTextBlock(shown) is not { } block ||
-            BindingEngine.GetBindingExpression(block, TextBlock.TextProperty)?.BindingBase is not { } binding)
-        {
-            return base.NameOfItem(item);
-        }
-
-        return TextOfBinding(item, binding) is { Length: > 0 } text ? text : base.NameOfItem(item);
-    }
-
-    private static TextBlock FirstTextBlock(IUIComponent element)
-    {
-        if (element is TextBlock block)
-        {
-            return block;
-        }
-
-        foreach (var child in element.VisualChildren)
-        {
-            if (FirstTextBlock(child) is { } found)
-            {
-                return found;
-            }
-        }
-
-        return null;
-    }
+    protected internal override string NameOfItem(object item) =>
+        ((DropDown)Owner).ReadTemplateText(item) is { Length: > 0 } text ? text : base.NameOfItem(item);
 }

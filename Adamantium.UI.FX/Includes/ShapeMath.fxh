@@ -32,7 +32,9 @@ float SdEllipse(float2 p, float2 half)
     float2 nq = p / h;
     float L = max(length(nq), 1e-6);
     float2 grad = float2(nq.x / h.x, nq.y / h.y) / L;   // d(F)/d(p)
-    return (L - 1.0) / max(length(grad), 1e-6);
+    // From inside, the edge is never farther than the shorter half-axis. At the very middle the gradient is none, and the
+    // distance would run off, taking the coverage of the pixels round it with it.
+    return max((L - 1.0) / max(length(grad), 1e-6), -min(h.x, h.y));
 }
 
 // Signed distance to a regular n-gon inscribed in the `half` box, scaled by the smaller half-axis like SdEllipse. The

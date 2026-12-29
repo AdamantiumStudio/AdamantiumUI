@@ -22,12 +22,15 @@ public abstract class Geometry : AdamantiumComponent
       typeof(Geometry),
       new PropertyMetadata(null, PropertyMetadataOptions.AffectsMeasure, TransformChangedCallback)
       {
-         WriteCheckCallback = KeptWhenFrozen
+         WriteCheckCallback = RefusedWhenFrozen
       });
+
+   /// <summary>The geometries this one is made of; none for a simple one.</summary>
+   public virtual IEnumerable<Geometry> Operands => [];
 
    // A frozen geometry is not moved; only the transform it has, written again - a binding refreshed - is let through.
    // A value cleared is refused too: what lay under it would come through.
-   private static void KeptWhenFrozen(AdamantiumComponent a, object value)
+   private static void RefusedWhenFrozen(AdamantiumComponent a, object value)
    {
       if (a is Geometry { RefusesChange: true } geometry &&
           (value == AdamantiumProperty.UnsetValue || !ReferenceEquals(value, geometry.Transform)))
@@ -225,7 +228,7 @@ public abstract class Geometry : AdamantiumComponent
    }
 
    /// <summary>The contours a stroke runs along, as the renderer strokes them: the ones <see cref="ProcessGeometry"/>
-   /// made, while the geometry is as it was then; otherwise made now, from the mesh as it is, and not kept.</summary>
+   /// made, while the geometry is as it was then; otherwise made now, from the mesh as it is, and not stored.</summary>
    internal PreparedStroke StrokeForDrawing =>
       _readyStroke is { } ready && ready.Version == Version ? ready : PreparedStroke.Of(this, Version, layOut: false);
 
@@ -238,7 +241,7 @@ public abstract class Geometry : AdamantiumComponent
    protected internal virtual bool TrianglesAreGiven => false;
 
    /// <summary>The fill as the renderer draws it: the one <see cref="ProcessGeometry"/> made, while the geometry is as
-   /// it was then; otherwise made now, from the mesh as it is, and not kept. Null when it has no triangles.</summary>
+   /// it was then; otherwise made now, from the mesh as it is, and not stored. Null when it has no triangles.</summary>
    internal PreparedFill FillForDrawing =>
       _readyFill is { } ready && ready.Version == Version ? ready : PreparedFill.Of(this, Version);
 
@@ -250,6 +253,11 @@ public abstract class Geometry : AdamantiumComponent
    {
       get
       {
+         if (CurvesAsGiven() is { } given)
+         {
+            return given;
+         }
+
          if (_curves is { } made && made.Version == Version)
          {
             return made;
@@ -292,6 +300,8 @@ public abstract class Geometry : AdamantiumComponent
    /// <summary>Gives the geometry's figures to <paramref name="builder"/> as curves, before its
    /// <see cref="Transform"/>; false for one that keeps none, whose figures are then given as their points.</summary>
    private protected virtual bool AppendCurves(Curves.PathCurveBuilder builder) => false;
+
+   private protected virtual Curves.PathCurves CurvesAsGiven() => null;
 
    /// <summary>Bumped every time the content is invalidated. A geometry can be REFILLED in place (a Polygon reopens its
    /// one StreamGeometry with new points on every render), so the instance stays the same while what it describes does

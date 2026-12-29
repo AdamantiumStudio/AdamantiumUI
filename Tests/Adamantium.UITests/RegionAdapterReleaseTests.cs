@@ -13,7 +13,7 @@ using NUnit.Framework;
 namespace Adamantium.UITests;
 
 // A region lives as long as the application's region manager; the control that shows it lives as long as its page. A
-// discarded host must not stay among the region's listeners - that is what kept every visited page alive.
+// discarded host must not stay among the region's listeners - that is what held every visited page in memory.
 [TestFixture]
 public class RegionAdapterReleaseTests
 {
@@ -132,7 +132,7 @@ public class RegionAdapterReleaseTests
         Assert.That(region.Listeners, Is.Zero);
     }
 
-    // ...but leaving the tree is not going away: a selector on a kept page leaves and comes back, and one that let go of
+    // ...but leaving the tree is not going away: a selector on a cached page leaves and comes back, and one that let go of
     // its region as it left no longer followed it after the return.
     [Test]
     public void ASelectorHostThatLeavesTheTreeAndReturns_StillFollowsTheRegion()

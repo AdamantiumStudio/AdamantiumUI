@@ -136,6 +136,30 @@ public class DropDownEditableThemeTests
         });
     }
 
+    // The command took 13 and the value became 13, but the box went back to the 12 chosen before.
+    [Test]
+    public void AValueTakenThoughNoItemHasIt_StaysInTheBox_UntilAnItemIsChosen()
+    {
+        Use("Fluent");
+        var sizes = new DropDown { IsEditable = true, Items = { 10.0, 12.0 }, SelectedValue = 12.0 };
+        sizes.Command = new AdamantiumCommand<object>(size => sizes.SelectedValue = size);
+        Lay(sizes);
+
+        Value(sizes).SetValue("13");
+        var typed = Value(sizes).Value;
+        Value(sizes).SetValue("14.5");
+        var again = Value(sizes).Value;
+        sizes.SelectedIndex = 0;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(typed, Is.EqualTo("13"));
+            Assert.That(again, Is.EqualTo("14.5"));
+            Assert.That(Value(sizes).Value, Is.EqualTo("10"));
+            Assert.That(sizes.SelectedValue, Is.EqualTo(10.0));
+        });
+    }
+
     // Typed with the list open, "1" lit 10 on the way and "13" lit nothing: Enter took the 10 passed on the way.
     [TestCase("Fluent")]
     [TestCase("Graphite")]
@@ -189,6 +213,118 @@ public class DropDownEditableThemeTests
         });
 
         Assert.That(fonts.SelectedIndex, Is.EqualTo(1));
+    }
+
+    // A box to find a name in: typing opens the list on the first row that says it anywhere, and Enter takes that row.
+    [TestCase("Fluent")]
+    [TestCase("Graphite")]
+    [TestCase("MacOs")]
+    public void ABoxThatFindsAsTyped_OpensOnTyping_OnARowThatSaysItAnywhere(string theme)
+    {
+        Use(theme);
+        var parts = new DropDown
+        {
+            IsEditable = true, FindsAsTyped = true, SelectedValuePath = "Content",
+            Items = { new DropDownItem { Content = "Front axle" }, new DropDownItem { Content = "Rear axle" } }
+        };
+        Lay(parts);
+        parts.SelectedIndex = 0;
+        Box(parts).Focus();
+        Assert.That(Box(parts).SelectionLength, Is.EqualTo("Front axle".Length), "all it says, selected, to type over");
+
+        Box(parts).Text = "rear";
+        Assert.That(parts.IsDropDownOpen, Is.True, "typing opens the list");
+        Box(parts).Text = "ar ax";
+        Box(parts).RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, Key.Enter, InputModifiers.None, 0)
+        {
+            RoutedEvent = Keyboard.KeyDownEvent, OriginalSource = Box(parts)
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(parts.SelectedIndex, Is.EqualTo(1), "found by a part of its name");
+            Assert.That(parts.IsDropDownOpen, Is.False);
+        });
+    }
+
+    // A window made active by a press gives its box the keyboard first, and the press then put the caret down over the
+    // selected name: what was typed went into it.
+    [Test]
+    public void ThePressThatMakesTheWindowActive_LeavesTheNameSelected_AndTheNextPutsTheCaret()
+    {
+        Use("Fluent");
+        var stars = new DropDown { IsEditable = true, FindsAsTyped = true, Items = { "Vega" }, SelectedIndex = 0 };
+        Lay(stars);
+        Box(stars).Focus();
+
+        var first = Press(stars);
+        var selected = Box(stars).SelectionLength;
+        var second = Press(stars);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first, Is.True, "the first press is taken whole");
+            Assert.That(selected, Is.EqualTo("Vega".Length));
+            Assert.That(second, Is.False, "the next is the box's own");
+        });
+    }
+
+    [Test]
+    public void APressAfterAKey_PutsTheCaret()
+    {
+        Use("Fluent");
+        var stars = new DropDown { IsEditable = true, FindsAsTyped = true, Items = { "Vega" }, SelectedIndex = 0 };
+        Lay(stars);
+        Box(stars).Focus();
+        Box(stars).RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, Key.LeftArrow, InputModifiers.None, 0)
+        {
+            RoutedEvent = Keyboard.PreviewKeyDownEvent, OriginalSource = Box(stars)
+        });
+
+        Assert.That(Press(stars), Is.False);
+    }
+
+    // One Escape: the list closes and the box says what it said before the typing. It took two.
+    [Test]
+    public void EscapeOverTheOpenList_GivesBackWhatWasShown()
+    {
+        Use("Fluent");
+        var stars = new DropDown { IsEditable = true, FindsAsTyped = true, Items = { "Vega", "Rigel" }, SelectedIndex = 0 };
+        var window = new Window { Width = 400, Height = 300, Content = stars, UIContext = _app.UIContext };
+        for (var pass = 0; pass < 4; pass++)
+        {
+            TreeLoop.Of(window);
+            Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
+            TreeLoop.Flush(window);
+        }
+
+        Box(stars).Focus();
+        Box(stars).Text = "Ri";
+        var opened = stars.IsDropDownOpen;
+        Box(stars).RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, Key.Escape, InputModifiers.None, 0)
+        {
+            RoutedEvent = Keyboard.PreviewKeyDownEvent, OriginalSource = Box(stars)
+        });
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(opened, Is.True);
+            Assert.That(stars.IsDropDownOpen, Is.False);
+            Assert.That(Box(stars).Text, Is.EqualTo("Vega"));
+            Assert.That(stars.SelectedIndex, Is.Zero);
+        });
+    }
+
+    private static bool Press(DropDown drop)
+    {
+        var press = new PointerPressedEventArgs(TreeLoop.Context.Pointers.MousePointer, MouseButtons.Left,
+            InputModifiers.LeftMouseButton, 0)
+        {
+            RoutedEvent = PointerEvents.PreviewPointerPressedEvent,
+            Properties = PointerPointProperties.FromMouse(InputModifiers.LeftMouseButton),
+        };
+        Box(drop).RaiseEvent(press);
+        return press.Handled;
     }
 
     // A space typed into the box is part of the name, not a key that opens the list.

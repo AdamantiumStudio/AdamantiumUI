@@ -290,7 +290,7 @@ public class WindowRenderService : UiRenderService
         var beginStart = Stopwatch.GetTimestamp();
         try
         {
-            return GraphicsDevice.BeginDraw(beforeRenderPass: _ =>
+            return GraphicsDevice.BeginDraw(beforeRenderPass: () =>
             {
                 // After the fence wait and before the pass, so this frame draws this frame's tree. Only the loop thread
                 // records: the render thread would race the loop's own record on the same cache.
@@ -349,6 +349,7 @@ public class WindowRenderService : UiRenderService
     {
         var t0 = Stopwatch.GetTimestamp();
         RuntimeStats.LastWindowGpuMs = GraphicsDevice.LastGpuFrameMs;
+        RuntimeStats.LastFenceWaitMs = GraphicsDevice.LastFenceWaitMs;
         // One frame's time is read back each frame, that of the frame its slot held before.
         if (GraphicsDevice.LastGpuFrameMs > 0)
         {
@@ -360,12 +361,17 @@ public class WindowRenderService : UiRenderService
         }
 
         GraphicsDevice.EndDraw();
+        if (GraphicsDevice.IsFrameIncomplete)
+        {
+            windowRenderer.RequestFrame();
+        }
+
         // A failed acquire leaves nothing to copy into and nothing to present.
         var drawn = GraphicsDevice.CurrentRenderTarget.ResolveTexture;
         var shown = windowRenderer.Presenter.GetCurrentImage();
         if (GraphicsDevice.HasSwapchainImage && !ReferenceEquals(drawn, shown))
         {
-            GraphicsDevice.BlitImage(GraphicsDevice.CurrentCommandBuffer, drawn, shown);
+            GraphicsDevice.BlitImage(drawn, shown);
         }
 
         RuntimeStats.LastEndDrawMs = Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
@@ -433,6 +439,12 @@ public class WindowRenderService : UiRenderService
         Window = window;
         windowRenderer.Retarget(window);
     }
+
+    /// <summary>The width of the last rendered frame, in pixels: that of the rows <see cref="SaveFrameRaw"/> writes.</summary>
+    public uint FrameWidth => windowRenderer.Presenter.RenderTarget.ResolveTexture.Width;
+
+    /// <summary>The height of the last rendered frame, in pixels.</summary>
+    public uint FrameHeight => windowRenderer.Presenter.RenderTarget.ResolveTexture.Height;
 
     /// <summary>Writes the last rendered frame as raw B8G8R8A8 (no encode) - the designer's per-frame transport.</summary>
     public void SaveFrameRaw(string path) => windowRenderer.Presenter.RenderTarget.ResolveTexture.SaveRaw(path);

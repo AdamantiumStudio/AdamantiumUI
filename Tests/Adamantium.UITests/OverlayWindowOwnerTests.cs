@@ -13,7 +13,7 @@ using NUnit.Framework;
 namespace Adamantium.UITests;
 
 // An overlay window with an owner - a control in the 800x600 window, at 100,100, 400x300: hidden while the owner is not
-// shown, back where it was as it is; dragged, resized and kept inside it - or anywhere, not staying inside it.
+// shown, back where it was as it is; dragged, resized and held inside it - or anywhere, not staying inside it.
 [TestFixture]
 public class OverlayWindowOwnerTests
 {
@@ -199,7 +199,7 @@ public class OverlayWindowOwnerTests
     }
 
     [Test]
-    public void KeptWithTheOwner_ItIsNotPlacedByHand_DraggedItIs()
+    public void MovedWithTheOwner_ItIsNotPlacedByHand_DraggedItIs()
     {
         var overlay = Shown(left: 280, top: 280);
         var placedByHand = 0;
@@ -208,12 +208,12 @@ public class OverlayWindowOwnerTests
         _owner.Width = 150;
         Settle();
         Settle();
-        var kept = placedByHand;
+        var placedBeforeTheDrag = placedByHand;
         overlay.MoveCard(new Vector2<double>(5, 5));
 
         Assert.Multiple(() =>
         {
-            Assert.That(kept, Is.EqualTo(0), "moved in as the owner shrank: not by hand");
+            Assert.That(placedBeforeTheDrag, Is.EqualTo(0), "moved in as the owner shrank: not by hand");
             Assert.That(placedByHand, Is.EqualTo(1), "dragged: by hand");
         });
         overlay.Close();

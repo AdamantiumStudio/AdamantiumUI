@@ -11,7 +11,7 @@ public enum VisualLifecycle
     /// may be released here - this is the state that says "marked, but not yet finished with".</summary>
     Detaching,
 
-    /// <summary>Deliberately out of the tree and coming back through the SAME host - a view that asked to be kept
+    /// <summary>Deliberately out of the tree and coming back through the SAME host - a view that asked to stay alive
     /// (<c>x:KeepAlive</c>). Releasing it is a bug: it is not dead, it is waiting. See <c>ParkedVisuals</c>.</summary>
     Parked,
 

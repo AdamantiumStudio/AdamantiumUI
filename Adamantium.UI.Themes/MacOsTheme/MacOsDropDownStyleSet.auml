@@ -40,6 +40,7 @@
                             <Grid ColumnDefinitions="*,Auto">
                                 <ContentPresenter
                                         x:Name="PART_ContentPresenter"
+                                        ClipToBounds="True"
                                         TextTrimming="CharEllipses"
                                         Margin="{TemplateBinding Padding}"
                                         HorizontalAlignment="Left"

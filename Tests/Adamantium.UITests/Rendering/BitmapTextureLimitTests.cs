@@ -7,12 +7,11 @@ using Adamantium.Graphics.Fonts;
 using Adamantium.Imaging;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.Media.Imaging;
-using Adamantium.Vulkan.Core;
 using NUnit.Framework;
 
 namespace Adamantium.UITests.Rendering;
 
-/// <summary>A picture larger than the device's textures goes up shrunk to fit them, its own pixels and size kept; a
+/// <summary>A picture larger than the device's textures goes up shrunk to fit them, its own pixels and size intact; a
 /// disposed picture makes no texture.</summary>
 [TestFixture]
 [Category("Gpu")]
@@ -42,7 +41,7 @@ public class BitmapTextureLimitTests
         public ITexture ImportSharedSurface(SharedSurfaceDescriptor descriptor) => inner.ImportSharedSurface(descriptor);
 
         public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format,
-            ImageLayout desiredLayout) => inner.CreateRenderTarget(width, height, msaa, format, desiredLayout);
+            TextureLayout desiredLayout) => inner.CreateRenderTarget(width, height, msaa, format, desiredLayout);
 
         public FontRenderer GetFontRenderer(IGraphicsDevice graphicsDevice) => inner.GetFontRenderer(graphicsDevice);
     }
@@ -125,7 +124,7 @@ public class BitmapTextureLimitTests
         public ITexture ImportSharedSurface(SharedSurfaceDescriptor descriptor) => inner.ImportSharedSurface(descriptor);
 
         public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format,
-            ImageLayout desiredLayout) => inner.CreateRenderTarget(width, height, msaa, format, desiredLayout);
+            TextureLayout desiredLayout) => inner.CreateRenderTarget(width, height, msaa, format, desiredLayout);
 
         public FontRenderer GetFontRenderer(IGraphicsDevice graphicsDevice) => inner.GetFontRenderer(graphicsDevice);
     }

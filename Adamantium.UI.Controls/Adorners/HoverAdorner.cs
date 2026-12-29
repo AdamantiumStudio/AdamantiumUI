@@ -11,13 +11,13 @@ namespace Adamantium.UI.Controls.Adorners;
 /// A lightweight hover highlight: a thin outlined rectangle just inside the hovered element's painted bounds, with no
 /// corner handles - the transient "what's under the cursor" hint, distinct from the persistent
 /// <see cref="SelectionAdorner"/> (frame + handles). Drawn by the framework adorner stage so the designer's hover frame
-/// is stroke-aware like the selection. Kept INSIDE the bounds so it isn't clipped on an element that touches the window edge.
+/// is stroke-aware like the selection. Drawn INSIDE the bounds so it isn't clipped on an element that touches the window edge.
 /// </summary>
 public class HoverAdorner : Adorner
 {
     private const double FrameThickness = 3.0;
 
-    public HoverAdorner(UIComponent adornedElement) : base(adornedElement)
+    public HoverAdorner(IUIComponent adornedElement) : base(adornedElement)
     {
     }
 

@@ -1,7 +1,7 @@
 using System.Reflection;
+using Adamantium.Apple.Foundation;
 using Adamantium.Localization;
 using Adamantium.MacOS.AppKit;
-using Adamantium.MacOS.Foundation;
 using Adamantium.UI.Localization;
 
 namespace Adamantium.UI.Platforms.MacOS;

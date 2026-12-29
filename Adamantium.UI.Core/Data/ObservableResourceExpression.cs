@@ -77,8 +77,17 @@ public class ObservableResourceExpression : BindingExpressionBase
         if (value == null)
         {
             if (key != _shownKey) ClearShown();
+
+            // Before its element joins a tree, the key may be held further up it.
+            if (!string.IsNullOrEmpty(key) && _element is not (null or IUIComponent { IsAttachedToVisualTree: false }))
+            {
+                Fail($"{{ObservableResource {key}}} on {Target.GetType().Name}.{TargetProperty.Name}: no resource has this key.");
+            }
+
             return;
         }
+
+        Status = BindingStatus.Active;
 
         // A property of a color takes the color of a solid brush resource; a brush of no one color gives it nothing.
         if (TakesColor(TargetProperty.PropertyType) && value is Media.Brush brush)
@@ -106,6 +115,7 @@ public class ObservableResourceExpression : BindingExpressionBase
     public override void CloseConnection()
     {
         _waitsForInstance = false;
+        Status = BindingStatus.Detached;
         StopWaitingToConnect();
         UnfollowKey();
 

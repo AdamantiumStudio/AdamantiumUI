@@ -30,11 +30,9 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
    // The immutable appearance the render path reads - see Snapshot.
    private volatile Brush _snapshot;
 
-   private bool _isFrozen;
-
    private int _bakedHolds;
 
-   // A sweep token kept by every instance, so the brush is listed once per instance it paints in.
+   // A sweep token held by every instance, so the brush is listed once per instance it paints in.
    private static readonly object Listed = new();
 
    // PAINT: a brush's own opacity changes only the color the units are baked with - never a shape, never a layout. Every
@@ -62,16 +60,11 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
       get => GetValue<Double>(OpacityProperty);
       set
       {
-         if (IsFrozen)
-         {
-            return;
-         }
-
          SetValue(OpacityProperty, value);
       }
    }
 
-   public bool IsFrozen => _isFrozen;
+   public bool IsFrozen => IsSealed;
 
    /// <summary>How a print puts this brush on paper: a picture unless the brush says otherwise, so a brush no print knows
    /// is printed as what it paints and never left out.</summary>
@@ -84,7 +77,7 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
    /// <summary>The immutable snapshot of this brush's CURRENT appearance - what the bake/draw path reads. A frozen brush is
    /// its own snapshot. Null until the brush has been prepared for rendering, which every payload does in its constructor
    /// (see <see cref="ForRendering"/>), so a brush that can be drawn always has one.</summary>
-   public Brush Snapshot => _isFrozen ? this : _snapshot;
+   public Brush Snapshot => IsFrozen ? this : _snapshot;
 
    private static long _paintEpoch;
 
@@ -182,7 +175,7 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
       }
 
       // Never painted otherwise: nothing to tell its owners, and nothing to sweep - shared by every instance as it is.
-      if (_isFrozen)
+      if (IsFrozen)
           return;
 
       var joined = false;
@@ -265,6 +258,40 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
    {
    }
 
+   private protected void HangPart(AdamantiumComponent part)
+   {
+      // A part with nothing to ask stays free: a move in the inheritance tree costs every element its cached values, and
+      // an animated brush is cloned on every frame.
+      if (part.InheritanceParent != null || !Data.BindingEngine.NeedsOwner(part))
+      {
+         return;
+      }
+
+      part.InheritanceParent = this;
+      if (InheritanceParent != null)
+      {
+         Data.BindingEngine.RefreshWithParts(part);
+         Resources.ResourceResolver.Resolve(part, Data.BindingExpressionBase.NearestElement(this) as IUIComponent);
+      }
+      else if (AnyOwner is AdamantiumComponent owner)
+      {
+         // The brush had nothing to ask until now, so it hangs nowhere yet.
+         _anchorConsidered = false;
+         Anchor(owner);
+      }
+   }
+
+   private protected void ReleasePart(AdamantiumComponent part)
+   {
+      if (!ReferenceEquals(part.InheritanceParent, this))
+      {
+         return;
+      }
+
+      part.InheritanceParent = null;
+      Data.BindingEngine.DeactivateBindings(part);
+   }
+
    // Under the lock: the owner is out of the map, and the brush out of the owner's list.
    private void Forget(AdamantiumComponent owner)
    {
@@ -293,7 +320,7 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
          if (!ReferenceEquals((owner as FundamentalUIComponent)?.Dispatcher, dispatcher))
              continue;
 
-         // Only elements are judged; parked ones are kept. Discarded counts as gone even if RootVisual is still set.
+         // Only elements are judged; parked ones stay. Discarded counts as gone even if RootVisual is still set.
          if (owner is FundamentalUIComponent { IsDiscarded: true } ||
              owner is IUIComponent { IsAttachedToVisualTree: false, IsParked: false })
          {
@@ -361,46 +388,19 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
 
       _anchorConsidered = true;
 
-      // TWO places to look: an EXPRESSION on one of the brush's properties, and a RESOURCE only a tree-scoped lookup can
-      // answer. Asking about the first alone is how {ResourceReference} on a brush kept resolving to nothing.
-      var hasExpressions = Data.BindingEngine.HasBindings(this);
-      var hasResources = Resources.ResourceResolver.HasPending(this);
-      if (!hasExpressions && !hasResources)
+      if (Data.BindingEngine.HangUnder(this, owner) != null)
       {
-         // Only {ThemeResource}s and {ObservableResource}s - a brush of a dictionary, shared: it takes the instance of the
-         // element showing it, held weakly, and hangs under nothing, so it neither keeps that element alive nor wears its
-         // scope for every other element showing it.
-         if (Resources.ThemeResource.HasExpressions(this) || Resources.ObservableResource.HasExpressions(this))
-         {
-            _shownBy = new WeakReference<FundamentalUIComponent>(owner as FundamentalUIComponent);
-            ConnectThemedValues();
-            if (owner is FundamentalUIComponent { Dispatcher: null } waiting) waiting.PostToLoop(ConnectThemedValues);
-         }
-
          return;
       }
 
-      InheritanceParent = owner;
-
-      if (hasExpressions)
+      // Only {ThemeResource}s and {ObservableResource}s - a brush of a dictionary, shared: it takes the instance of the
+      // element showing it, held weakly, and hangs under nothing, so it neither keeps that element alive nor wears its
+      // scope for every other element showing it.
+      if (Resources.ThemeResource.HasExpressions(this) || Resources.ObservableResource.HasExpressions(this))
       {
-         Data.BindingEngine.RefreshBindings(this);
-
-         // The owner has no ancestors yet: refresh again on attach (for ElementName) and when its DataContext arrives.
-         if (owner is IUIComponent visual)
-         {
-            visual.AttachedToVisualTreeEvent += (_, _) => Data.BindingEngine.RefreshBindings(this);
-         }
-
-         owner.PropertyChanged += (_, e) =>
-         {
-            if (e.Property == FundamentalUIComponent.DataContextProperty) Data.BindingEngine.RefreshBindings(this);
-         };
-      }
-
-      if (hasResources)
-      {
-         Resources.ResourceResolver.Resolve(this, owner as IUIComponent);
+         _shownBy = new WeakReference<FundamentalUIComponent>(owner as FundamentalUIComponent);
+         ConnectThemedValues();
+         if (owner is FundamentalUIComponent { Dispatcher: null } waiting) waiting.PostToLoop(ConnectThemedValues);
       }
    }
 
@@ -434,7 +434,8 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
    /// that owns the brush (recording), never on the render thread.</summary>
    public Brush ForRendering()
    {
-      if (!_isFrozen) _snapshot ??= CreateFrozenCore();
+      if (!IsFrozen)
+         _snapshot ??= CreateFrozenCore();
       return this;
    }
 
@@ -442,7 +443,7 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
 
    /// <summary>A live, editable copy of this brush, so recoloring the copy does not affect other users of the
    /// original.</summary>
-   public Brush Copy() => CreateClone();
+   public virtual Brush Copy() => CreateClone();
 
    /// <summary>A fresh, UNFROZEN clone of this brush's current values (same runtime type). Subclasses copy their own
    /// properties; the base freezes it. Split out from freezing so the compositor can override an animated value on the
@@ -477,11 +478,11 @@ public abstract class Brush: AdamantiumComponent, IRenderAttachable
    /// <summary>Made immutable at once - a named color every instance shares (<see cref="Brushes"/>).</summary>
    internal static T Frozen<T>(T brush) where T : Brush => AsFrozen(brush);
 
-   // Stamp a freshly-constructed clone immutable. Construction (ctor + object initializer) runs with the setters OPEN;
-   // this closes them afterwards (each subclass setter early-returns when IsFrozen), so the clone can never change.
+   // Stamp a freshly-constructed clone immutable. Construction (ctor + object initializer) writes it freely; from here on
+   // every property refuses a value, so the clone can never change.
    protected static T AsFrozen<T>(T clone) where T : Brush
    {
-      clone._isFrozen = true;
+      clone.Seal();
       return clone;
    }
 }

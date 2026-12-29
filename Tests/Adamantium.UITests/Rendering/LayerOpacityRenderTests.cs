@@ -11,7 +11,6 @@ using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Media.Animation;
 using Adamantium.UI.Rendering;
 using Adamantium.UI.Rendering.RenderUnits;
-using Adamantium.Vulkan.Core;
 using NUnit.Framework;
 using Image = Adamantium.Imaging.Image;
 
@@ -424,7 +423,7 @@ public class LayerOpacityRenderTests
         Assert.Multiple(() =>
         {
             Assert.That(masked.Green, Is.LessThan(unmasked.Green / 10), "the green half is masked away");
-            Assert.That(masked.Red, Is.GreaterThan(unmasked.Red * 9 / 10), "the red half is kept");
+            Assert.That(masked.Red, Is.GreaterThan(unmasked.Red * 9 / 10), "the red half remains");
         });
     }
 
@@ -504,7 +503,7 @@ public class LayerOpacityRenderTests
         Assert.Multiple(() =>
         {
             Assert.That(Red(left), Is.LessThan(40), "faded at the left of what the children draw");
-            Assert.That(Red(right), Is.GreaterThan(200), "kept at its right");
+            Assert.That(Red(right), Is.GreaterThan(200), "still there at its right");
         });
     }
 
@@ -922,7 +921,7 @@ public class LayerOpacityRenderTests
         public ITexture CreateTexture(TextureDescription description, byte[] pixelData) => throw new NotSupportedException();
         public ITexture CreateTextureArray(TextureDescription description, System.Collections.Generic.IReadOnlyList<byte[]> layers) => throw new NotSupportedException();
         public ITexture ImportSharedSurface(SharedSurfaceDescriptor descriptor) => throw new NotSupportedException();
-        public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, ImageLayout desiredLayout) => throw new NotSupportedException();
+        public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, TextureLayout desiredLayout) => throw new NotSupportedException();
         public FontRenderer GetFontRenderer(IGraphicsDevice graphicsDevice) => _fontRenderer ??= new FontRenderer(graphicsDevice);
     }
 }

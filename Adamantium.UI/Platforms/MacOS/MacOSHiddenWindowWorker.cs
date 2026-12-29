@@ -1,8 +1,8 @@
 using System;
 using System.Linq;
-using Adamantium.MacOS.CoreGraphics;
-using Adamantium.MacOS.Foundation;
-using Adamantium.MacOS.QuartzCore;
+using Adamantium.Apple.CoreGraphics;
+using Adamantium.Apple.Foundation;
+using Adamantium.Apple.QuartzCore;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Internals;
@@ -10,12 +10,13 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Core.RoutedEvents;
 
 using Adamantium.UI.Core.Dispatcher;
+using Adamantium.UI.Core.Input;
 
 namespace Adamantium.UI.Platforms.MacOS;
 
 /// <summary>A window of an application nobody is to see (<see cref="MacOSPlatform.IsHidden"/>): no NSWindow stands behind
 /// it, only the CAMetalLayer it is drawn into, so it can neither show nor take the keyboard. Where it is, how large, whether
-/// it is minimized and whether it is the active one is kept here, as AppKit would have told it.</summary>
+/// it is minimized and whether it is the active one is stored here, as AppKit would have told it.</summary>
 internal sealed class MacOSHiddenWindowWorker : AdamantiumComponent, IWindowWorkerService
 {
     private const int DefaultWidth = 800;
@@ -75,7 +76,7 @@ internal sealed class MacOSHiddenWindowWorker : AdamantiumComponent, IWindowWork
         window.SetSurfaceHandle(_layer);
         Tell();
 
-        Input.DragDrop.RegisterNativeDropTarget(window);
+        DragDrop.RegisterNativeDropTarget(window);
         UIContext.ThemeManager.ApplyCurrentTheme(window);
         UIContext.UIApplication.AddWindow(window);
         _platform.Register(_modality);
@@ -293,7 +294,9 @@ internal sealed class MacOSHiddenWindowWorker : AdamantiumComponent, IWindowWork
         var placement = Current;
         var bounds = placement.Bounds;
         _window.DpiScale = new Vector2<double>(placement.Scale, placement.Scale);
-        _window.DisplayRefreshRate = ScreenOf(bounds)?.RefreshRate ?? 60;
+        var screen = ScreenOf(bounds);
+        _window.DisplayRefreshRate = screen?.RefreshRate ?? 60;
+        _window.DisplayPixelRatio = screen?.PixelRatio ?? 1;
         _window.Width = bounds.Width;
         _window.Height = bounds.Height;
         _window.UpdatePositionFromPlatform(bounds.X, bounds.Y);
@@ -341,7 +344,7 @@ internal sealed class MacOSHiddenWindowWorker : AdamantiumComponent, IWindowWork
         _platform.HiddenCarry.Forget(this);
         _platform.Unregister(_modality);
         _modality.Close();
-        Input.DragDrop.UnregisterNativeDropTarget(_window);
+        DragDrop.UnregisterNativeDropTarget(_window);
         UIContext.UIApplication.RemoveWindow(_window);
         _window.SetHandle(IntPtr.Zero);
         MacOSPlatform.DispatchInput(() =>

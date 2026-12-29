@@ -9,6 +9,7 @@
     <Style Selector="RangeSlider">
         <Setter Property="MinHeight" Value="{ResourceReference ControlHeight}"/>
         <Setter Property="MinWidth" Value="{ResourceReference ControlMinWidth}"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
         <!-- The band takes the rail's thickness, not the default 6, so span and groove read as one track. -->
         <Setter Property="BandThickness" Value="{ResourceReference SliderTrackThickness}"/>
     </Style>
@@ -72,6 +73,8 @@
             <Setter Property="MinWidth" Value="{ResourceReference ControlHeight}"/>
             <Setter TargetName="Layout" Property="Margin" Value="0 4"/>
             <Setter Property="MinHeight" Value="{ResourceReference ControlMinLength}"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="VerticalAlignment" Value="Stretch"/>
             <Setter TargetName="Rail" Property="Width" Value="{ResourceReference SliderTrackThickness}"/>
             <Setter TargetName="Rail" Property="Height" Value="Auto"/>
             <Setter TargetName="Rail" Property="HorizontalAlignment" Value="Center"/>

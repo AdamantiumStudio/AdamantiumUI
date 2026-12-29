@@ -51,7 +51,7 @@ internal sealed class FrameVerifier : IRenderCacheObserver
     }
 
     /// <summary>The loop records faster than the window draws, so the facts follow the newest record until the window
-    /// applies it, and are kept from then on for that frame's check.</summary>
+    /// applies it, and stay as they are from then on for that frame's check.</summary>
     public void Recorded(RenderPacket packet)
     {
         _frame++;
@@ -308,7 +308,7 @@ internal sealed class FrameVerifier : IRenderCacheObserver
     }
 
     // What the shaders read, against the tree: the slots a unit's records point at (matrices, opacities and clips share
-    // one table, so an index kept past its release reads a stranger's record), and the glyph batch's runs and alpha.
+    // one table, so an index used past its release reads a stranger's record), and the glyph batch's runs and alpha.
     private void CheckShaderInputs(RenderCache live)
     {
         var slots = live.DescribeSlots();

@@ -21,7 +21,7 @@ using NUnit.Framework;
 namespace Adamantium.XamlTests;
 
 /// <summary>A point picker is as high as its picture for the width it is given, stands its marks and the point chosen
-/// centred on their places, follows its marks, and tells automation the point.</summary>
+/// centered on their places, follows its marks, and tells automation the point.</summary>
 [TestFixture(typeof(Fluent))]
 [TestFixture(typeof(Graphite))]
 [TestFixture(typeof(MacOs))]
@@ -101,7 +101,7 @@ public class PointPickerTests(Type themeType)
     }
 
     [Test]
-    public void ThePointChosen_StandsCentredOnItsPlace_AndNoneHidesIt()
+    public void ThePointChosen_StandsCenteredOnItsPlace_AndNoneHidesIt()
     {
         var picker = Laid(new PointPicker { Point = new Vector2<double>(0.5, 0.25) });
         var mark = (MeasurableUIComponent)picker.GetTemplateChild("PART_Point");
@@ -143,7 +143,7 @@ public class PointPickerTests(Type themeType)
         Assert.That(canvas.Children, Has.Count.EqualTo(1), "a mark removed is let go");
     }
 
-    // In a zoom box zoomed four times, the marks and the point's mark are shown a quarter as large about their centres:
+    // In a zoom box zoomed four times, the marks and the point's mark are shown a quarter as large about their centers:
     // their size on the screen stays - a mark added then too.
     [Test]
     public void APictureZoomed_KeepsItsMarksTheirSizeOnTheScreen()
@@ -204,6 +204,25 @@ public class PointPickerTests(Type themeType)
 
         peer.Invoke();
         Assert.That(activated, Is.EqualTo(new Vector2<double>(0.25, 0.5)));
+    }
+
+    // The marks outlive the picker, a view model's list, and held it.
+    [Test]
+    public void ADiscardedPicker_FollowsItsMarksNoMore()
+    {
+        var mark = new PointMarkSample(new Vector2<double>(0.1, 0.1));
+        var marks = new TrackingCollection<PointMarkSample> { mark };
+        var picker = Laid(new PointPicker { Marks = marks });
+        var canvas = (Panel)picker.GetTemplateChild("PART_Marks");
+        Assume.That(canvas.Children, Has.Count.EqualTo(1));
+
+        DiscardedVisuals.Publish(picker);
+        while (TreeLoop.Discards.Drain(64) > 0) { }
+        var shown = canvas.Children.Count;
+        marks.Add(new PointMarkSample(new Vector2<double>(0.5, 0.5)));
+
+        Assert.That(canvas.Children, Has.Count.EqualTo(shown));
+        Assert.That(mark.IsFollowed, Is.False, "each mark holds it as the list does");
     }
 
     private static BitmapSource Picture(int width, int height) =>

@@ -92,6 +92,12 @@
                                 <ItemsPresenter x:Name="PART_ItemsPresenter"/>
                             </ScrollViewer>
 
+                            <!-- Why the last export was not written: over the rows, so nothing in the table moves. -->
+                            <InfoBar x:Name="PART_ExportProblem" Grid.Row="4" Grid.Column="0" IsOpen="False"
+                                     VerticalAlignment="Bottom" Margin="12" Severity="Error"
+                                     Title="{Localize DataGridStrings.NotExported}"
+                                     Message="{TemplateBinding ExportError}"/>
+
                             <!-- The totals. Outside the vertical scroller for the same reason the header is: a total
                                  belongs to the whole table, so it must not scroll away from it. It DOES follow the
                                  columns sideways, which the strip does for itself. -->
@@ -462,12 +468,15 @@
         <Setter Property="VerticalAlignment" Value="Stretch"/>
     </Style>
 
-    <!-- The list keeps its own padding - see Fluent's set. -->
+    <!-- The list fills the cell and is padded at the sides alone: a row of 24 is too low for the header's own padding,
+         and the value is cut at its edge. -->
     <Style Selector="DropDown.DataGridEditor">
         <Setter Property="CornerRadius" Value="0"/>
         <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="12 0 12 0"/>
         <Setter Property="MinWidth" Value="0"/>
         <Setter Property="MinHeight" Value="0"/>
+        <Setter Property="VerticalAlignment" Value="Stretch"/>
     </Style>
 
     <!-- A date, a time or a length in a cell - see Fluent's set. -->
@@ -648,7 +657,7 @@
                         </PropertyTrigger>
                         <PropertyTrigger Property="State" Value="Success">
                             <Setter TargetName="PART_ContentPresenter" Property="Foreground"
-                                    Value="{ObservableResource SystemFillColorSuccess}"/>
+                                    Value="{ObservableResource TextFillColorSuccess}"/>
                         </PropertyTrigger>
                         <!-- A value another than it was - a debugger's values from one stop to the next. -->
                         <PropertyTrigger Property="State" Value="Changed">

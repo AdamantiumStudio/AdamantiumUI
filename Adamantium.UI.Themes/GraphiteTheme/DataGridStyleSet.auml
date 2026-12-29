@@ -86,6 +86,12 @@
                                 <ItemsPresenter x:Name="PART_ItemsPresenter"/>
                             </ScrollViewer>
 
+                            <!-- Why the last export was not written: over the rows, so nothing in the table moves. -->
+                            <InfoBar x:Name="PART_ExportProblem" Grid.Row="4" Grid.Column="0" IsOpen="False"
+                                     VerticalAlignment="Bottom" Margin="12" Severity="Error"
+                                     Title="{Localize DataGridStrings.NotExported}"
+                                     Message="{TemplateBinding ExportError}"/>
+
                             <!-- The totals, outside the vertical scroller - see the macOS set. -->
                             <!-- The empty row - where adding is on, a new record is typed into it - ABOVE the totals
                                  and outside the vertical scroller: it is not one of the rows, and nobody should have to
@@ -251,7 +257,7 @@
 
     <!-- The zebra: band 1 is tinted, band 0 shows the table's own surface, so an unset AlternationCount changes nothing. -->
     <Style Selector="DataGridRow[AlternationIndex=1]">
-        <Setter Property="Background" Value="{ObservableResource SolidBackgroundFillColorSecondary}"/>
+        <Setter Property="Background" Value="{ObservableResource SubtleFillColorSecondary}"/>
     </Style>
 
     <!-- A group row takes the band's color, not a stripe of the zebra - see the macOS set. -->
@@ -358,12 +364,14 @@
         <Setter Property="VerticalAlignment" Value="Stretch"/>
     </Style>
 
-    <!-- The list keeps its own padding - see Fluent's set. -->
+    <!-- The list fills the cell, padded at the sides alone - see Fluent's set. -->
     <Style Selector="DropDown.DataGridEditor">
         <Setter Property="CornerRadius" Value="0"/>
         <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="6 0 6 0"/>
         <Setter Property="MinWidth" Value="0"/>
         <Setter Property="MinHeight" Value="0"/>
+        <Setter Property="VerticalAlignment" Value="Stretch"/>
     </Style>
 
     <!-- A date, a time or a length in a cell - see Fluent's set. -->
@@ -524,7 +532,7 @@
                         </PropertyTrigger>
                         <PropertyTrigger Property="State" Value="Success">
                             <Setter TargetName="PART_ContentPresenter" Property="Foreground"
-                                    Value="{ObservableResource SystemFillColorSuccess}"/>
+                                    Value="{ObservableResource TextFillColorSuccess}"/>
                         </PropertyTrigger>
                         <!-- A value another than it was - a debugger's values from one stop to the next. -->
                         <PropertyTrigger Property="State" Value="Changed">

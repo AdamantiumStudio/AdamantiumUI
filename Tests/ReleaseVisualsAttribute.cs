@@ -12,7 +12,7 @@ using NUnit.Framework.Interfaces;
 [assembly: ReleaseVisuals]
 
 /// <summary>Lets go of what a test built once it is over, and of the fixture's once the next fixture's tests begin. Their
-/// windows are never closed, and an open window is kept by what outlives it - a brush shared by the process, the marks of a
+/// windows are never closed, and an open window is held by what outlives it - a brush shared by the process, the marks of a
 /// frame never drawn - with its whole theme; NUnit keeps the fixture itself to the end of the run. A window of the
 /// fixture's loses its running animations and its marks after each test.</summary>
 [AttributeUsage(AttributeTargets.Assembly)]
@@ -28,7 +28,7 @@ internal sealed class ReleaseVisualsAttribute : Attribute, ITestAction
     private static IEnumerable<KeyValuePair<IUIComponent, LayoutManager>> LayoutRoots =>
         (IEnumerable<KeyValuePair<IUIComponent, LayoutManager>>)ContextLayouts.GetValue(TreeLoop.Context);
 
-    // What was there before the test, weakly, so that nothing is kept by being listed.
+    // What was there before the test, weakly, so that nothing is held by being listed.
     private readonly ConditionalWeakTable<IUIComponent, object> _builtBefore = new();
     private object _fixture;
 

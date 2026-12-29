@@ -48,7 +48,7 @@ public class PropertyGridResetTests
         var button = new Button { Content = "Press me" };
         var section = new PropertySection { Header = "Look", Target = button, IsExpanded = true };
 
-        section.Properties.Add(new SolidColorBrushProperty
+        section.Properties.Add(new SolidColorBrushDefinition
         {
             Header = "Background",
             Binding = new Adamantium.UI.Core.Data.Binding(nameof(Button.Background))
@@ -172,7 +172,7 @@ public class PropertyGridResetTests
         var button = new Button { Content = "Press me" };
         var section = new PropertySection { Header = "Look", Target = button, IsExpanded = true };
 
-        section.Properties.Add(new NumericProperty
+        section.Properties.Add(new NumericDefinition
         {
             Header = "Opacity",
             Binding = new Adamantium.UI.Core.Data.Binding(nameof(Button.Opacity)),
@@ -244,7 +244,7 @@ public class PropertyGridResetTests
             Assert.That(row.ResetButton, Is.EqualTo(ResetButtonState.WhenModified),
                 "the line standing there was not told");
             Assert.That(reset.Visibility, Is.EqualTo(Visibility.Collapsed),
-                "an untouched line kept the button it only offers on an edited one");
+                "an untouched line still has the button it only offers on an edited one");
         });
 
         grid.Write(row, Colors.Tomato);
@@ -264,7 +264,7 @@ public class PropertyGridResetTests
         var button = new Button { Content = "Press me" };
         var section = new PropertySection { Header = "Look", Target = button, IsExpanded = true };
 
-        section.Properties.Add(new StringProperty
+        section.Properties.Add(new StringDefinition
         {
             Header = "Kind",
             IsReadOnly = true,
@@ -299,7 +299,7 @@ public class PropertyGridResetTests
         var target = new Plain();
         var section = new PropertySection { Header = "Transform", Target = target, IsExpanded = true };
 
-        section.Properties.Add(new NumericProperty
+        section.Properties.Add(new NumericDefinition
         {
             Header = "Scale",
             Binding = new Adamantium.UI.Core.Data.Binding(nameof(Plain.Scale))
@@ -317,7 +317,7 @@ public class PropertyGridResetTests
         var editor = Editor(row);
 
         Assert.That(editor, Is.Not.Null, "the line has no number editor");
-        Assert.That(((NumericProperty)row.Definition).Decimals, Is.EqualTo(3), "three is what a panel wants");
+        Assert.That(((NumericDefinition)row.Definition).Decimals, Is.EqualTo(3), "three is what a panel wants");
 
         grid.Write(row, 182.99999999999997);
         Settle(window);
@@ -354,7 +354,7 @@ public class PropertyGridResetTests
         var target = new Plain();
         var section = new PropertySection { Header = "Transform", Target = target, IsExpanded = true };
 
-        section.Properties.Add(new NumericProperty
+        section.Properties.Add(new NumericDefinition
         {
             Header = "Scale",
             Binding = new Adamantium.UI.Core.Data.Binding(nameof(Plain.Scale))
@@ -378,6 +378,45 @@ public class PropertyGridResetTests
             Assert.That(target.Scale, Is.EqualTo(3.0).Within(1e-9), "the edit never landed");
             Assert.That(row.IsModified, Is.False, "a line with nothing behind it offered to put something back");
             Assert.That(row.ResetToDefault(), Is.False, "it claimed to have put something back");
+        });
+    }
+
+    private sealed class ScaleOf(double scale) : IDefaultValueSource
+    {
+        public bool TryGetDefaultValue(object target, PropertyDefinition definition, out object value)
+        {
+            value = scale;
+            return definition.Header is "Scale";
+        }
+    }
+
+    [Test]
+    public void ADefaultTheSourceGives_GoesAheadOfTheDefinitions_AndIsResetTo()
+    {
+        var plain = new Plain { Scale = 3 };
+        var section = new PropertySection { Header = "Plain", Target = plain, IsExpanded = true };
+        section.Properties.Add(new NumericDefinition
+        {
+            Header = "Scale", DefaultValue = 3.0, Binding = new Adamantium.UI.Core.Data.Binding(nameof(Plain.Scale))
+        });
+        var grid = new PropertyGrid();
+        grid.Sections.Add(section);
+        var window = new Window { Width = 400, Height = 300, Content = grid };
+        Settle(window);
+        var row = Rows(grid).Single(each => each.Definition?.Header is "Scale");
+        Assert.That((row.IsModified, row.HasDefaultFromSource), Is.EqualTo((false, false)), "at its definition's");
+
+        grid.DefaultValueSource = new ScaleOf(2);
+        Settle(window);
+        row = Rows(grid).Single(each => each.Definition?.Header is "Scale");
+        Assert.That((row.IsModified, row.HasDefaultFromSource), Is.EqualTo((true, true)), "the source has another");
+
+        Assert.That(row.ResetToDefault(), Is.True);
+        Settle(window);
+        Assert.Multiple(() =>
+        {
+            Assert.That(plain.Scale, Is.EqualTo(2), "the source's, not the definition's");
+            Assert.That(row.IsModified, Is.False);
         });
     }
 }

@@ -28,11 +28,6 @@ public sealed class VisualBrush : TileBrush
         get => GetValue<IUIComponent>(VisualProperty);
         set
         {
-            if (IsFrozen)
-            {
-                return;
-            }
-
             SetValue(VisualProperty, value);
         }
     }

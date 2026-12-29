@@ -3,4 +3,7 @@
     <Phrase Key="MoreColors" Text="More colors…"/>
     <Phrase Key="RecentColors" Text="Recent colors"/>
     <Phrase Key="Apply" Text="Apply"/>
+    <Phrase Key="Shade" Text="Saturation and brightness"/>
+    <Phrase Key="Hue" Text="Hue"/>
+    <Phrase Key="Opacity" Text="Opacity"/>
 </Language>

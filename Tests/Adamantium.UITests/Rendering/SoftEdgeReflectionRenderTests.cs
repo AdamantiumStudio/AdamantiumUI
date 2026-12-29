@@ -9,7 +9,6 @@ using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Media.Animation;
 using Adamantium.UI.Rendering;
 using Adamantium.UI.Rendering.RenderUnits;
-using Adamantium.Vulkan.Core;
 using NUnit.Framework;
 using Image = Adamantium.Imaging.Image;
 
@@ -166,9 +165,9 @@ public class SoftEdgeReflectionRenderTests
         });
     }
 
-    // A layer kept from the frame before is faded again when only the width changes.
+    // A layer reused from the frame before is faded again when only the width changes.
     [Test]
-    public void ASoftEdgeChanged_OnAKeptLayer_FadesAgain()
+    public void ASoftEdgeChanged_OnAReusedLayer_FadesAgain()
     {
         var (root, element) = Element(e => e.SoftEdge = 2);
 
@@ -182,9 +181,9 @@ public class SoftEdgeReflectionRenderTests
     }
 
     // A container that draws nothing itself keeps its layer when only its child is drawn; widening its soft edge must
-    // fade that kept drawing again, over the target it was laid on.
+    // fade that stored drawing again, over the target it was laid on.
     [Test]
-    public void ASoftEdgeChanged_OnAContainerKeptWhole_FadesAgain()
+    public void ASoftEdgeChanged_OnAContainerReusedWhole_FadesAgain()
     {
         var root = new TestRoot(64, 128);
         var holder = new TestControl { SoftEdge = 2 };
@@ -650,7 +649,7 @@ public class SoftEdgeReflectionRenderTests
         Assert.That(renderer.Cache.LayersRedrawn + renderer.Cache.LayersReused, Is.Zero);
     }
 
-    // Its bands are kept apart while the layer is soft-edged or reflected with a shadow - the reflection lies over it -
+    // Its bands stay separate while the layer is soft-edged or reflected with a shadow - the reflection lies over it -
     // and given up when it is neither, the layer staying.
     [Test]
     public void ASoftEdgeAndAReflectionTakenAway_GiveUpTheBandsTexturesOfALayerThatStays()
@@ -1104,7 +1103,7 @@ public class SoftEdgeReflectionRenderTests
         public ITexture CreateTexture(TextureDescription description, byte[] pixelData) => throw new NotSupportedException();
         public ITexture CreateTextureArray(TextureDescription description, System.Collections.Generic.IReadOnlyList<byte[]> layers) => throw new NotSupportedException();
         public ITexture ImportSharedSurface(SharedSurfaceDescriptor descriptor) => throw new NotSupportedException();
-        public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, ImageLayout desiredLayout) => throw new NotSupportedException();
+        public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, TextureLayout desiredLayout) => throw new NotSupportedException();
         public FontRenderer GetFontRenderer(IGraphicsDevice graphicsDevice) => _fontRenderer ??= new FontRenderer(graphicsDevice);
     }
 }

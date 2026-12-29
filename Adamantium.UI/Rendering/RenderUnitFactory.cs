@@ -45,6 +45,7 @@ public class RenderUnitFactory : IRenderUnitFactory, IDisposable
         RegisterFactory<TextPayload>(command => new TextRenderUnit(command, _context));
         RegisterFactory<GroupMarkPayload>(command => new GroupMarkRenderUnit(command, _context));
         RegisterFactory<ColoredMeshPayload>(command => new ColoredMeshRenderUnit(command, _context));
+        RegisterFactory<ParticlesPayload>(command => new ParticlesRenderUnit(command, _context));
     }
 
     public void RegisterFactory<T>(Func<IDrawCommand, IRenderUnit> factory)

@@ -9,7 +9,7 @@ using NUnit.Framework;
 
 namespace Adamantium.UITests;
 
-// Focus in a window's popup is that window's: kept when the window is activated - a backstage the application starts on
+// Focus in a window's popup is that window's: held when the window is activated - a backstage the application starts on
 // takes the keyboard before its window first comes up - released when it is left, and back in the popup when it is
 // activated again, not on the window's first stop behind it. Each test calls what the platform's window worker calls:
 // LeaveWindow when a window is deactivated, EnterWindow when it is activated.

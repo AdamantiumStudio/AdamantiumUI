@@ -9,7 +9,6 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Rendering.RenderUnits;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.Rendering;
 
@@ -86,11 +85,11 @@ internal sealed class TextBatchCollector : BatchCollector<GlyphItem>
         => SegmentTakesStagedAtlas(id) && base.ReplaceStagedInSegment(device, id, at, replaced, stageFirst, stageCount);
 
     public override bool RepointSegmentAroundStage(IGraphicsDevice device, int id, int first, int at, int replaced, int count,
-        Rect2D scissor, int stageFirst, int stageCount)
+        Rectangle<int> scissor, int stageFirst, int stageCount)
         => SegmentTakesStagedAtlas(id)
            && base.RepointSegmentAroundStage(device, id, first, at, replaced, count, scissor, stageFirst, stageCount);
 
-    public override int AllocateSegmentFromStage(IGraphicsDevice device, Rect2D scissor, int stageFirst, int stageCount)
+    public override int AllocateSegmentFromStage(IGraphicsDevice device, Rectangle<int> scissor, int stageFirst, int stageCount)
     {
         // A brand-new segment has no sheet yet - it takes the staged one, which is what OnSegmentRecorded would have
         // written had a walk produced it.
@@ -138,7 +137,7 @@ internal sealed class TextBatchCollector : BatchCollector<GlyphItem>
 
     // Packs a block's glyphs with the node-relative scale/translate and slot; false on a rotated relative transform or
     // overflow, and the caller draws the block directly.
-    public bool TryAdd(TextRenderComponent tc, Matrix4x4F relWorld, int transformSlot, int fadeSlot, Rect2D scissor, FontAtlas atlas,
+    public bool TryAdd(TextRenderComponent tc, Matrix4x4F relWorld, int transformSlot, int fadeSlot, Rectangle<int> scissor, FontAtlas atlas,
         Rect logicalBounds, int clipSlot = -1)
     {
         var n = tc.GlyphRun.Count;
@@ -164,7 +163,6 @@ internal sealed class TextBatchCollector : BatchCollector<GlyphItem>
         var color = solid.Color.ToVector4();
         var opacity = (float)tc.RenderData.Opacity;
         color.W *= opacity;   // the same fold PackInto does - one color, computed one way
-        var ownFade = MathF.Pow(opacity, 2.2f);
 
         var span = Items.AsSpan(first, count);
         var run = tc.GlyphRun;
@@ -172,9 +170,9 @@ internal sealed class TextBatchCollector : BatchCollector<GlyphItem>
         for (var i = 0; i < span.Length; i++)
         {
             var target = i < run.Count ? GlyphColor(run.Glyphs[i], color, opacity) : color;
-            if (span[i].Color == target && span[i].Paint.Y == ownFade) continue;
+            if (span[i].Color == target && span[i].Paint.Y == opacity) continue;
             span[i].Color = target;
-            span[i].Paint.Y = ownFade;
+            span[i].Paint.Y = opacity;
             changed = true;
         }
 
@@ -241,7 +239,7 @@ internal sealed class TextBatchCollector : BatchCollector<GlyphItem>
                 Params = new Vector4F(transformSlot, glyphs[i].Layer, glyphs[i].Depth, fadeSlot),
                 Clip = new Vector4F(clipSlot, synthesis.X, synthesis.Y, synthesis.Z),
                 Color = GlyphColor(glyphs[i], color, opacity),
-                Paint = new Vector4F(glyphs[i].Paint.X, MathF.Pow(opacity, 2.2f), synthesis.W, glyphs[i].Paint.Z),
+                Paint = new Vector4F(glyphs[i].Paint.X, opacity, synthesis.W, glyphs[i].Paint.Z),
                 SecondSource = glyphs[i].SecondSource,
                 Second = new Vector4F(glyphs[i].Second.X, glyphs[i].Second.Y, glyphs[i].Rotation, glyphs[i].Paint.W),
                 Cell = glyphs[i].Cell,

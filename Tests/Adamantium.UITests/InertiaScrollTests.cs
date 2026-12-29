@@ -39,6 +39,10 @@ public class InertiaScrollTests
     }
 
     [Test]
+    public void AFlickedScrollViewer_CoastsAsAListOfIOS() =>
+        Assert.That(new ScrollViewer().InertiaFriction, Is.EqualTo(PanInertia.ListFriction));
+
+    [Test]
     public void WheelScroll_InstantWhenInertiaDisabled()
     {
         TreeLoop.Animations.Reset();

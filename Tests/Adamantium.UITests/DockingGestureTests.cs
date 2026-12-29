@@ -62,32 +62,38 @@ public class DockingGestureTests
         });
     }
 
-    /// <summary>A pane that may not float does not tear off at all - the strip keeps it. Data (Pane.Allowed), not an
-    /// event: where a pane may go is stated once and serializes with the layout.</summary>
+    /// <summary>A pane that may be docked but not float is carried like any other - how else would it reach another side it
+    /// may stand on. Let go elsewhere it is put back: see DockingPutBackTests.</summary>
     [Test]
-    public void APaneThatMayNotFloat_DoesNotTearOff()
+    public void APaneThatMayNotFloat_IsCarriedToWhereItMayBeDocked()
     {
-        var area = Area(Group("documents", DockZone.Center, "scene"), Group("tools", DockZone.Right, "inspector"));
+        var tools = Group("tools", DockZone.Right, "inspector");
+        var area = Area(Group("documents", DockZone.Center, "scene"), tools);
+        var inspector = PaneOf(area, "inspector");
+        inspector.Allowed = DockZone.Center | DockZone.Edges;
 
-        var pinned = PaneOf(area, "inspector");
-        pinned.Allowed = DockZone.Center | DockZone.Edges;   // everything except Floating
-
-        Assert.Multiple(() =>
+        var asked = new System.Collections.Generic.List<bool>();
+        area.PaneTearingOff += (_, e) =>
         {
-            Assert.That(area.TearOff(pinned, TearArgs(pinned)), Is.False);
-            Assert.That(area.Layout.Roots, Has.Count.EqualTo(1));
-        });
+            asked.Add(e.IsWholePanel);
+            e.Cancel = true;
+        };
+        area.TearOff(inspector, TearArgs(inspector));
+        area.TearOffGroup(tools, new PixelPoint(300, 300));
+
+        Assert.That(asked, Is.EqualTo(new[] { false, true }), "the pane by its tab, and the panel by its caption");
     }
 
-    /// <summary>One pane refusing to float holds the whole PANEL: dropping the group somewhere would take that pane
-    /// there too, and a permission ignored when a pane travels in company is not a permission.</summary>
+    /// <summary>With no place both panes may go to, the whole PANEL is held: dropping the group somewhere would take both
+    /// there, and a permission ignored when a pane travels in company is not a permission.</summary>
     [Test]
-    public void OnePaneRefusingToFloat_HoldsTheWholePanel()
+    public void PanesWithNoPlaceInCommon_HoldTheWholePanel()
     {
         var tools = Group("tools", DockZone.Right, "inspector", "hierarchy");
         var area = Area(Group("documents", DockZone.Center, "scene"), tools);
 
-        PaneOf(area, "hierarchy").Allowed = DockZone.Center | DockZone.Edges;
+        PaneOf(area, "hierarchy").Allowed = DockZone.Right;
+        PaneOf(area, "inspector").Allowed = DockZone.Left;
 
         Assert.That(area.TearOffGroup(tools, new PixelPoint(300, 300)), Is.False,
             "the panel stays, because one of its panes may not leave with it");

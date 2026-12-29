@@ -282,7 +282,8 @@ public class RoslynResolvedType : IResolvedType
             {
                 return EntityType.MarkupSingleton;
             }
-            else if (ImplementsInterface("IUIComponent"))
+            else if (ImplementsInterface("IUIComponent") ||
+                     ImplementsInterface("IFundamentalUIComponent") && !_symbol.IsSealed)
             {
                 return EntityType.Control;
             }

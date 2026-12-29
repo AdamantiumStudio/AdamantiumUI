@@ -2,7 +2,7 @@
 <StyleSet xmlns="http://adamantium/ui"
           xmlns:x="http://adamantium/ui/xaml/extensions">
 
-    <!-- THE ACCENT IS A STATE, NOT CHROME: kept for a checked toggle and the open rail row, nothing else.
+    <!-- THE ACCENT IS A STATE, NOT CHROME: reserved for a checked toggle and the open rail row, nothing else.
          Structure is untouched - every part name, trigger and panel is the one the controls drive by name. -->
 
     <Style Selector="Ribbon">
@@ -177,6 +177,10 @@
     <Style Selector="Ribbon">
         <PropertyTrigger Property="IsMinimized" Value="true">
             <Setter TargetName="Band" Property="Visibility" Value="Collapsed"/>
+        </PropertyTrigger>
+        <!-- None given, its margins would stand before the first tab. -->
+        <PropertyTrigger Property="StripContent" Value="{x:Null}">
+            <Setter TargetName="PART_StripContentHost" Property="Visibility" Value="Collapsed"/>
         </PropertyTrigger>
     </Style>
 
@@ -1364,6 +1368,24 @@
         <PropertyTrigger Property="IsEnabled" Value="false">
             <Setter TargetName="DropDownGlyph" Property="Stroke" Value="{TemplateBinding ForegroundDisabled}"/>
         </PropertyTrigger>
+        <!-- What it stands for is in effect - the tool picked from it is in use: lit as a toggle that is on. -->
+        <PropertyTrigger Property="IsChecked" Value="true">
+            <Setter TargetName="Chrome" Property="Background" Value="{ThemeResource AccentFillColorSelection}"/>
+        </PropertyTrigger>
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsChecked" Value="true"/>
+                <Condition Property="IsPointerOver" Value="true"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="Chrome" Property="Background" Value="{ThemeResource AccentFillColorSelectionStrong}"/>
+        </MultiTrigger>
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsChecked" Value="true"/>
+                <Condition Property="IsEnabled" Value="false"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="Chrome" Property="Background" Value="{ThemeResource AccentFillColorDisabled}"/>
+        </MultiTrigger>
         <!-- The menu is down - a command HELD open, not a command switched on. So it takes the
              pressed plate rather than the accent: the accent would say this command is now in effect. -->
         <PropertyTrigger Property="IsDropDownOpen" Value="true">
@@ -1691,6 +1713,7 @@
                     <Button Classes="QuickAccessButton"
                             Ribbon.IsInQuickAccess="True"
                             ToolTip="{Binding ToolTip}"
+                            AutomationProperties.AutomationId="{Binding AutomationId}"
                             Command="{Binding Command}"
                             CommandParameter="{Binding CommandParameter}">
                         <Button.ContextMenu>
@@ -1745,6 +1768,7 @@
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BackgroundPointerOver" Value="{ResourceReference SubtleFillColorSecondary}"/>
         <Setter Property="BackgroundPressed" Value="{ResourceReference SubtleFillColorTertiary}"/>
+        <Setter Property="BackgroundDisabled" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="CornerRadius" Value="{ResourceReference CornerRadiusDefault}"/>
         <Setter Property="MinWidth" Value="{ResourceReference RibbonChipWidth}"/>

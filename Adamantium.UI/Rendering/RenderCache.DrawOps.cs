@@ -5,7 +5,6 @@ using Adamantium.Graphics.Core;
 using Adamantium.Mathematics;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Graphics;
-using Adamantium.Vulkan.Core;
 using Adamantium.UI.Rendering.Payloads;
 using Adamantium.UI.Rendering.RenderUnits;
 using Adamantium.UI.Rendering.Retained;
@@ -17,7 +16,7 @@ public partial class RenderCache
     // Replay a recorded frame's op stream (a Clean frame): re-issue scissor changes, per-unit draws and batch segments in
     // order. No walk, no bake, no upload - the batch buffers still hold last frame's bytes, and each unit's RenderData its
     // baked transform (nothing moved on a Clean frame).
-    private void ExecuteOps(IGraphicsDevice device, Rect2D fullScissor)
+    private void ExecuteOps(IGraphicsDevice device, Rectangle<int> fullScissor)
     {
         // LAYER by layer, and inside a layer in the order it was recorded. The two are the same sequence - a layer owns a
         // contiguous range of the stream - and saying it this way is what makes the structure of a recorded frame legible:
@@ -110,7 +109,7 @@ public partial class RenderCache
                         }
 
                         RefreshOverlayFade(op.Unit);
-                        op.Unit.SetNoisePhase(_flowTimes.Noise);
+                        op.Unit.SetFlowPhases(_flowTimes.Noise, _flowTimes.Fractal);
                         op.Unit.Render();
                         _unitDrewMoving |= op.Unit.DrawsMoving;
                         break;
@@ -156,7 +155,7 @@ public partial class RenderCache
 
     // In a layer's own space a recorded clip is re-derived against the bounds it draws in this frame: the ones it was
     // recorded or refreshed against may be the window's, or a region since moved.
-    private Rect2D ScissorIn(IUIComponent owner, Rect2D bounds) =>
+    private Rectangle<int> ScissorIn(IUIComponent owner, Rectangle<int> bounds) =>
         owner != null && CumulativeClip(owner) is { } logical ? ToClipScissor(logical, bounds) : bounds;
 
     // Gives a per-unit draw (re-issued by the CPU on replay) its slot's current composed alpha times its own.
@@ -173,7 +172,7 @@ public partial class RenderCache
     {
         RepointIfItMoved(unit);
         RefreshOverlayFade(unit);
-        unit.SetNoisePhase(_flowTimes.Noise);
+        unit.SetFlowPhases(_flowTimes.Noise, _flowTimes.Fractal);
         _unitDrewMoving |= unit.DrawsMoving;
     }
 
@@ -234,12 +233,30 @@ public partial class RenderCache
         }
     }
 
+    private static bool WearsBands(IRenderUnit unit, bool inner)
+    {
+        var part = unit switch
+        {
+            RectangleRenderUnit rect => rect.RectPayload.Part,
+            EllipseRenderUnit ellipse => ellipse.EllipsePayload.Part,
+            RegularPolygonRenderUnit polygon => polygon.PolygonPayload.Part,
+            _ => FigurePart.Whole
+        };
+
+        // A fill and its outline drawn apart wear the bands of one figure: the outer under the fill, the inner over the
+        // outline.
+        return part != (inner ? FigurePart.Fill : FigurePart.OutlineOverFill);
+    }
+
+    private static bool HasInnerBand(RenderData data) =>
+        HaloRectCollector.HasSide(data.Halo, true) || data.LivingHalo is { Inner: true };
+
     // Collect this unit's LIVING aura - the band whose reach wanders. Its own collector and its own pass: a still band
     // must not pay for the noise, so the two are never mixed into one draw.
-    private bool CollectLivingHalo(IGraphicsDevice device, IRenderUnit unit, Matrix4x4F wt, Rect2D scissor, bool inner,
+    private bool CollectLivingHalo(IGraphicsDevice device, IRenderUnit unit, Matrix4x4F wt, Rectangle<int> scissor, bool inner,
         double underWidth = 0)
     {
-        if (unit.RenderData.LivingHalo is not { } band || band.Inner != inner) return false;
+        if (unit.RenderData.LivingHalo is not { } band || band.Inner != inner || !WearsBands(unit, inner)) return false;
         if (!TryHaloShape(unit, out var shape, out var corners, out var kind, out var field, out var fieldRange)) return false;
 
         ref var batch = ref inner ? ref _haloLivingOver : ref _haloLivingUnder;
@@ -281,11 +298,11 @@ public partial class RenderCache
     // Collect this unit's soft bands (aura / shadow) into the halo batch. The SHAPE comes from the payload - only a rect
     // or a full ellipse has a signed distance to read, and arbitrary geometry is a separate story (a distance field baked
     // per mesh key). A shape that has none simply wears no band rather than getting a wrong one.
-    private bool CollectHalo(IGraphicsDevice device, IRenderUnit unit, Matrix4x4F wt, Rect2D scissor, bool inner,
+    private bool CollectHalo(IGraphicsDevice device, IRenderUnit unit, Matrix4x4F wt, Rectangle<int> scissor, bool inner,
         double underWidth = 0, HaloPick pick = HaloPick.All)
     {
         var bands = unit.RenderData.Halo;
-        if (!HaloRectCollector.HasSide(bands, inner)) return false;
+        if (!HaloRectCollector.HasSide(bands, inner) || !WearsBands(unit, inner)) return false;
 
         if (!TryHaloShape(unit, out var shape, out var corners, out var kind, out var field, out var fieldRange))
         {
@@ -399,7 +416,7 @@ public partial class RenderCache
         return new Rect(0, 0, size.Width, size.Height).TransformToAABB(worldTransform);
     }
 
-    private void FlushBatches(IGraphicsDevice device, Rect2D fullScissor, ref bool scissorNarrowed)
+    private void FlushBatches(IGraphicsDevice device, Rectangle<int> fullScissor, ref bool scissorNarrowed)
     {
         foreach (var batch in _batches)
         {
@@ -409,8 +426,7 @@ public partial class RenderCache
 
             if (ReferenceEquals(batch, _materialBatch)) NoteMaterialSegment(segment);
 
-            if (ReferenceEquals(batch, _instancedFill)) RecordInstancedFlush(segment);
-            else RecordSegment(batch.BatchId, segment, batch.Layer < BatchLayer.Rect);
+            RecordFlush(batch, segment);
         }
 
         _haloOverOwner = null;
@@ -427,22 +443,15 @@ public partial class RenderCache
         _batchClip = null;
     }
 
-    private void AimMaterialCapture(Rect2D fullScissor)
+    private void AimMaterialCapture(Rectangle<int> fullScissor)
     {
         const int blurMargin = 24;
         var limit = _batchOpen ? _batchScissor : fullScissor;
         var box = _materialBatch.HasPending
             ? ToFramebufferScissor(_materialBatch.PendingBounds, fullScissor)
             : limit;
-        _materialBatch.SetCaptureRect(Intersect(new Rect2D
-        {
-            Offset = new Offset2D { X = box.Offset.X - blurMargin, Y = box.Offset.Y - blurMargin },
-            Extent = new Extent2D
-            {
-                Width = box.Extent.Width + blurMargin * 2,
-                Height = box.Extent.Height + blurMargin * 2
-            }
-        }, limit));
+        _materialBatch.SetCaptureRect(Intersect(new Rectangle<int>(box.X - blurMargin, box.Y - blurMargin,
+            box.Width + blurMargin * 2, box.Height + blurMargin * 2), limit));
     }
 
     private void NoteMaterialSegment(int segment)
@@ -453,43 +462,26 @@ public partial class RenderCache
         }
     }
 
-    private void RecordInstancedFlush(int flush)
-    {
-        if (!_recording || flush < 0) return;
-
-        RecordOp(new RenderOp
-        {
-            Kind = RenderOpKind.InstancedFlush, Batch = InstancedFillCollector.ArenaBatchId, SegId = flush,
-            Clip = _batchClip, Order = _recordOrder
-        });
-    }
-
-    // Record a batch segment op (the immediate draw already happened in Flush; this only appends it for a clean-frame
+    // Record a flushed batch (the immediate draw already happened in Flush; this only appends it for a clean-frame
     // replay). A Flush that drew nothing returns -1 and records nothing.
-    private void RecordSegment(byte batch, int segId, bool underTheFills)
+    private void RecordFlush(IPendingBatch batch, int segId)
     {
         if (!_recording || segId < 0) return;
 
-        // A segment's paint span runs from the first group that filled it to the one being recorded when it flushed. Only
-        // the RECT batch is ever spliced into, so only its span is tracked exactly. A layer UNDER the fills (an outer
-        // shadow) is drawn under everything of its cycle, so it spans the whole cycle: as a point at the cycle's end, a
-        // newcomer of the cycle was placed in front of it - and so in front of the fills over it, under a pane's plate.
-        // The others are points, which is all their ops are compared by.
+        // It may hold draws of any rank since the last flush - of a later one, when a copy of a cloned subtree begins again.
         RecordOp(new RenderOp
         {
-            Kind = RenderOpKind.Segment, Batch = batch, SegId = segId, Clip = _batchClip,
-            Order = _recordOrder,
-            OrderFirst = batch == 0 ? _rectSegStart : underTheFills ? Math.Min(_cycleStart, _recordOrder) : _recordOrder
+            Kind = ReferenceEquals(batch, _instancedFill) ? RenderOpKind.InstancedFlush : RenderOpKind.Segment,
+            Batch = batch.BatchId, SegId = segId, Clip = _batchClip,
+            Order = Math.Max(_cycleStart, _recordOrder), OrderFirst = Math.Min(_cycleStart, _recordOrder)
         });
     }
 
-    private static bool ScissorEquals(Rect2D a, Rect2D b)
-        => a.Offset.X == b.Offset.X && a.Offset.Y == b.Offset.Y
-           && a.Extent.Width == b.Extent.Width && a.Extent.Height == b.Extent.Height;
+    private static bool ScissorEquals(Rectangle<int> a, Rectangle<int> b) => a == b;
 
     // The scissor for a unit: the intersection of every ClipToBounds ancestor's viewport (framebuffer pixels), or
     // fullScissor if none clip (`clipped` false then). `cull` is true when the unit's own bounds fall ENTIRELY outside.
-    private Rect2D ResolveScissor(IUIComponent component, Matrix4x4F worldTransform, Rect2D fullScissor, out bool clipped, out bool cull)
+    private Rectangle<int> ResolveScissor(IUIComponent component, Matrix4x4F worldTransform, Rectangle<int> fullScissor, out bool clipped, out bool cull)
     {
         // Intersection of every ClipToBounds ancestor's viewport - memoized per component (units under one clip share it).
         var clip = CumulativeClip(component);
@@ -566,51 +558,43 @@ public partial class RenderCache
     private bool _frozenWhileMoving;
 
     /// <summary>The overlap of two device-pixel rects, empty when they do not meet.</summary>
-    private static Rect2D Intersect(Rect2D a, Rect2D b)
+    private static Rectangle<int> Intersect(Rectangle<int> a, Rectangle<int> b)
     {
-        var left = Math.Max(a.Offset.X, b.Offset.X);
-        var top = Math.Max(a.Offset.Y, b.Offset.Y);
-        var right = Math.Min(a.Offset.X + (int)a.Extent.Width, b.Offset.X + (int)b.Extent.Width);
-        var bottom = Math.Min(a.Offset.Y + (int)a.Extent.Height, b.Offset.Y + (int)b.Extent.Height);
+        var left = Math.Max(a.X, b.X);
+        var top = Math.Max(a.Y, b.Y);
+        var right = Math.Min(a.X + a.Width, b.X + b.Width);
+        var bottom = Math.Min(a.Y + a.Height, b.Y + b.Height);
 
-        return new Rect2D
-        {
-            Offset = new Offset2D { X = left, Y = top },
-            Extent = new Extent2D { Width = (uint)Math.Max(0, right - left), Height = (uint)Math.Max(0, bottom - top) }
-        };
+        return new Rectangle<int>(left, top, Math.Max(0, right - left), Math.Max(0, bottom - top));
     }
 
     // Window-logical rect -> Vulkan scissor in framebuffer pixels (logical x RenderScale), clamped to the window scissor so
     // it never exceeds the attachment and collapses to empty when fully scrolled out.
-    private Rect2D ToFramebufferScissor(Rect logical, Rect2D fullScissor) =>
+    private Rectangle<int> ToFramebufferScissor(Rect logical, Rectangle<int> fullScissor) =>
         ClampScissor((int)Math.Floor(logical.X * _renderScale), (int)Math.Floor(logical.Y * _renderScale),
             (int)Math.Ceiling(logical.Right * _renderScale), (int)Math.Ceiling(logical.Bottom * _renderScale), fullScissor);
 
-    private Rect2D ToClipScissor(Rect logical, Rect2D fullScissor) => ClipScissorOf(logical, _renderScale, fullScissor);
+    private Rectangle<int> ToClipScissor(Rect logical, Rectangle<int> fullScissor) => ClipScissorOf(logical, _renderScale, fullScissor);
 
     /// <summary>An element's clip in framebuffer pixels: its edges taken to the device pixel the way a drawn rectangle's
     /// are (<see cref="DevicePixels.ToDevicePixel"/>), so what is clipped stops where a snapped border next to it starts -
     /// rounding the clip outward let a pixel of the content show past that border at fractional scales.</summary>
-    internal static Rect2D ClipScissorOf(Rect logical, double scale, Rect2D fullScissor) =>
+    internal static Rectangle<int> ClipScissorOf(Rect logical, double scale, Rectangle<int> fullScissor) =>
         ClampScissor(DevicePixels.ToDevicePixel(logical.X, scale), DevicePixels.ToDevicePixel(logical.Y, scale),
             DevicePixels.ToDevicePixel(logical.Right, scale), DevicePixels.ToDevicePixel(logical.Bottom, scale),
             fullScissor);
 
-    private static Rect2D ClampScissor(int left, int top, int right, int bottom, Rect2D fullScissor)
+    private static Rectangle<int> ClampScissor(int left, int top, int right, int bottom, Rectangle<int> fullScissor)
     {
-        var fullLeft = fullScissor.Offset.X;
-        var fullTop = fullScissor.Offset.Y;
-        var fullRight = fullLeft + (int)fullScissor.Extent.Width;
-        var fullBottom = fullTop + (int)fullScissor.Extent.Height;
+        var fullLeft = fullScissor.X;
+        var fullTop = fullScissor.Y;
+        var fullRight = fullLeft + fullScissor.Width;
+        var fullBottom = fullTop + fullScissor.Height;
         left = Math.Clamp(left, fullLeft, fullRight);
         top = Math.Clamp(top, fullTop, fullBottom);
         right = Math.Clamp(right, fullLeft, fullRight);
         bottom = Math.Clamp(bottom, fullTop, fullBottom);
-        return new Rect2D
-        {
-            Offset = new Offset2D { X = left, Y = top },
-            Extent = new Extent2D { Width = (uint)Math.Max(0, right - left), Height = (uint)Math.Max(0, bottom - top) }
-        };
+        return new Rectangle<int>(left, top, Math.Max(0, right - left), Math.Max(0, bottom - top));
     }
 
     // RECORD half of the full walk (DEVICE-FREE): DFS the tree, run component.Render, and COPY each component's commands
@@ -678,7 +662,7 @@ public partial class RenderCache
 
         // Mirror the applier's ReconcileDetachedControls: it frees the units of controls no longer in the tree, so the
         // recorder's own "who holds units" view must drop them too (this walk never visits them). Parked controls are
-        // kept for the same reason the applier keeps them - they are coming back.
+        // left alone for the same reason the applier keeps them - they are coming back.
         _staleUnitIds.Clear();
         foreach (var (component, entry) in _recordedUnits)
             if (!entry.Component.IsAttachedToVisualTree && !entry.Component.IsParked) _staleUnitIds.Add(component);
@@ -1050,7 +1034,7 @@ public partial class RenderCache
         if (component == null) return false;
 
         // A part the template teardown DESTROYED has left, whatever the chain below says. It still carries a RenderParent
-        // that reaches a live ancestor - the teardown does not unpick those links - so the walk kept answering "still
+        // that reaches a live ancestor - the teardown does not unpick those links - so the walk always answered "still
         // here" and this cache went on holding its group, its units and its draw commands. Nothing else in the process
         // knows the part is dead; the mark does.
         if (component is Core.FundamentalUIComponent { IsDiscarded: true }) return true;

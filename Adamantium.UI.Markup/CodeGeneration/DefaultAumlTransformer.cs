@@ -157,6 +157,7 @@ public class DefaultAumlTransformer : IAumlTransformer
                     if (propertyNode.Property is AumlAstPropertyReference reference)
                     {
                         reference.OwnerType = ProcessTypeReference(reference.OwnerType, reference.GetLineInfo());
+                        reference.IsAttachedProperty |= propertyNode.IsElement && IsOnlyAttached(reference);
                         if (reference.IsAttachedProperty)
                         {
                             reference.TargetType = ProcessTypeReference(reference.TargetType, reference.GetLineInfo());
@@ -228,7 +229,7 @@ public class DefaultAumlTransformer : IAumlTransformer
                 var isDefault = false;
                 if (string.IsNullOrEmpty(argument.Name))
                 {
-                    var result = type.FindPropertyWithAttribute("Adamantium.UI.Core.MarkupExtensions.DefaultPropertyAttribute", out property);
+                    property = type.DefaultProperty();
                     isDefault = positional++ == 0;
                 }
                 else
@@ -472,16 +473,17 @@ public class DefaultAumlTransformer : IAumlTransformer
             }
         }
 
+        // <Ribbon.CommandContextMenuTemplate> on a Ribbon itself: written as its own property, but it only attaches it.
+        bool IsOnlyAttached(AumlAstPropertyReference reference) =>
+            reference.OwnerType.IsResolved
+            && typeResolver.Resolve(reference.OwnerType.GetFullTypeName()) is { } owner
+            && NodeScan.Named(owner.GetAllProperties(), reference.Name) == null
+            && owner.Attaches(reference.Name);
+
         void ReportNotAttached(AumlAstPropertyReference reference)
         {
-            if (!reference.OwnerType.IsResolved || typeResolver.Resolve(reference.OwnerType.GetFullTypeName()) is not { } owner)
-            {
-                return;
-            }
-
-            var setter = "Set" + reference.Name;
-            if (owner.Members.Any(m => m.Name == setter && m.MemberKind == ResolvedMemberKind.Method && m.IsStatic &&
-                                       m.ParameterNames.Count == 2))
+            if (!reference.OwnerType.IsResolved || typeResolver.Resolve(reference.OwnerType.GetFullTypeName()) is not { } owner
+                || owner.Attaches(reference.Name))
             {
                 return;
             }
@@ -1155,7 +1157,7 @@ public class DefaultAumlTransformer : IAumlTransformer
                             container.NamedElements.Add(new NamedElement(textNode.Text, directive.ParentNode));
                         }
                     }
-                    // x:Key="{x:Static Type.Member}": a key shared with code. An attribute directive's value is kept as
+                    // x:Key="{x:Static Type.Member}": a key shared with code. An attribute directive's value is held as
                     // text, so a markup extension in it is read here, the way it is in a property's value; "{}" keeps
                     // a key that only starts with a brace literal.
                     else if (directive.Name == AumlDirectives.Key

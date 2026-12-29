@@ -32,26 +32,40 @@
                             <Grid x:Name="Open" Margin="12">
                                 <CanvasInspector ShowsDrawingActions="{Ancestor InfiniteCanvas, ShowsDrawingActions}"/>
                                 <Button x:Name="FoldButton" Width="26" Height="22" MinWidth="0" MinHeight="0" Padding="0"
-                                        HorizontalAlignment="Left" VerticalAlignment="Top" MarginTop="2"
+                                        HorizontalAlignment="Right" VerticalAlignment="Top" MarginTop="4"
                                         ToolTip="{Localize CanvasStrings.FoldInspector}"
                                         Command="{Ancestor InfiniteCanvas, FoldInspectorCommand}">
                                     <Image Source="{ObservableResource CanvasFoldInspectorIcon}" Width="12" Height="12"/>
                                 </Button>
                             </Grid>
                             <StackPanel x:Name="Folded" Orientation="Vertical" Width="40" MinWidth="0" Margin="0 12"
-                                        Visibility="Collapsed">
+                                        Spacing="10" Visibility="Collapsed">
                                 <Button x:Name="UnfoldButton" Width="26" Height="22" MinWidth="0" MinHeight="0" Padding="0"
                                         HorizontalAlignment="Center" MarginTop="2"
                                         ToolTip="{Localize CanvasStrings.UnfoldInspector}"
                                         Command="{Ancestor InfiniteCanvas, FoldInspectorCommand}">
                                     <Image Source="{ObservableResource CanvasUnfoldInspectorIcon}" Width="12" Height="12"/>
                                 </Button>
-                                <TextBlock Text="{Localize CanvasStrings.Inspector}" HorizontalAlignment="Center"
-                                           MarginTop="12" Foreground="{ObservableResource TextFillColorSecondary}">
-                                    <TextBlock.LayoutTransform>
+                                <Button MinWidth="0" MinHeight="0" Padding="6 10" HorizontalAlignment="Center"
+                                        AutomationProperties.AutomationId="FoldedInspectorTab"
+                                        Command="{Ancestor InfiniteCanvas, ShowInspectorTabCommand}">
+                                    <Button.LayoutTransform>
                                         <Transform RotationAngle="90"/>
-                                    </TextBlock.LayoutTransform>
-                                </TextBlock>
+                                    </Button.LayoutTransform>
+                                    <TextBlock Text="{Localize CanvasStrings.Inspector}"/>
+                                </Button>
+                                <Button MinWidth="0" MinHeight="0" Padding="6 10" HorizontalAlignment="Center"
+                                        AutomationProperties.AutomationId="FoldedAddTab"
+                                        Command="{Ancestor InfiniteCanvas, ShowSecondTabCommand}">
+                                    <Button.LayoutTransform>
+                                        <Transform RotationAngle="90"/>
+                                    </Button.LayoutTransform>
+                                    <Grid>
+                                        <TextBlock x:Name="FoldedLayersWord" Text="{Localize CanvasStrings.LayersFace}"/>
+                                        <TextBlock x:Name="FoldedAddWord" Text="{Localize CanvasStrings.AddTab}"
+                                                   Visibility="Collapsed"/>
+                                    </Grid>
+                                </Button>
                             </StackPanel>
                         </Grid>
                     </Border>
@@ -59,6 +73,10 @@
                         <DataTrigger Binding="{Ancestor InfiniteCanvas, IsInspectorOpen}" Value="false">
                             <Setter TargetName="Open" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="Folded" Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Ancestor InfiniteCanvas, OffersNodes}" Value="true">
+                            <Setter TargetName="FoldedLayersWord" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="FoldedAddWord" Property="Visibility" Value="Visible"/>
                         </DataTrigger>
                     </DataTemplate.Triggers>
                 </DataTemplate>
@@ -193,12 +211,6 @@
                                                AutomationProperties.Name="{Localize CanvasStrings.WholePlane}"/>
                             </CanvasPane>
 
-                            <CanvasPane x:Name="PART_NodePalette" Placement="Free" Kind="Sheet" Header="{Localize CanvasStrings.AddNode}"
-                                        CanDrag="True" Width="210"
-                                        IsNeeded="{TemplateBinding IsPaletteOpen}">
-                                <CanvasNodePalette/>
-                            </CanvasPane>
-
                             <CanvasPane x:Name="PART_ViewBar" Placement="BottomCenter" Kind="Bar"
                                         IsDocked="True" MinWidth="264">
                                 <CanvasViewBar/>
@@ -227,9 +239,6 @@
                         </PropertyTrigger>
                         <PropertyTrigger Property="IsInspectorUnfolded" Value="false">
                             <Setter TargetName="PART_InspectorSplitter" Property="Visibility" Value="Collapsed"/>
-                        </PropertyTrigger>
-                        <PropertyTrigger Property="ShowsNodePalette" Value="false">
-                            <Setter TargetName="PART_NodePalette" Property="IsWanted" Value="false"/>
                         </PropertyTrigger>
                         <PropertyTrigger Property="ShowsSelectionBar" Value="false">
                             <Setter TargetName="PART_SelectionBar" Property="IsWanted" Value="false"/>
@@ -365,6 +374,15 @@
                             <Setter TargetName="PART_Plate" Property="Padding" Value="5"/>
                         </PropertyTrigger>
 
+                        <!-- PLAIN is the content alone: it brings its own look, and a plate round it would be a frame. -->
+                        <PropertyTrigger Property="Kind" Value="Plain">
+                            <Setter TargetName="PART_Handles" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="PART_Plate" Property="Padding" Value="0"/>
+                            <Setter TargetName="PART_Plate" Property="BorderThickness" Value="0"/>
+                            <Setter TargetName="PART_Plate" Property="Background" Value="Transparent"/>
+                            <Setter TargetName="PART_Plate" Property="Shadow" Value="{x:Null}"/>
+                        </PropertyTrigger>
+
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
                                 <Condition Property="Kind" Value="Bar"/>
@@ -430,24 +448,6 @@
             <Setter.Value>
                 <ControlTemplate TargetType="CanvasInspector">
                     <DockPanel LastChildFill="True">
-                        <!-- The faces, at the far end of their row: the panel's fold button stands at the near one. -->
-                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" HorizontalAlignment="Right" MarginBottom="8">
-                            <RadioButton Classes="Toggle" GroupName="CanvasInspectorFace"
-                                         Height="26" MinWidth="0" MinHeight="0" Padding="12 0"
-                                         Content="{Localize CanvasStrings.PropertiesFace}"
-                                         ToolTip="{Localize CanvasStrings.Properties}"
-                                         IsChecked="{TemplateBinding ShowsProperties, Mode=TwoWay}"/>
-                            <RadioButton Classes="Toggle" GroupName="CanvasInspectorFace" MarginLeft="4"
-                                         Height="26" MinWidth="0" MinHeight="0" Padding="12 0"
-                                         Content="{Localize CanvasStrings.LayersFace}"
-                                         ToolTip="{Localize CanvasStrings.Layers}"
-                                         IsChecked="{TemplateBinding ShowsStructure, Mode=TwoWay}"/>
-                        </StackPanel>
-
-                        <TextBlock DockPanel.Dock="Top" Text="{TemplateBinding Header}"
-                                   FontSize="12" MarginBottom="6"
-                                   Foreground="{ObservableResource TextFillColorSecondary}"/>
-
                         <!-- ONE ROW OF ACTIONS ON THE WHOLE WORK - see Fluent's set for why these are pictures, why the
                              row wraps, and why everything but the bin belongs to a graph alone. -->
                         <WrapPanel DockPanel.Dock="Bottom" Orientation="Horizontal" MarginTop="10">
@@ -529,69 +529,108 @@
                             </Button>
                         </WrapPanel>
 
-                        <Grid>
-                            <!-- The FIRST face: the tool in hand and the surface under it. It SCROLLS rather than being
-                                 trimmed: a panel that runs off the bottom is one whose last row cannot be reached. -->
-                            <ScrollViewer Visibility="{TemplateBinding ToolFace}"
-                                          VerticalScrollBarVisibility="Hidden"
-                                          HorizontalScrollBarVisibility="Disabled">
-                                <!-- NO LINES WRITTEN HERE - see Fluent's set: what a tool is set by is CONTENT, and it
-                                     comes from a resource the panel looks up. -->
-                                <PropertyGrid x:Name="PART_Tool"
-                                              SelectedObject="{TemplateBinding Canvas}"
-                                              NameColumnWidth="92" ShowSearch="False"
-                                              ResetButton="{Ancestor CanvasInspector, Canvas.ResetButton}"/>
-                            </ScrollViewer>
+                        <!-- Two tabs, always there - see Fluent's set. -->
+                        <TabControl SelectedIndex="{TemplateBinding SelectedTab, Mode=TwoWay}" AllowTabDrag="False">
+                            <TabItem AutomationProperties.AutomationId="InspectorTab">
+                                <TabItem.Header>
+                                    <TextBlock Text="{Localize CanvasStrings.Inspector}"/>
+                                </TabItem.Header>
+                                <DockPanel LastChildFill="True">
+                                    <TextBlock DockPanel.Dock="Top" Text="{TemplateBinding Header}"
+                                               FontSize="12" MarginBottom="6"
+                                               Foreground="{ObservableResource TextFillColorSecondary}"/>
+                                    <Grid>
+                                        <ContentPresenter Content="{TemplateBinding OwnContent}"
+                                                          Visibility="{TemplateBinding OwnContentFace}"/>
 
-                            <!-- The second face: each row's edit becomes an undo step the canvas listens to and redraws
-                                 from; steppers on every number. -->
-                            <PropertyGrid x:Name="PART_Selected"
-                                          Visibility="{TemplateBinding SelectionFace}"
-                                          SelectedObjects="{TemplateBinding Selection}"
-                                          NameColumnWidth="92" ShowSearch="False"
-                                          ResetButton="{Ancestor CanvasInspector, Canvas.ResetButton}"/>
+                                        <!-- The tool in hand and the surface under it; it SCROLLS - see Fluent's set. -->
+                                        <ScrollViewer Visibility="{TemplateBinding ToolFace}"
+                                                      VerticalScrollBarVisibility="Hidden"
+                                                      HorizontalScrollBarVisibility="Disabled">
+                                            <!-- NO LINES WRITTEN HERE - see Fluent's set: what a tool is set by is
+                                                 CONTENT, and it comes from a resource the panel looks up. -->
+                                            <PropertyGrid x:Name="PART_Tool"
+                                                          SelectedObject="{TemplateBinding Canvas}"
+                                                          NameColumnWidth="140" MinValueColumnWidth="110" ShowSearch="False"
+                                                          ResetButton="{Ancestor CanvasInspector, Canvas.ResetButton}"/>
+                                        </ScrollViewer>
 
-                            <!-- The THIRD face: what is on the plane, topmost first - the same order the drawing is
-                                 stacked in, so "bring to front" needs no explaining. Clicking a row selects it on the
-                                 plane, because there is one selection and not two; a DOUBLE click takes the camera to
-                                 it, which is the only way to find something left far outside the viewport. -->
-                            <!-- A TREE and not a list - see Fluent's set: a group holds things, and a flat list says
-                                 the plane lost them. -->
-                            <!-- HOW MUCH IS ON THE PLANE - see Fluent's set: the list is where that is asked. -->
-                            <DockPanel Visibility="{TemplateBinding StructureFace}" LastChildFill="True">
-                                <TextBlock x:Name="ItemCountLabel" DockPanel.Dock="Top" MarginBottom="6"
-                                           Text="{Localize CanvasStrings.Items, count={TemplateBinding FoundCount}}"
-                                           Foreground="{ObservableResource TextFillColorSecondary}"/>
-                                <TextBlock x:Name="NothingDrawnLabel" DockPanel.Dock="Top" MarginBottom="6"
-                                           Visibility="Collapsed"
-                                           Text="{Localize CanvasStrings.NothingDrawn}"
-                                           Foreground="{ObservableResource TextFillColorSecondary}"/>
-                                <!-- The plane searched by name - see Fluent's set. -->
-                                <TextBox x:Name="PART_Find" DockPanel.Dock="Top" MarginBottom="6" Height="26"
-                                         Padding="6 0 5 0" ShowsSearchIcon="True" ShowsClearButton="True"
-                                         ClearButtonToolTip="{Localize CanvasStrings.ClearFind}"
-                                         Placeholder="{Localize CanvasStrings.FindOnPlane}"
-                                         AutomationProperties.Name="{Localize CanvasStrings.FindOnPlane}"/>
-                                <TreeView MinWidth="0"
-                                          AutomationProperties.Name="{Localize CanvasStrings.Layers}"
-                                          ItemsSource="{TemplateBinding Structure}"
-                                          SelectedItem="{TemplateBinding Listed, Mode=TwoWay}"
-                                          ItemActivatedCommand="{Ancestor CanvasInspector, Canvas.ZoomToCommand}">
-                                    <TreeView.ItemTemplate>
-                                        <HierarchicalDataTemplate ItemsSource="{Binding Inside}">
-                                            <!-- What it is, how many parts, what it was called - see Fluent's set. -->
-                                            <StackPanel Orientation="Horizontal">
-                                                <TextBlock Text="{Localize CanvasStrings, Key={Binding Sort}}"/>
-                                                <TextBlock Text="{Binding Parts}" MarginLeft="6"
-                                                           Foreground="{ObservableResource TextFillColorTertiary}"/>
-                                                <TextBlock Text="{Binding Title}" MarginLeft="6" TextTrimming="CharEllipses"
-                                                           Foreground="{ObservableResource TextFillColorSecondary}"/>
-                                            </StackPanel>
-                                        </HierarchicalDataTemplate>
-                                    </TreeView.ItemTemplate>
-                                </TreeView>
-                            </DockPanel>
-                        </Grid>
+                                        <!-- The selection: each row's edit becomes an undo step the canvas listens to
+                                             and redraws from; steppers on every number. -->
+                                        <PropertyGrid x:Name="PART_Selected"
+                                                      Visibility="{TemplateBinding SelectionFace}"
+                                                      SelectedObjects="{TemplateBinding Selection}"
+                                                      NameColumnWidth="140" MinValueColumnWidth="110" ShowSearch="False"
+                                                      ResetButton="{Ancestor CanvasInspector, Canvas.ResetButton}"/>
+                                    </Grid>
+                                </DockPanel>
+                            </TabItem>
+
+                            <TabItem AutomationProperties.AutomationId="AddTab">
+                                <TabItem.Header>
+                                    <Grid>
+                                        <TextBlock x:Name="LayersWord" Text="{Localize CanvasStrings.LayersFace}"/>
+                                        <TextBlock x:Name="AddWord" Text="{Localize CanvasStrings.AddTab}"
+                                                   Visibility="Collapsed"/>
+                                    </Grid>
+                                </TabItem.Header>
+                                <DockPanel LastChildFill="True">
+                                    <StackPanel x:Name="AddFaces" DockPanel.Dock="Top" Orientation="Horizontal"
+                                                HorizontalAlignment="Right" MarginBottom="8" Visibility="Collapsed">
+                                        <RadioButton Classes="Toggle" GroupName="CanvasInspectorAddFace"
+                                                     Height="26" MinWidth="0" MinHeight="0" Padding="12 0"
+                                                     Content="{Localize CanvasStrings.LayersFace}"
+                                                     ToolTip="{Localize CanvasStrings.Layers}"
+                                                     IsChecked="{TemplateBinding ShowsStructure, Mode=TwoWay}"/>
+                                        <RadioButton Classes="Toggle" GroupName="CanvasInspectorAddFace" MarginLeft="4"
+                                                     Height="26" MinWidth="0" MinHeight="0" Padding="12 0"
+                                                     Content="{Localize CanvasStrings.NodesFace}"
+                                                     ToolTip="{Localize CanvasStrings.AddNode}"
+                                                     IsChecked="{TemplateBinding ShowsNodes, Mode=TwoWay}"/>
+                                    </StackPanel>
+                                    <Grid>
+                                        <CanvasNodePalette Canvas="{TemplateBinding Canvas}"
+                                                           Visibility="{TemplateBinding NodesFace}"/>
+
+                                        <!-- What is on the plane, as a TREE, topmost first - see Fluent's set. -->
+                                        <DockPanel Visibility="{TemplateBinding StructureFace}" LastChildFill="True">
+                                            <TextBlock x:Name="ItemCountLabel" DockPanel.Dock="Top" MarginBottom="6"
+                                                       Text="{Localize CanvasStrings.Items, count={TemplateBinding FoundCount}}"
+                                                       Foreground="{ObservableResource TextFillColorSecondary}"/>
+                                            <TextBlock x:Name="NothingDrawnLabel" DockPanel.Dock="Top" MarginBottom="6"
+                                                       Visibility="Collapsed"
+                                                       Text="{Localize CanvasStrings.NothingDrawn}"
+                                                       Foreground="{ObservableResource TextFillColorSecondary}"/>
+                                            <!-- The plane searched by name - see Fluent's set. -->
+                                            <TextBox x:Name="PART_Find" DockPanel.Dock="Top" MarginBottom="6" Height="26"
+                                                     Padding="6 0 5 0" ShowsSearchIcon="True" ShowsClearButton="True"
+                                                     ClearButtonToolTip="{Localize CanvasStrings.ClearFind}"
+                                                     Placeholder="{Localize CanvasStrings.FindOnPlane}"
+                                                     AutomationProperties.Name="{Localize CanvasStrings.FindOnPlane}"/>
+                                            <TreeView MinWidth="0"
+                                                      AutomationProperties.Name="{Localize CanvasStrings.Layers}"
+                                                      ItemsSource="{TemplateBinding Structure}"
+                                                      SelectedItem="{TemplateBinding Listed, Mode=TwoWay}"
+                                                      ItemActivatedCommand="{Ancestor CanvasInspector, Canvas.ZoomToCommand}">
+                                                <TreeView.ItemTemplate>
+                                                    <HierarchicalDataTemplate ItemsSource="{Binding Inside}">
+                                                        <!-- What it is, how many parts, what it was called - see
+                                                             Fluent's set. -->
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="{Localize CanvasStrings, Key={Binding Sort}}"/>
+                                                            <TextBlock Text="{Binding Parts}" MarginLeft="6"
+                                                                       Foreground="{ObservableResource TextFillColorTertiary}"/>
+                                                            <TextBlock Text="{Binding Title}" MarginLeft="6" TextTrimming="CharEllipses"
+                                                                       Foreground="{ObservableResource TextFillColorSecondary}"/>
+                                                        </StackPanel>
+                                                    </HierarchicalDataTemplate>
+                                                </TreeView.ItemTemplate>
+                                            </TreeView>
+                                        </DockPanel>
+                                    </Grid>
+                                </DockPanel>
+                            </TabItem>
+                        </TabControl>
                     </DockPanel>
 
                     <ControlTemplate.Triggers>
@@ -599,19 +638,24 @@
                             <Setter TargetName="ItemCountLabel" Property="Visibility" Value="Collapsed"/>
                             <Setter TargetName="NothingDrawnLabel" Property="Visibility" Value="Visible"/>
                         </PropertyTrigger>
+                        <PropertyTrigger Property="OffersNodes" Value="true">
+                            <Setter TargetName="LayersWord" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="AddWord" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="AddFaces" Property="Visibility" Value="Visible"/>
+                        </PropertyTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
     </Style>
 
-    <!-- The NODE PALETTE - see Fluent's set for why it is sections and why one template draws both levels. -->
+    <!-- The NODE PALETTE - see Fluent's set. -->
     <Style Selector="CanvasNodePalette">
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CanvasNodePalette">
-                    <StackPanel Orientation="Vertical">
-                        <TextBox MarginBottom="8"
+                    <DockPanel LastChildFill="True">
+                        <TextBox x:Name="PART_Search" DockPanel.Dock="Top" MarginBottom="8"
                                  Text="{TemplateBinding Search, Mode=TwoWay}"
                                  Padding="8 0 6 0"
                                  ShowsSearchIcon="True"
@@ -619,8 +663,7 @@
                                  ClearButtonToolTip="{Localize CanvasStrings.ClearSearch}"
                                  ToolTip="{Localize CanvasStrings.NarrowList}"/>
 
-                        <TreeView MaxHeight="180" MinWidth="0" ItemsSource="{TemplateBinding Groups}"
-                                  SelectedItem="{Ancestor CanvasNodePalette, PickedKind, Mode=TwoWay}"
+                        <TreeView MinWidth="0" ItemsSource="{TemplateBinding Groups}"
                                   AutomationProperties.Name="{Localize CanvasStrings.AddNode}">
                             <TreeView.ItemContainerStyle>
                                 <Style Selector="TreeViewItem">
@@ -628,29 +671,35 @@
                                 </Style>
                             </TreeView.ItemContainerStyle>
                             <TreeView.ItemTemplate>
-                                <HierarchicalDataTemplate ItemsSource="{Binding Kinds}">
-                                    <!-- A kind's mark before its name; a section has none. -->
-                                    <StackPanel Orientation="Horizontal">
-                                        <IconPresenter x:Name="Mark" Icon="{Binding Icon}"
-                                                       MaxWidth="14" MaxHeight="14" MarginRight="6"
-                                                       VerticalAlignment="Center"
-                                                       Stroke="{ObservableResource TextFillColorPrimary}"/>
-                                        <TextBlock Text="{Binding Title}" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                    <HierarchicalDataTemplate.Triggers>
-                                        <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
-                                            <Setter TargetName="Mark" Property="Visibility" Value="Collapsed"/>
-                                        </DataTrigger>
-                                    </HierarchicalDataTemplate.Triggers>
+                                <HierarchicalDataTemplate x:DataType="CanvasNodeGroup" ItemsSource="{Binding Kinds}">
+                                    <TextBlock Text="{Binding Title}" VerticalAlignment="Center"/>
+                                    <HierarchicalDataTemplate.ItemContainerStyle>
+                                        <Style Selector="TreeViewItem">
+                                            <Setter Property="DragDrop.AllowDrag" Value="True"/>
+                                            <Setter Property="DragDrop.DragData" Value="{Binding}"/>
+                                        </Style>
+                                    </HierarchicalDataTemplate.ItemContainerStyle>
+                                    <HierarchicalDataTemplate.ItemTemplate>
+                                        <DataTemplate x:DataType="ICanvasNodeKind">
+                                            <StackPanel Orientation="Horizontal">
+                                                <IconPresenter x:Name="Mark" Icon="{ObservableResource Key={Binding Icon}}"
+                                                               MaxWidth="14" MaxHeight="14" MarginRight="6"
+                                                               VerticalAlignment="Center"
+                                                               Foreground="{ObservableResource TextFillColorPrimary}"
+                                                               Stroke="{ObservableResource TextFillColorPrimary}"/>
+                                                <TextBlock Text="{Binding Title}" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                            <DataTemplate.Triggers>
+                                                <DataTrigger Binding="{Binding Icon}" Value="{x:Null}">
+                                                    <Setter TargetName="Mark" Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </HierarchicalDataTemplate.ItemTemplate>
                                 </HierarchicalDataTemplate>
                             </TreeView.ItemTemplate>
                         </TreeView>
-
-                        <StackPanel Orientation="Horizontal" MarginTop="8" HorizontalAlignment="Right">
-                            <Button Content="{Localize CanvasStrings.Cancel}" Height="28" MinWidth="0" Padding="12,0"
-                                    Command="{Ancestor CanvasNodePalette, CloseCommand}"/>
-                        </StackPanel>
-                    </StackPanel>
+                    </DockPanel>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -820,6 +869,8 @@
          square corners to speak of anywhere else either. -->
     <Style Selector="CanvasNode">
         <Setter Property="Phrases" Value="{x:Static CanvasStrings.Current}"/>
+        <!-- A node is picked and moved by any part of it: its labels are not text to select. -->
+        <Setter Property="TextBlock.IsTextSelectionEnabled" Value="False"/>
         <Setter Property="Background" Value="{ObservableResource SolidBackgroundFillColorSecondary}"/>
         <Setter Property="BorderBrush" Value="{ObservableResource ControlStrokeColorDefault}"/>
         <Setter Property="BorderThickness" Value="1"/>
@@ -834,6 +885,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CanvasNode">
+                    <Grid>
                     <Border x:Name="PART_Body" Margin="7,0,7,0"
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
@@ -872,9 +924,15 @@
                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </ToggleButton>
 
+                                            <TextBlock x:Name="PART_Badge" DockPanel.Dock="Right"
+                                                       Text="{TemplateBinding Badge}" MarginLeft="10" Opacity="0.8"
+                                                       FontSize="{TemplateBinding FontSize}"
+                                                       Foreground="{ThemeResource AccentForegroundColor}"
+                                                       VerticalAlignment="Center"/>
+
                                             <!-- The kind's mark before the title - see Fluent's set. -->
                                             <IconPresenter x:Name="PART_Icon" DockPanel.Dock="Left"
-                                                           Icon="{TemplateBinding Icon}"
+                                                           Icon="{ObservableResource Key={Ancestor CanvasNode, Icon}}"
                                                            MaxWidth="14" MaxHeight="14" MarginRight="6"
                                                            VerticalAlignment="Center"
                                                            Foreground="{ThemeResource AccentForegroundColor}"
@@ -967,6 +1025,10 @@
                                                 </StackPanel>
                                                 <!-- The outline the socket's kind asks for; a circle needs nothing. -->
                                                 <DataTemplate.Triggers>
+                                                    <!-- Where the node's problem lies: ringed in the caution color. -->
+                                                    <DataTrigger Binding="{Binding IsAtFault}" Value="true">
+                                                        <Setter TargetName="Disc" Property="BorderBrush" Value="{ObservableResource SystemFillColorCaution}"/>
+                                                    </DataTrigger>
                                                     <DataTrigger Binding="{Binding Shape}" Value="Square">
                                                         <Setter TargetName="Disc" Property="CornerRadius" Value="3"/>
                                                         <Setter TargetName="Middle" Property="CornerRadius" Value="1.5"/>
@@ -1034,6 +1096,10 @@
                                                     </CanvasNodeSocket>
                                                 </StackPanel>
                                                 <DataTemplate.Triggers>
+                                                    <!-- Where the node's problem lies: ringed in the caution color. -->
+                                                    <DataTrigger Binding="{Binding IsAtFault}" Value="true">
+                                                        <Setter TargetName="Disc" Property="BorderBrush" Value="{ObservableResource SystemFillColorCaution}"/>
+                                                    </DataTrigger>
                                                     <DataTrigger Binding="{Binding Shape}" Value="Square">
                                                         <Setter TargetName="Disc" Property="CornerRadius" Value="3"/>
                                                         <Setter TargetName="Middle" Property="CornerRadius" Value="1.5"/>
@@ -1071,6 +1137,10 @@
                                                             Background="{Binding Fill}"/>
                                                 </CanvasNodeSocket>
                                                 <DataTemplate.Triggers>
+                                                    <!-- Where the node's problem lies: ringed in the caution color. -->
+                                                    <DataTrigger Binding="{Binding IsAtFault}" Value="true">
+                                                        <Setter TargetName="Disc" Property="BorderBrush" Value="{ObservableResource SystemFillColorCaution}"/>
+                                                    </DataTrigger>
                                                     <DataTrigger Binding="{Binding Shape}" Value="Square">
                                                         <Setter TargetName="Disc" Property="CornerRadius" Value="3"/>
                                                         <Setter TargetName="Middle" Property="CornerRadius" Value="1.5"/>
@@ -1090,7 +1160,29 @@
                             </StackPanel>
                         </Border>
 
+                        <!-- A node with a PROBLEM: outline and "!" mark - see Fluent's set. -->
+                        <Border x:Name="PART_ProblemFrame" Margin="7,0,7,0" CornerRadius="{TemplateBinding CornerRadius}"
+                                BorderThickness="2" BorderBrush="{ObservableResource SystemFillColorCaution}"
+                                IsHitTestVisible="False"/>
+                        <Border x:Name="PART_ProblemMark" Width="20" Height="20" CornerRadius="10"
+                                MinWidth="0" MinHeight="0"
+                                HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-10,-3,0"
+                                Background="{ObservableResource SystemFillColorCaution}"
+                                ToolTip="{TemplateBinding Problem}">
+                            <TextBlock Text="!" FontWeight="Bold" FontSize="13"
+                                       Foreground="{ObservableResource SolidBackgroundFillColorBase}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </Grid>
+
                     <ControlTemplate.Triggers>
+                        <PropertyTrigger Property="Badge" Value="{x:Null}">
+                            <Setter TargetName="PART_Badge" Property="Visibility" Value="Collapsed"/>
+                        </PropertyTrigger>
+                        <PropertyTrigger Property="Problem" Value="{x:Null}">
+                            <Setter TargetName="PART_ProblemFrame" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="PART_ProblemMark" Property="Visibility" Value="Collapsed"/>
+                        </PropertyTrigger>
                         <!-- FOLDED: the strip is the whole node - see Fluent's set. -->
                         <PropertyTrigger Property="IsCollapsed" Value="true">
                             <Setter TargetName="PART_Rows" Property="Visibility" Value="Collapsed"/>

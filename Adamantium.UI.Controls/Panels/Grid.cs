@@ -471,7 +471,7 @@ public class Grid: Panel
       }
    }
 
-   // The LISTS are kept and emptied, not thrown away with the dictionary: a grid re-groups its cells on every measure,
+   // The LISTS are only emptied, not thrown away with the dictionary: a grid re-groups its cells on every measure,
    // and dropping the lists means allocating three new ones per pass, per grid, forever.
    private void ClearCells()
    {
@@ -743,7 +743,17 @@ public class Grid: Panel
       }
       MeasureCells(1, availableSize);
       MeasureCells(2, availableSize);
-      
+
+      if (replaceRowStarsWithAuto)
+      {
+         WidenStarsToWeights(rowSegments);
+      }
+
+      if (replaceColStarsWithAuto)
+      {
+         WidenStarsToWeights(colSegments);
+      }
+
       double desiredX = CalculateTotalSize(colSegments);
       double desiredY = CalculateTotalSize(rowSegments);
       //Debug.WriteLine("Grid measure time = " + measureTimer.ElapsedMilliseconds);
@@ -986,6 +996,28 @@ public class Grid: Panel
       }
    }
 
+   // Stars measured with no limit, each as its content, brought to their weights: arranging shares the size asked for by
+   // weight, and the content of the one needing most would not fit its share. One at its own minimum asks for no more.
+   private static void WidenStarsToWeights(GridSegment[] segments)
+   {
+      double share = 0;
+      foreach (var segment in segments)
+      {
+         if (segment.IsStar && segment.Stars > 0 && segment.Min > segment.Floor)
+         {
+            share = Math.Max(share, segment.Min / segment.Stars);
+         }
+      }
+
+      foreach (var segment in segments)
+      {
+         if (segment.IsStar)
+         {
+            segment.Min = Math.Max(segment.Min, Math.Min(share * segment.Stars, segment.Max));
+         }
+      }
+   }
+
    // The stars share the space by their weights, each within its definition's bounds: one whose share would pass its
    // Max, or fall short of its MinWidth/MinHeight, is held there, and the others share what is left, again until none
    // is out. Written into MeasuredSize, or Min when arranging.
@@ -1008,12 +1040,23 @@ public class Grid: Panel
          }
 
          var share = stars > 0 ? Math.Max(left, 0) / stars : 0;   // a "0*" track alone makes stars 0
+
+         // Where the minimums ask for more than the maximums give up, only those short are held now, and the other way
+         // round: what is left for the rest changes, and held at once the two might not fit the space.
+         double missing = 0;
+         for (int i = 0; i < segments.Length; ++i)
+         {
+            if (!segments[i].IsStar || segments[i].IsHeld) continue;
+            var size = share * segments[i].Stars;
+            missing += size > segments[i].Max ? segments[i].Max - size : Math.Max(segments[i].Floor - size, 0);
+         }
+
          var heldOne = false;
          for (int i = 0; i < segments.Length; ++i)
          {
             if (!segments[i].IsStar || segments[i].IsHeld) continue;
             var size = share * segments[i].Stars;
-            if (size > segments[i].Max || size < segments[i].Floor)
+            if ((size > segments[i].Max && missing <= 0) || (size < segments[i].Floor && missing >= 0))
             {
                segments[i].IsHeld = true;
                segments[i].HeldSize = size > segments[i].Max ? segments[i].Max : segments[i].Floor;

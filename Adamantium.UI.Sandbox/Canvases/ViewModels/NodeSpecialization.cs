@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
 using System.Threading.Tasks;
@@ -25,6 +26,18 @@ public abstract partial class NodeSpecialization : ICanvasNodeSpecialization, IC
     /// <summary>How many wires each input takes; zero for as many as come, which is what a merge is.</summary>
     [JsonIgnore]
     public int Takes { get; set; } = 1;
+
+    /// <summary>One like this, holding what a person set on it - as a file would keep it - and shaped as this one is.
+    /// </summary>
+    public NodeSpecialization Copy()
+    {
+        var text = JsonSerializer.Serialize(this, GetType(), Models.ColorJson.Options);
+        var copy = (NodeSpecialization)JsonSerializer.Deserialize(text, GetType(), Models.ColorJson.Options);
+        copy.In = In;
+        copy.Out = Out;
+        copy.Takes = Takes;
+        return copy;
+    }
 
     public void Shape(ICanvasNode node)
     {

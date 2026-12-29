@@ -23,6 +23,13 @@ public static class ToolTipService
     public static readonly AdamantiumProperty PlacementProperty = AdamantiumProperty.RegisterAttached(
         "Placement", typeof(PlacementMode), typeof(AdamantiumComponent), new PropertyMetadata(PlacementMode.Bottom));
 
+    /// <summary>The width a card grows to before its text goes on in a new line; NaN, the default, leaves it to the
+    /// theme (<c>ToolTipMaxWidth</c>). Inherited: set on a window or a panel, it holds for the texts of all tooltips inside.
+    /// A tooltip that is an element is as wide as it asks to be, until this is set on its own element.</summary>
+    public static readonly AdamantiumProperty MaxWidthProperty = AdamantiumProperty.RegisterAttached(
+        "MaxWidth", typeof(double), typeof(AdamantiumComponent),
+        new PropertyMetadata(double.NaN, PropertyMetadataOptions.Inherits));
+
     /// <summary>Whether the element takes hover and shows its tooltip though it or an ancestor is disabled - the "why"
     /// beside something that cannot be used (default false).</summary>
     public static readonly AdamantiumProperty ShowOnDisabledProperty = DisabledHover.ShowOnDisabledProperty;
@@ -61,6 +68,10 @@ public static class ToolTipService
 
     public static PlacementMode GetPlacement(AdamantiumComponent element) => element.GetValue<PlacementMode>(PlacementProperty);
     public static void SetPlacement(AdamantiumComponent element, PlacementMode value) => element.SetValue(PlacementProperty, value);
+
+    public static double GetMaxWidth(AdamantiumComponent element) => element.GetValue<double>(MaxWidthProperty);
+    public static void SetMaxWidth(AdamantiumComponent element, double value) =>
+        element.SetValue(MaxWidthProperty, value);
 
     // The tips of the host the element is shown in - a window, a plate; none for one in no host's tree.
     private static ToolTips TipsOf(IInputComponent element) => Popup.FindPopupHost(element)?.PopupLayer.ToolTips;

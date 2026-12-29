@@ -2,7 +2,8 @@
 <!-- The test assembly's one map of roots: which plate goes on which entities. -->
 <UIRoot3DMap xmlns="http://adamantium/ui"
              xmlns:x="http://adamantium/ui/xaml/extensions"
-             xmlns:game="clr-namespace:Adamantium.UI3D.Tests">
+             xmlns:game="clr-namespace:Adamantium.UI3D.Tests"
+             Phrases="{x:Static game:PlateStrings.Current}">
     <UIRoot3DMap.Resources>
         <ResourceLink Source="{x:Type game:SceneLooks}"/>
         <ResourceLink Source="{x:Type game:EnemyPlates}"/>
@@ -23,7 +24,7 @@
     <UIRoot3DMapEntry Root="game:TrapPlate">
         <EntityTarget Name="Trap"/>
     </UIRoot3DMapEntry>
-    <UIRoot3DMapEntry Root="game:BeaconPlate">
+    <UIRoot3DMapEntry Root="game:BeaconPlate" Kind="Beacons">
         <ComponentTarget Type="game:Beacon"/>
     </UIRoot3DMapEntry>
     <UIRoot3DMapEntry Root="game:PatrolPlate">

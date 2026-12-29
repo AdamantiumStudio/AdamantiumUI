@@ -33,6 +33,10 @@ public class ExpanderDirectionThemeTests
     [TestCase("Graphite", ExpandDirection.Up)]
     [TestCase("Graphite", ExpandDirection.Left)]
     [TestCase("Graphite", ExpandDirection.Right)]
+    [TestCase("macOS", ExpandDirection.Down)]
+    [TestCase("macOS", ExpandDirection.Up)]
+    [TestCase("macOS", ExpandDirection.Left)]
+    [TestCase("macOS", ExpandDirection.Right)]
     public void TheContentOpensOnTheSideTheDirectionNames(string theme, ExpandDirection direction)
     {
         var expander = Built(theme, direction);
@@ -64,9 +68,12 @@ public class ExpanderDirectionThemeTests
         typeof(UIAppContext).GetProperty(nameof(UIAppContext.Current)).SetValue(null, _app);
         var themes = new ThemeManager(UIAppContext.Current.ResourceManager, () => UIAppContext.Current.Windows);
         _app.ThemeManager = themes;
-        Theme chosen = theme == "Graphite"
-            ? new Adamantium.UI.Themes.GraphiteTheme.Graphite()
-            : new Adamantium.UI.Themes.FluentTheme.Fluent();
+        Theme chosen = theme switch
+        {
+            "Graphite" => new Adamantium.UI.Themes.GraphiteTheme.Graphite(),
+            "macOS" => new Adamantium.UI.Themes.MacOsTheme.MacOs(),
+            _ => new Adamantium.UI.Themes.FluentTheme.Fluent()
+        };
         themes.AddTheme(chosen.Name, chosen);
         themes.SetTheme(chosen);
 

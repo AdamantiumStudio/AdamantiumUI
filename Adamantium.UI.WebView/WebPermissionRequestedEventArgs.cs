@@ -4,7 +4,7 @@ namespace Adamantium.UI.WebView;
 
 /// <summary>
 /// A site asks to use something it was never answered for - the camera, the microphone, where the device is. The
-/// application asks the user and answers with <see cref="Allow"/> or <see cref="Block"/>, kept for the site from then on
+/// application asks the user and answers with <see cref="Allow"/> or <see cref="Block"/>, saved for the site from then on
 /// (<see cref="WebViewEngine.SitePermissions"/>); it says it will with <see cref="Handled"/>, and may answer later.
 /// Unhandled, the site is refused, and asks again next time. Raised on the UI thread.
 /// </summary>

@@ -14,7 +14,6 @@ using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Media.Drawings;
 using Adamantium.UI.Core.Media.Imaging;
 using Adamantium.UI.Rendering;
-using Adamantium.Vulkan.Core;
 using NUnit.Framework;
 
 namespace Adamantium.UITests.Rendering;
@@ -70,7 +69,8 @@ public class DrawnIconPatchRenderTests
             var session = context.ForControl(this);
             for (var i = 0; i < Count; i++)
             {
-                session.DrawGeometry(_fill, _shape, Outline, Matrix4x4.CreateTranslation<float>(10, 40 + i * 24, 0));
+                // Clear of one another, outlines included: one lying on another is drawn in a flush after it.
+                session.DrawGeometry(_fill, _shape, Outline, Matrix4x4.CreateTranslation<float>(10, 40 + i * 36, 0));
             }
         }
     }
@@ -172,7 +172,7 @@ public class DrawnIconPatchRenderTests
     }
 
     [Test]
-    public void AfterAnEarlierControlGrows_ANeighboursRecolor_LandsOnItsOwnIcon()
+    public void AfterAnEarlierControlGrows_ANeighborsRecolor_LandsOnItsOwnIcon()
     {
         using var scene = NewScene(1, 1);
         scene.Grow(scene.Toolbar);
@@ -187,7 +187,7 @@ public class DrawnIconPatchRenderTests
     }
 
     [Test]
-    public void AfterAnEarlierControlGrows_ANeighbourUnderAnotherClip_GrowsWhereItsIconsAre()
+    public void AfterAnEarlierControlGrows_ANeighborUnderAnotherClip_GrowsWhereItsIconsAre()
     {
         using var scene = NewScene(1, 1, clipMargin: true);
         scene.Grow(scene.Toolbar);
@@ -252,12 +252,12 @@ public class DrawnIconPatchRenderTests
         AssertMatchesAFullWalk(scene, Pixels(scene.Renderer), "the walk draws the third shape and its outline");
     }
 
-    // A splice stages what it re-issues and is done with it once the frame is drawn. The stage was kept until the same
+    // A splice stages what it re-issues and is done with it once the frame is drawn. The stage was held until the same
     // family was spliced again, and with it each control last spliced, whatever it reached - a whole page for each. The
     // neighbor draws another shape, so its own splices go through another stage, and keeps the frames going: what one
     // frame holds until the next is let go of by the next.
     [Test]
-    public void AControlOnceSplicedIn_IsNotKeptAfterItIsThrownAway()
+    public void AControlOnceSplicedIn_IsNotHeldAfterItIsThrownAway()
     {
         var device = GpuTestDevice.Device;
         var factory = new RenderUnitFactory(device, new StubResourceFactory());
@@ -312,7 +312,7 @@ public class DrawnIconPatchRenderTests
         public ITexture CreateTexture(TextureDescription description, byte[] pixelData) => throw new NotSupportedException();
         public ITexture CreateTextureArray(TextureDescription description, IReadOnlyList<byte[]> layers) => throw new NotSupportedException();
         public ITexture ImportSharedSurface(SharedSurfaceDescriptor descriptor) => throw new NotSupportedException();
-        public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, ImageLayout desiredLayout) => throw new NotSupportedException();
+        public IRenderTarget CreateRenderTarget(uint width, uint height, MSAALevel msaa, SurfaceFormat format, TextureLayout desiredLayout) => throw new NotSupportedException();
         public FontRenderer GetFontRenderer(IGraphicsDevice graphicsDevice) => throw new NotSupportedException();
     }
 }

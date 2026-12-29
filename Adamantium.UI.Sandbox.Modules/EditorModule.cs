@@ -96,7 +96,7 @@ public partial class EditorModule
     /// <summary>It brings tabs of its own.</summary>
     public bool HasOwnTabs => Tabs.Count > 0;
 
-    /// <summary>The document holds what it made: it is in the document, or detached with its data kept.</summary>
+    /// <summary>The document holds what it made: it is in the document, or detached with its data intact.</summary>
     public bool HasDocumentData => Content != null && State is EditorModuleState.InDocument or EditorModuleState.Detached;
 
     partial void OnStateChanged(EditorModuleState value)

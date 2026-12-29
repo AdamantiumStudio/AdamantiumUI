@@ -51,6 +51,9 @@ public struct PatternRectItem
     /// change when animation is toggled, which is what keeps an animated instance replayable without a re-bake. .zw spare.</summary>
     public Vector4F Anim;
 
-    /// <summary>.x = the pen's floor, in device pixels (0 none); .yzw spare.</summary>
+    /// <summary>.x = the pen's floor, in device pixels (0 none); .y = 1: the outline alone is colored; .zw spare.</summary>
     public Vector4F Floor;
+
+    /// <summary>A rect's border thickness per side - left, top, right, bottom; all zero for none.</summary>
+    public Vector4F Inset;
 }

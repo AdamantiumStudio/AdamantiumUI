@@ -39,6 +39,17 @@ public class CanvasNodePin : AdamantiumComponent
         set => SetValue(CapacityProperty, value);
     }
 
+    /// <summary>Whether the node's problem lies at this socket - see <see cref="ICanvasSocket.IsAtFault"/>; the theme
+    /// rings it.</summary>
+    public static readonly AdamantiumProperty IsAtFaultProperty = AdamantiumProperty.Register(nameof(IsAtFault),
+        typeof(Boolean), typeof(CanvasNodePin), new PropertyMetadata(false));
+
+    public Boolean IsAtFault
+    {
+        get => GetValue<Boolean>(IsAtFaultProperty);
+        set => SetValue(IsAtFaultProperty, value);
+    }
+
     public static readonly AdamantiumProperty FillProperty = AdamantiumProperty.Register(nameof(Fill),
         typeof(Brush), typeof(CanvasNodePin), new PropertyMetadata(null));
 
@@ -47,7 +58,7 @@ public class CanvasNodePin : AdamantiumComponent
 
     /// <summary>Whether the socket stands against a row of the node's content - one marked with
     /// <see cref="CanvasNode.InputSocketProperty"/> or <see cref="CanvasNode.OutputSocketProperty"/> - rather than in its
-    /// column. Kept by the node.</summary>
+    /// column. Set by the node.</summary>
     public Boolean IsOnRow
     {
         get => GetValue<Boolean>(IsOnRowProperty);

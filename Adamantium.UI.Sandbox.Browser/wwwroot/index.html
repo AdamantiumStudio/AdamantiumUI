@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Adamantium UI Sandbox</title>
+  <link rel="icon" type="image/png" href="./icon.png">
+  <style>
+    body { margin: 0; height: 100vh; overflow: hidden; font-family: system-ui, sans-serif; background: #202020; }
+    .loading { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 16px; color: #c8c8c8; text-align: center; }
+    .loading [role] { width: 200px; height: 3px; border-radius: 2px; overflow: hidden; background: #3a3a3a; }
+    .loading i { display: block; height: 100%; background: #0091f7; transform: scaleX(0); transform-origin: left; }
+    /* Moved by the compositor: it goes on while the application, on the page's one thread, is starting. */
+    .loading .endless i { width: 40%; animation: pass 1.2s ease-in-out infinite; }
+    @keyframes pass { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+  </style>
+</head>
+<body>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

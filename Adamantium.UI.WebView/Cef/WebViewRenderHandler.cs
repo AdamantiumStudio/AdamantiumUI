@@ -228,6 +228,13 @@ internal sealed unsafe class WebViewRenderHandler : CefObject
                     new ChromiumTexture((IntPtr)paint->shared_texture_handle.pointer, paint->extra.coded_size.width,
                         paint->extra.coded_size.height), paint->format, paint->extra.visible_rect);
             }
+            else if (owner.Is(cefBrowser) && OperatingSystem.IsMacOS())
+            {
+                var paint = (Interop.MacOS.CefAcceleratedPaintInfo*)info;
+                owner.OnAcceleratedPaint(type, new ReadOnlySpan<CefRect>(dirtyRects, (int)dirtyCount),
+                    new ChromiumTexture((IntPtr)paint->shared_texture_io_surface.pointer, paint->extra.coded_size.width,
+                        paint->extra.coded_size.height), paint->format, paint->extra.visible_rect);
+            }
             else if (owner.Is(cefBrowser) && OperatingSystem.IsLinux())
             {
                 var paint = (Interop.Linux.CefAcceleratedPaintInfo*)info;

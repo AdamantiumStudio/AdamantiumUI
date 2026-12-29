@@ -400,6 +400,8 @@ internal sealed class WaylandSeat : INativeMouse, INativeKeyboard, INativePlatfo
         CursorType.Wait => WpCursorShapeDeviceV1.Shape.Wait,
         CursorType.DragCopy => WpCursorShapeDeviceV1.Shape.Copy,
         CursorType.DragLink => WpCursorShapeDeviceV1.Shape.Alias,
+        CursorType.Grab => WpCursorShapeDeviceV1.Shape.Grab,
+        CursorType.Grabbing => WpCursorShapeDeviceV1.Shape.Grabbing,
         _ => WpCursorShapeDeviceV1.Shape.Default,
     };
 

@@ -20,18 +20,63 @@ public class TextBoxTests
     private static void Press(TextBox tb, Key key, InputModifiers modifiers = InputModifiers.None)
         => tb.RaiseEvent(new KeyEventArgs(TreeLoop.Context.Keyboard, key, modifiers, 0) { RoutedEvent = Keyboard.KeyDownEvent });
 
+    [TestCase(true, NavigationMethod.Unspecified, 4)]
+    [TestCase(true, NavigationMethod.Tab, 4)]
+    [TestCase(true, NavigationMethod.Mouse, 0)]
+    [TestCase(false, NavigationMethod.Tab, 0)]
+    public void SelectsAllOnFocus_SelectsTheText_UnlessItWasPressed(bool selects, NavigationMethod method, int selected)
+    {
+        var box = new TextBox { Text = "Vega", SelectsAllOnFocus = selects };
+        TreeLoop.Of(new Adamantium.UI.Controls.Panels.StackPanel { Children = { box } });
+        try
+        {
+            FocusManager.Focus(box, method);
+            Assert.That(box.IsFocused, Is.True, "the keyboard is in the box");
+
+            Assert.That(box.SelectionLength, Is.EqualTo(selected));
+        }
+        finally
+        {
+            TreeLoop.Context.Focus.Reset();
+        }
+    }
+
+    [Test]
+    public void SelectsAllOnFocus_LeavesTheSelection_WhereItsWindowIsComeBackTo()
+    {
+        var box = new TextBox { Text = "Vega", SelectsAllOnFocus = true };
+        var window = new Adamantium.UI.Controls.Window { UIContext = TreeLoop.Context, Width = 200, Height = 100, Content = box };
+        Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
+        try
+        {
+            FocusManager.Focus(box);
+            Press(box, Key.End);
+            Press(box, Key.LeftArrow, InputModifiers.LeftShift);
+
+            FocusManager.LeaveWindow(window);
+            FocusManager.EnterWindow(window);
+
+            Assert.That(box.IsFocused, Is.True, "the keyboard is back in the box");
+            Assert.That(box.SelectionLength, Is.EqualTo(1));
+        }
+        finally
+        {
+            TreeLoop.Context.Focus.Reset();
+        }
+    }
+
     // Shown while the box is empty, the keyboard in it or not: a search box opened with the keyboard in it said nothing
     // of what it was for.
     [Test]
     public void ThePlaceholder_ShowsWhileEmpty_FocusedToo()
     {
         var box = new TextBox { Placeholder = "Find" };
-        _ = new Adamantium.UI.Controls.Panels.StackPanel { Children = { box } };
+        TreeLoop.Of(new Adamantium.UI.Controls.Panels.StackPanel { Children = { box } });
         bool focusedEmpty, composing, composed, typed;
         try
         {
             FocusManager.Focus(box);
-            Assume.That(box.IsFocused, Is.True, "the keyboard is in the box");
+            Assert.That(box.IsFocused, Is.True, "the keyboard is in the box");
             focusedEmpty = box.ShowsInlinePlaceholder;
 
             // An input method composing draws its own window at the caret, over where the prompt would stand.
@@ -99,11 +144,11 @@ public class TextBoxTests
     [Test]
     public void CharacterCasing_LeavesTextSetFromCodeAsItIs()
     {
-        var box = new TextBox { CharacterCasing = CharacterCasing.Upper, Text = "Kept" };
+        var box = new TextBox { CharacterCasing = CharacterCasing.Upper, Text = "Word" };
         box.CaretIndex = 4;
         Type(box, "x");
 
-        Assert.That(box.Text, Is.EqualTo("KeptX"));
+        Assert.That(box.Text, Is.EqualTo("WordX"));
     }
 
     // The case goes by the rules of the box's language: Turkish has a dotted capital i.

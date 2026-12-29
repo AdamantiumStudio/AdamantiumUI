@@ -10,7 +10,6 @@ using Adamantium.UI.Core.Media.Animation;
 using Adamantium.UI.Rendering.Payloads;
 using Adamantium.UI.Rendering.Retained;
 using Adamantium.UI.Rendering.RenderUnits;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.Rendering;
 
@@ -36,7 +35,7 @@ public partial class RenderCache
         public IReadOnlyList<int> CloneSteps;
         public TimeSpan CloneStagger;
 
-        // Paint rank - _groups is kept sorted by it. Carried on the group (not a shared map) so the applier can place a
+        // Paint rank - _groups stays sorted by it. Carried on the group (not a shared map) so the applier can place a
         // spliced group by comparison.
         public long Order;
 
@@ -220,7 +219,7 @@ public partial class RenderCache
     private readonly List<IUIComponent> _partialDirty = new();               // dirty components of the last fast-path partial
     private readonly Dictionary<IRenderUnit, int> _rectSlotByUnit = new();   // batched rect unit -> its slot in _rectBatch
 
-    // Same slot map for the other SDF batches, kept separate from the rect map (which the SPLICE path renumbers) - these
+    // Same slot map for the other SDF batches, separate from the rect map (which the SPLICE path renumbers) - these
     // only serve the paint fast-path. Without them a paint-only change to a non-rect (spinning ring, pulsing ellipse)
     // fell through to a full tree walk every tick.
     private enum SdfSlotKind { Ellipse, GradientRect, GradientEllipse, Polygon, Pattern, Texture, Fractal, Material }
@@ -240,7 +239,7 @@ public partial class RenderCache
     // ...and WHAT THE SEGMENT BINDS for a textured, material or pattern fill, as the text run keeps its atlas: a texture,
     // and the key of its pass (a material's treatment, source and mapping, a pattern's kind). A patch rewrites the record
     // and not the binding: a picture swapped for another of the same size re-baked into a segment still drawing the old
-    // one - which showed the old picture, then a freed texture once nothing held it. The BRUSH is kept with it, so a
+    // one - which showed the old picture, then a freed texture once nothing held it. The BRUSH is stored with it, so a
     // picture handed over with a brush of its own is not finalized while a segment recorded with it can still be
     // replayed; one swapped inside the same brush dirties the unit, and the check below refuses its patch.
     private readonly Dictionary<IRenderUnit, (ITexture Texture, int Key, Core.Media.Brush Brush)> _boundByUnit = new();

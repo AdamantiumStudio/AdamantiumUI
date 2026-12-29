@@ -252,7 +252,7 @@ public class TextBlockParagraphTests
         Assert.Throws<InvalidOperationException>(() => span.Inlines.Add(new Paragraph()));
         Assert.Throws<InvalidOperationException>(() => new Paragraph().Inlines.Add(new Paragraph()));
         Assert.Throws<InvalidOperationException>(() => new Bold().Inlines.Add(new Paragraph()));
-        Assert.That(span.Inlines, Is.Empty, "the refused paragraph is not kept");
+        Assert.That(span.Inlines, Is.Empty, "the refused paragraph is not stored");
 
         span.Inlines.Add(new Run());
         Assert.Throws<InvalidOperationException>(() => span.Inlines[0] = new Paragraph());

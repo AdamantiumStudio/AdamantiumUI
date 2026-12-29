@@ -6,6 +6,7 @@ using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Media.Drawings;
 using Adamantium.UI.Core.Media.Imaging;
 using Adamantium.UI.Extensions;
+using Adamantium.UI.Input;
 using NUnit.Framework;
 
 namespace Adamantium.UITests;
@@ -20,7 +21,7 @@ public class IconPresenterTests
         var presenter = new IconPresenter { Icon = icon, Stroke = stroke };
         var window = new Window
         {
-            Width = 100, Height = 100, Content = presenter, UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null)
+            Width = 100, Height = 100, Content = presenter, UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null, new DragSession())
         };
         WindowExtension.UpdateTree(window);
         TreeLoop.Flush(window);
@@ -67,7 +68,7 @@ public class IconPresenterTests
         var presenter = new IconPresenter { Icon = "M2,2 L14,14" };
         var window = new Window
         {
-            Width = 100, Height = 100, Content = presenter, UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null)
+            Width = 100, Height = 100, Content = presenter, UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null, new DragSession())
         };
         WindowExtension.UpdateTree(window);
         var stroke = new SolidColorBrush(Colors.Teal);
@@ -76,6 +77,31 @@ public class IconPresenterTests
         WindowExtension.UpdateTree(window);
 
         Assert.That(((Path)presenter.Child).Stroke, Is.SameAs(stroke));
+    }
+
+    // Drawn on a square of 16, shown at 48: three times as large, its margins and its stroke with it.
+    [Test]
+    public void PathText_WithItsSize_IsScaledToThePresenter()
+    {
+        var presenter = new IconPresenter { Icon = "M4,8 L12,8", Width = 48, Height = 48, PathSize = 16 };
+        var window = new Window { Width = 100, Height = 100, Content = presenter };
+        WindowExtension.UpdateTree(window);
+        TreeLoop.Flush(window);
+
+        var path = (Path)((Viewbox)presenter.Child).Child;
+        var across = path.WorldTransform.M11;
+        var left = path.WorldTransform.M41 - presenter.WorldTransform.M41;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(across, Is.EqualTo(3).Within(1e-3));
+            Assert.That(left, Is.EqualTo(0).Within(1e-3), "its margins are the square's");
+            Assert.That(path.Stroke, Is.SameAs(presenter.Foreground));
+        });
+
+        presenter.Stroke = new SolidColorBrush(Colors.Coral);
+        TreeLoop.Flush(window);
+        Assert.That(path.Stroke, Is.SameAs(presenter.Stroke));
     }
 
     [Test]
@@ -87,4 +113,20 @@ public class IconPresenterTests
 
         Assert.That(presenter.Child, Is.Null);
     }
+
+    [Test]
+    public void PathText_WithNoStroke_IsInTheTextsColor()
+    {
+        var presenter = Shown("M2,2 L14,14");
+        presenter.Foreground = new SolidColorBrush(Colors.Teal);
+        TreeLoop.Flush(presenter);
+
+        Assert.That(((Path)presenter.Child).Stroke, Is.SameAs(presenter.Foreground));
+
+        presenter.Stroke = new SolidColorBrush(Colors.Coral);
+        TreeLoop.Flush(presenter);
+
+        Assert.That(((Path)presenter.Child).Stroke, Is.SameAs(presenter.Stroke));
+    }
+
 }

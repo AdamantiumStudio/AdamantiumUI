@@ -3,6 +3,7 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Media.Animation;
+using Adamantium.UI.Input;
 
 /// <summary>Runs a test's tree as its loop's next frame would, short of layout: the work posted to the loop, then the
 /// bindings waiting. A tree built in no context is given one first - the test's application's, as joining one of its
@@ -13,7 +14,7 @@ internal static class TreeLoop
 
     /// <summary>The context a test's trees are in: its application's, or - for tests with none - the one context the
     /// tests share, as every test shared the one process-wide loop before contexts had their own.</summary>
-    public static IUIContext Context => UIAppContext.Current?.UIContext ?? (_tests ??= IUIContext.Create(new UIDispatcher(), null, null));
+    public static IUIContext Context => UIAppContext.Current?.UIContext ?? (_tests ??= IUIContext.Create(new UIDispatcher(), null, null, new DragSession()));
 
     /// <summary>The dispatcher of <see cref="Context"/>.</summary>
     public static IDispatcher Shared => Context.Dispatcher;

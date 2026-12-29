@@ -84,7 +84,7 @@ public class LocalizeMarkupTests
         var project = Project("""
             <PropertyGrid>
                 <PropertySection>
-                    <StringProperty Binding="{Localize Strings.Close}"/>
+                    <StringDefinition Binding="{Localize Strings.Close}"/>
                 </PropertySection>
             </PropertyGrid>
             """);
@@ -284,7 +284,7 @@ public class LocalizeMarkupTests
     // The phrase's own format for a placeholder goes first and the binding's around it; a MultiBinding, which formats
     // as it combines, is written once.
     [Test]
-    public void APhrasesFormat_AndAMultiBindingsFormat_AreKept()
+    public void APhrasesFormat_AndAMultiBindingsFormat_ArePreserved()
     {
         var reading = new Reading { Number = 1234 };
         var size = new TextBlock();
@@ -647,6 +647,25 @@ public class LocalizeMarkupTests
             Assert.That(known, Is.EqualTo("Close"));
             Assert.That(unknown, Is.EqualTo("Brush"), "a word the table lacks is said as it is");
             Assert.That(text.Text, Is.EqualTo("Закрыть"));
+        });
+    }
+
+    [Test]
+    public void AnOverriddenTable_StaysTheLibrarys()
+    {
+        var library = AumlCodegenHarness.Project(
+            new Dictionary<string, string> { ["DeckStrings.en.alang"] = """<Language><Phrase Key="Close" Text="Close"/><Phrase Key="Open" Text="Open"/></Language>""" },
+            new Dictionary<string, string> { ["RootNamespace"] = "Test.Deck" });
+        var project = AumlCodegenHarness.Project(new Dictionary<string, string>
+        {
+            ["DeckStrings.en.alang"] = """<Language Overrides="DeckStrings"><Phrase Key="Close" Text="Shut"/></Language>""",
+            ["MainWindow.auml"] = AumlCodegenHarness.WindowHeader + """><TextBlock Text="{Localize DeckStrings.Open}"/></Window>""",
+        }, references: [library.Reference]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(project.Errors, Is.Empty, AumlCodegenHarness.Errors(project.Errors));
+            Assert.That(project.Source, Does.Contain("global::Test.Deck.DeckStrings.Current"));
         });
     }
 

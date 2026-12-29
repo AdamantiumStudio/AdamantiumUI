@@ -283,7 +283,7 @@ public class AncestorBindingTests
     [Test]
     public void Ancestor_NonVisualTarget_ResolvesWhenItsHostEntersAWindow()
     {
-        var line = new NumericProperty();
+        var line = new NumericDefinition();
         var host = new Border();
         host.AddLogicalChild(line);
         var control = new Adamantium.UI.Core.Controls.Control
@@ -308,7 +308,7 @@ public class AncestorBindingTests
     [Test]
     public void Ancestor_NonVisualTarget_ResolvesWhenItsHostGetsAParent_WithNoWindow()
     {
-        var line = new NumericProperty();
+        var line = new NumericDefinition();
         var host = new Border();
         host.AddLogicalChild(line);
         var control = new Adamantium.UI.Core.Controls.Control

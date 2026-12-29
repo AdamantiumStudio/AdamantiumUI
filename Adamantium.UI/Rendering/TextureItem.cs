@@ -53,4 +53,8 @@ public struct TextureItem
     /// <summary>What the sampled color is changed by before the tint, zero for none: .x brightness added, .y contrast
     /// (1 + y around the middle gray), .z saturation (1 + z away from the color's own gray); .w spare.</summary>
     public Vector4F Adjust;
+
+    /// <summary>A rect's border thickness per side - left, top, right, bottom; all zero for none. The picture leaves it
+    /// free, or with <see cref="Clip"/>.w = 1 is drawn on it alone.</summary>
+    public Vector4F Inset;
 }

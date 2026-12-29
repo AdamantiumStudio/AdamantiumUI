@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using Adamantium.Graphics;
 using Adamantium.Graphics.Core;
 using Adamantium.Graphics.Core.Presentation;
+using Adamantium.Multiverse;
 using Adamantium.Multiverse.Remote;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Panels;
@@ -41,7 +42,7 @@ public class RemoteUniverseHostTests
     // The sum of a pixel's three channels on the cube the sun lights; the ambient light alone gives about 60.
     private const int LitBrightness = 300;
 
-    private MainGraphicsDevice _main;
+    private IMainGraphicsDevice _main;
     private IGraphicsDevice _device;
     private string _folder;
     private Process _host;
@@ -52,7 +53,8 @@ public class RemoteUniverseHostTests
     [SetUp]
     public void StartHost()
     {
-        _main = MainGraphicsDevice.Create(new GraphicsDeviceFactory(), GraphicsSettings.CreateDefault(), "RemoteTests", true);
+        var factory = GraphicsDeviceFactory.Create().WithPlatformBackends().Build();
+        _main = factory.CreateMainDevice(GraphicsSettings.CreateDefault(), "RemoteTests", true);
         _device = _main.CreateRenderDevice();
         _folder = Path.Combine(Path.GetTempPath(), "adamantium-remote-universe-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_folder);
@@ -78,7 +80,7 @@ public class RemoteUniverseHostTests
             WindowExtension.UpdateTree(window);
         }
 
-        _universe = new RemoteUniverse(_main.GraphicsAdapter.DeviceUuid);
+        _universe = new RemoteUniverse(new ChangingDeviceService(), _main.GraphicsAdapter.DeviceUuid);
         using var connecting = new CancellationTokenSource(Patience);
         _universe.Attach(UniverseHostConnection.ConnectAsync(pipeName, _universe.Viewer, connecting.Token)
             .GetAwaiter().GetResult());
@@ -118,14 +120,14 @@ public class RemoteUniverseHostTests
         var descriptor = _panel.Source;
 
         var parameters = new PresentationParameters(PresenterType.RenderTarget, Width, Height, IntPtr.Zero);
-        using var presenter = GraphicsPresenter.Create(_device, parameters, "remote_universe_viewer");
+        using var presenter = _device.CreatePresenter(parameters, "remote_universe_viewer");
         using var surface = SharedSurface.Import(_device, descriptor);
         var brightness = 0;
         var waited = Stopwatch.StartNew();
         while (brightness <= LitBrightness && waited.Elapsed < Patience)
         {
             Take(presenter, surface);
-            brightness = surface.LatchedCopy is { } frame ? CenterBrightness(frame) : 0;
+            brightness = surface.FrameCopy is { } frame ? CenterBrightness(frame) : 0;
         }
 
         var lit = descriptor.Submitted;
@@ -159,7 +161,7 @@ public class RemoteUniverseHostTests
         _device.SetRenderTargets(presenter.RenderTarget);
         _device.SetDepthBuffer(presenter.DepthBuffer);
         _device.Presenter = presenter;
-        Assert.That(_device.BeginDraw(beforeRenderPass: _ => surface.LatchCopy(_device)), Is.True);
+        Assert.That(_device.BeginDraw(beforeRenderPass: () => surface.CopyNewestFrame(_device)), Is.True);
         _device.EndDraw();
         _device.Submit();
         presenter.Present();

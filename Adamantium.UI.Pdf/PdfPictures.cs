@@ -9,7 +9,7 @@ namespace Adamantium.UI.Pdf;
 
 /// <summary>Bitmaps turned into PDF images, each once: by the pixel buffer it holds and how it is sampled, so a picture
 /// shown on every page of a document is one image, and a picture given new pixels is a new one. The pixels are taken as
-/// they are the first time they are drawn, as <see cref="PicturePixels"/> takes them.</summary>
+/// they are the first time they are drawn, as <see cref="ImagePixels"/> takes them.</summary>
 internal sealed class PdfPictures
 {
     private readonly Dictionary<byte[], PdfStream> _smooth = new(ReferenceEqualityComparer.Instance);
@@ -29,7 +29,7 @@ internal sealed class PdfPictures
             return Of(source, frame);
         }
 
-        if (PicturePixels.BitmapOf(source, -1) is not { } bitmap)
+        if (ImagePixels.BitmapOf(source, -1) is not { } bitmap)
         {
             return null;
         }
@@ -41,13 +41,13 @@ internal sealed class PdfPictures
             return image;
         }
 
-        var rgba = PicturePixels.RgbaOf(bitmap);
+        var rgba = ImagePixels.RgbaOf(bitmap);
         if (rgba == null)
         {
             return null;
         }
 
-        PicturePixels.Recolor(rgba, tint, adjust);
+        ImagePixels.Recolor(rgba, tint, adjust);
         image = PdfImages.FromRgba((int)bitmap.PixelWidth, (int)bitmap.PixelHeight, rgba, smooth);
         _recolored[key] = image;
         return image;
@@ -57,7 +57,7 @@ internal sealed class PdfPictures
     /// its pixels cannot be had.</summary>
     public PdfStream Of(ImageSource source, int frame)
     {
-        if (PicturePixels.BitmapOf(source, frame) is not { } bitmap)
+        if (ImagePixels.BitmapOf(source, frame) is not { } bitmap)
         {
             return null;
         }
@@ -69,7 +69,7 @@ internal sealed class PdfPictures
             return image;
         }
 
-        var rgba = PicturePixels.RgbaOf(bitmap);
+        var rgba = ImagePixels.RgbaOf(bitmap);
         if (rgba == null)
         {
             return null;

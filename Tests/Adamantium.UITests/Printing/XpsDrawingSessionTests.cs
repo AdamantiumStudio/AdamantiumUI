@@ -244,7 +244,7 @@ public class XpsDrawingSessionTests
 
     // A pen in runs is drawn opaque in a canvas faded by the brush's opacity: the stop's own alpha stays in its color.
     [Test]
-    public void AGradientOfOneStop_IsItsColor_ItsOwnAlphaKept()
+    public void AGradientOfOneStop_IsItsColor_WithItsOwnAlpha()
     {
         var page = Written(new OneStop()).Page;
         var faded = page.Descendants(Xps + "Canvas").Single(canvas => canvas.Attribute("Opacity")?.Value == "0.5");

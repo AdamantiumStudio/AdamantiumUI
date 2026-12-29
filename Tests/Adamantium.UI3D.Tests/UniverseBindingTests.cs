@@ -194,6 +194,40 @@ public class UniverseBindingTests
         });
     }
 
+    // The designer shows a plate over no entity: its text says what is bound, a number takes its fallback.
+    [Test]
+    public void InTheDesigner_WithNoEntity_TextNamesWhatIsBound()
+    {
+        var wasDesignMode = UI.Core.Design.IsDesignMode;
+        UI.Core.Design.IsDesignMode = true;
+        try
+        {
+            var named = new TextBlock();
+            var formatted = new TextBlock();
+            var number = new TextBlock();
+            named.SetBinding(nameof(TextBlock.Text), new UniverseBinding("Owner.Name") { FallbackValue = "none" });
+            formatted.SetBinding(nameof(TextBlock.Text), new UniverseBinding("Current") { StringFormat = "HP {0}" });
+            number.SetBinding(nameof(TextBlock.FontSize), new UniverseBinding("Current") { FallbackValue = 40.0 });
+            var panel = new UI.Controls.Panels.StackPanel();
+            panel.Children.Add(named);
+            panel.Children.Add(formatted);
+            panel.Children.Add(number);
+            _overlay.Children.Add(new UIRoot3D { Content = panel });
+            Frame();
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(named.Text, Is.EqualTo("{Owner.Name}"));
+                Assert.That(formatted.Text, Is.EqualTo("HP {Current}"));
+                Assert.That(number.FontSize, Is.EqualTo(40.0));
+            });
+        }
+        finally
+        {
+            UI.Core.Design.IsDesignMode = wasDesignMode;
+        }
+    }
+
     [Test]
     public void ASourceMovedWhileTheBindingResolves_IsResolvedAgain()
     {

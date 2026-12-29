@@ -15,7 +15,6 @@ using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Media.Drawings;
 using Adamantium.UI.Core.Media.Imaging;
 using Adamantium.UI.Core.Printing;
-using Adamantium.Vulkan.Core;
 using NUnit.Framework;
 
 namespace Adamantium.UI.Pdf.Tests;
@@ -79,7 +78,7 @@ public class PdfPrintFileTests
             pixels[index * 4 + 3] = color.A;
         }
 
-        return new BitmapSource((uint)width, (uint)height, 1, 1, (SurfaceFormat)Format.R8G8B8A8_UNORM, pixels);
+        return new BitmapSource((uint)width, (uint)height, 1, 1, SurfaceFormat.R8G8B8A8.UNorm, pixels);
     }
 
     [Test]

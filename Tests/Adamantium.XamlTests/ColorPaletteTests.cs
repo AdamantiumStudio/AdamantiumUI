@@ -80,14 +80,14 @@ public class ColorPaletteTests
         var noColor = (Button)palette.GetTemplateChild("PART_NoColor");
 
         red.PerformClick();
-        var kept = palette.SelectedColor;
+        var picked = palette.SelectedColor;
         noColor.PerformClick();
 
         Assert.Multiple(() =>
         {
             Assert.That(swatches, Has.Count.EqualTo(ColorPalette.StandardColors.Count));
             Assert.That(ran, Is.EqualTo(new object[] { Color.FromRgba(255, 0, 0), null }));
-            Assert.That(kept, Is.EqualTo(Color.FromRgba(255, 0, 0)));
+            Assert.That(picked, Is.EqualTo(Color.FromRgba(255, 0, 0)));
             Assert.That(AutomationProperties.GetName(red), Is.EqualTo("#FF0000"));
         });
     }
@@ -155,6 +155,32 @@ public class ColorPaletteTests
         });
     }
 
+    // Open from markup or by a binding, as by a press; the color may come after, as a binding gives it.
+    [Test]
+    public void ThePickerOpenedByTheProperty_ShowsTheSelectedColor()
+    {
+        Use(ThemeNamed("Fluent"));
+        var red = Color.FromRgba(192, 0, 0);
+        var blue = Color.FromRgba(0, 112, 192);
+        var openFromTheStart = new ColorPalette { IsMoreColorsOpen = true, SelectedColor = red };
+        var openedLater = new ColorPalette { SelectedColor = red };
+        Lay(openFromTheStart);
+        Lay(openedLater);
+        var first = (ColorPicker)openFromTheStart.GetTemplateChild("PART_Picker");
+        var second = (ColorPicker)openedLater.GetTemplateChild("PART_Picker");
+
+        var atTheStart = first.SelectedColor;
+        openFromTheStart.SelectedColor = blue;
+        openedLater.IsMoreColorsOpen = true;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(atTheStart, Is.EqualTo(red));
+            Assert.That(first.SelectedColor, Is.EqualTo(blue), "a color given while it is open");
+            Assert.That(second.SelectedColor, Is.EqualTo(red));
+        });
+    }
+
     // Word's "Recent colors": a row of places, empty until colors are applied through "More colors"; the latest first,
     // one applied there again moves to the front, a pick from the row keeps the order, and the oldest goes past the count.
     [Test]
@@ -188,7 +214,7 @@ public class ColorPaletteTests
         {
             Assert.That(empty, Is.EqualTo(new Color?[] { null, null }), "a row of empty places before any");
             Assert.That(palette.RecentColors, Is.EqualTo(new[] { c, a }),
-                "b was the oldest; a standard color is not kept; a pick from the row keeps the order");
+                "b was the oldest; a standard color is not stored; a pick from the row keeps the order");
             Assert.That(palette.SelectedColor, Is.EqualTo(a), "the row's pick is applied");
             Assert.That(palette.RecentPlaces.Select(place => place.Color), Is.EqualTo(new Color?[] { c, a }));
             Assert.That(shown, Has.Count.EqualTo(2), "and both are shown in the row");

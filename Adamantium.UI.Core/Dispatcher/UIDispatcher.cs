@@ -56,7 +56,7 @@ public sealed class UIDispatcher : IDispatcher
     }
     private int _claimed;
 
-    // The wait a sleep timed out on, kept for the next one: a new wait on the single-reader pipe cancels the one before,
+    // The wait a sleep timed out on, saved for the next one: a new wait on the single-reader pipe cancels the one before,
     // which throws on the thread pool every time the loop idles. Only the loop thread sleeps.
     private System.Threading.Tasks.Task<bool> _sleep;
 

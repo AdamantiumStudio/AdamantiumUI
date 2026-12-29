@@ -38,7 +38,7 @@ public class CanvasHistoryButtonTests
         scene.Add(item);
 
         var grid = new PropertyGrid();
-        var definition = new NumericProperty { Header = "Thickness", Binding = new Binding("Thickness") };
+        var definition = new NumericDefinition { Header = "Thickness", Binding = new Binding("Thickness") };
 
         return new CanvasPropertyStep(grid, definition, [(item, (object)2.0, (object)4.0)]);
     }

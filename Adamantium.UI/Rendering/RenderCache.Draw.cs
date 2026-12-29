@@ -9,7 +9,6 @@ using Adamantium.UI.Core.Media.Animation;
 using Adamantium.UI.Core.Rendering;
 using Adamantium.UI.Rendering.Retained;
 using Adamantium.UI.Rendering.RenderUnits;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.Rendering;
 
@@ -106,7 +105,7 @@ public partial class RenderCache
     // Whose inner band is pending. Its OWN fill must not flush it - the fill is added right after the band and the two
     // belong together; anyone ELSE overlapping it still forces a flush, or a later sibling would be painted over.
     private IUIComponent _haloOverOwner;
-    private Rect2D _batchScissor;
+    private Rectangle<int> _batchScissor;
     // WHOSE clip the pending batch sits under - the VIEWPORT (ClipOwnerOf), not the last element added. A flush cycle
     // ends when the rect changes OR when that owner does, so everything in a segment really does share one clip: the
     // replay re-derives the segment's frozen rect from this one owner, and members of any other are cut away.
@@ -115,7 +114,7 @@ public partial class RenderCache
 
     /// <summary>Has the open batch's CLIP GROUP ended? Both halves matter: the rect, because a segment carries one
     /// scissor, and the OWNER, because the replay re-derives that scissor from it alone.</summary>
-    private bool ClipGroupChanged(Rect2D scissor, IUIComponent c)
+    private bool ClipGroupChanged(Rectangle<int> scissor, IUIComponent c)
         => _batchOpen && (!ScissorEquals(_batchScissor, scissor) || !ReferenceEquals(_batchClip, ClipOwnerOf(c)));
 
     // General instanced fills (arbitrary tessellated geometry sharing a mesh), flushed in PAINT ORDER via FlushBatches.
@@ -131,7 +130,7 @@ public partial class RenderCache
     private struct RenderOp
     {
         public RenderOpKind Kind;
-        public Rect2D Scissor;    // Scissor
+        public Rectangle<int> Scissor;    // Scissor
         // Scissor: WHOSE clip this rect is - the component the rect was derived from (CumulativeClip). A scissor is the
         // one thing in the stream that is a WORLD-SPACE rect, so it is also the one thing a move stales; naming its owner
         // is what lets the rect be derived again instead of the whole frame being re-recorded. Null on the op that
@@ -153,8 +152,8 @@ public partial class RenderCache
         // whether hovering a tile cost 0.9 ms or a full walk.
         public long Order;
 
-        // A segment spans ranks [OrderFirst, Order]; a newcomer ranked strictly inside cannot be placed around it. Equals
-        // Order for other ops.
+        // What a batch - a segment or an instanced flush - draws is ranked from OrderFirst to Order, both ends its flush
+        // cycle's and so not exact. The other ops are of one rank: the two are equal.
         public long OrderFirst;
     }
     private readonly List<RenderOp> _ops = new();
@@ -166,6 +165,9 @@ public partial class RenderCache
     private readonly List<RenderLayer> _layers = new();
 
     private long _recordOrder;   // paint rank of the group currently being recorded - stamped onto every op it emits
+
+    // The rank of the last flush: what is recorded in a batch since then is of this rank or a later one.
+    private long _cycleStart;
 
     // The layer being written. A layer runs until the batches are FLUSHED, because that is exactly when the engine itself
     // decides "what came before cannot be reordered with what comes next" - the flush happens on an overlap.
@@ -184,9 +186,9 @@ public partial class RenderCache
         _ops.Add(op);
         _openLayer.OpCount++;
         _openLayer.Cover(op.Order);
+        _openLayer.Cover(op.OrderFirst);
         if (op.Kind == RenderOpKind.Segment)
         {
-            _openLayer.Cover(op.OrderFirst);
             _openLayer.Runs.Add((op.Batch, op.SegId));
         }
     }
@@ -297,7 +299,7 @@ public partial class RenderCache
 
             // OWNERSHIP rides in the instance, and only a rect instance carries it (RectItem.OwnerTag). Another family's
             // orphans are left to the next walk rather than blanked on a guess about whose slots those are.
-            // Its rect runs are its own runs or kept apart, whichever arena it drew in first.
+            // Its rect runs are its own runs or stored apart, whichever arena it drew in first.
             var ownRects = ReferenceEquals(group.Arena, _rectBatch);
             var otherRects = false;
             foreach (var run in group.OtherRuns)
@@ -403,7 +405,8 @@ public partial class RenderCache
     private void NoteOpInserted(int index)
     {
         // Every insert must grow exactly one layer, or later layers' windows slide; an op on a boundary belongs to the
-        // layer ending there.
+        // layer ending there when that one spans its rank, for there OpIndexForNewcomer looks among the others.
+        var rank = _ops[index].Order;
         var taken = -1;
         for (var i = 0; i < _layers.Count; i++)
         {
@@ -411,7 +414,12 @@ public partial class RenderCache
             var end = layer.OpFirst + layer.OpCount;
 
             if (index >= layer.OpFirst && index < end) { taken = i; break; }
-            if (index == end) { taken = i; continue; }   // the boundary: this layer takes it, unless the next one starts here
+            if (index == end)
+            {
+                taken = i;
+                if (layer.Covers(rank)) break;
+                continue;   // spanned by neither: the next one takes it, if it starts here
+            }
             if (index < layer.OpFirst) { if (taken < 0) taken = i; break; }
         }
 
@@ -419,14 +427,10 @@ public partial class RenderCache
         if (taken < 0) return;   // nothing recorded yet - the op opens the stream, and the walk will open its layer
 
         _layers[taken].OpCount++;
+        // Its rank too: one from between two layers must be found there by the next newcomer, which else goes before it.
+        _layers[taken].Cover(rank);
         for (var i = taken + 1; i < _layers.Count; i++) _layers[i].OpFirst++;
     }
-
-    // Where the rect batch's PENDING segment's paint span begins: the rank of the first group that put something in it.
-    // Noted while the segment is still empty, because afterwards there is nothing left to read it from - and a splice that
-    // places a newcomer needs the span's START, not just where it ended (see PlaceNewSegment).
-    private long _rectSegStart;
-    private long _cycleStart;
 
     // The transform-table version the stream was recorded against: scissors and per-unit worlds are baked, while batch
     // segments follow slots live, so a moved matrix makes them disagree on replay.
@@ -601,7 +605,7 @@ public partial class RenderCache
         if (_instancedFill != null) _instancedFill.TransformsAddress = address;
     }
 
-    /// <summary>The out-of-render-pass sweep (shared-surface latch copies), run once per frame before BeginRendering over
+    /// <summary>The out-of-render-pass sweep (shared-surface frame copies), run once per frame before BeginRendering over
     /// a short list of units that need it (see RenderUnit.MachineryVersion).</summary>
     public void PreRender()
     {
@@ -676,11 +680,15 @@ public partial class RenderCache
         if (_haloLivingOver != null) _haloLivingOver.DrewMoving = false;
         if (_patternBatch != null) _patternBatch.DrewMoving = false;
         if (_fractalBatch != null) _fractalBatch.DrewMoving = false;
-        if (_instancedFill != null) _instancedFill.DrewMoving = false;
+        if (_instancedFill != null)
+        {
+            _instancedFill.DrewMoving = false;
+            _instancedFill.DrewMovingFractal = false;
+        }
+
         _unitDrewMoving = false;
     }
 
-    // A unit drawn on its own this frame drew something that flows with the noise clock (see IRenderUnit.DrawsMoving).
     private bool _unitDrewMoving;
 
     // What the instance's flow clocks read, taken once a frame: the batches and units read the same.
@@ -700,7 +708,9 @@ public partial class RenderCache
         return (animations?.NoiseClock.Advancing == true
                 && (_haloLivingUnder?.DrewMoving == true || _haloLivingOver?.DrewMoving == true
                     || _patternBatch?.DrewMoving == true || _instancedFill?.DrewMoving == true || _unitDrewMoving))
-               || (animations?.FractalClock.Advancing == true && _fractalBatch?.DrewMoving == true);
+               || (animations?.FractalClock.Advancing == true
+                   && (_fractalBatch?.DrewMoving == true || _instancedFill?.DrewMovingFractal == true
+                       || _unitDrewMoving));
     }
 
     /// <summary>Renders every cached unit with no scissor management. Used by GPU-free tests (no device).</summary>
@@ -709,7 +719,7 @@ public partial class RenderCache
     /// <summary>Renders every cached unit, narrowing the Vulkan scissor per unit to the intersection of its
     /// <see cref="IUIComponent.ClipToBounds"/> ancestors' bounds. <paramref name="fullScissor"/> is restored for unclipped
     /// units.</summary>
-    public void Render(IGraphicsDevice device, Rect2D fullScissor)
+    public void Render(IGraphicsDevice device, Rectangle<int> fullScissor)
     {
         // Traced: one array write per frame, dumped from memory by the diagnostics overlay.
         var traceStart = Core.Diagnostics.FrameTrace.Enabled ? System.Diagnostics.Stopwatch.GetTimestamp() : 0L;
@@ -742,7 +752,7 @@ public partial class RenderCache
             _orderJoined = false;
 
             // What moved THIS frame is rebuilt by the next one - and a cache that draws only when asked (a snapshot, a
-            // bake) has no next one soon: kept, these held what moved in its last frame, and the page that was on.
+            // bake) has no next one soon: uncleared, these held what moved in its last frame, and the page that was on.
             _compositedBuf.Clear();
             _compositedOwners.Clear();
             _carriedNodes.Clear();
@@ -836,7 +846,7 @@ public partial class RenderCache
     internal static bool PatchDisabled = Environment.GetEnvironmentVariable("ADAM_NO_PATCH") == "1";
     internal static bool ReplayDisabled = Environment.GetEnvironmentVariable("ADAM_NO_REPLAY") == "1";
 
-    private void RenderCore(IGraphicsDevice device, Rect2D fullScissor)
+    private void RenderCore(IGraphicsDevice device, Rectangle<int> fullScissor)
     {
         // This frame's transform-table copy, picked BEFORE anything writes a matrix or draws - the composited animations
         // below write matrices, and the replay paths below draw without ever reaching the walk's setup block.
@@ -900,6 +910,11 @@ public partial class RenderCache
         if (device != null && FitTextBands(fullScissor))
         {
             StreamStaleBecause("textBand");
+        }
+
+        if (device != null && _opsRecorded)
+        {
+            DrawApartWhatMovedOutOfOrder();
         }
 
         // Clean-frame replay: re-issue the last recorded walk's op stream and skip the per-unit loop (the retained buffers
@@ -994,6 +1009,7 @@ public partial class RenderCache
             _unitsByBrush.Clear();
             _brushPaintBaked.Clear();
             _walkGroup = null;
+            _recordOrder = 0;
             _cycleStart = 0;
             _walkVersion++;
             _nodeAllAware.Clear();
@@ -1085,9 +1101,16 @@ public partial class RenderCache
         BeginRasterFrame();
         ResetGroups();
 
+        IUIComponent apart = null;   // the moving element whose subtree the walk is in, drawn between two flushes
         for (var groupIndex = 0; groupIndex < _groups.Count; groupIndex++)
         {
             var group = _groups[groupIndex];
+
+            if (device != null && DrawnApartWith(group.Component) is var movesWith && !ReferenceEquals(movesWith, apart))
+            {
+                FlushBatches(device, fullScissor, ref scissorNarrowed);
+                apart = movesWith;
+            }
 
             if (cloneRun == null && group.Clones is { Count: > 0 } clones)
             {
@@ -1170,9 +1193,6 @@ public partial class RenderCache
             {
                 _walkGroup = group;
                 _recordOrder = group.Order;
-                // An EMPTY rect segment will begin with whatever group first puts a rect in it, and that is this one or a
-                // later one - so keep moving the mark until something lands.
-                if (_rectBatch == null || !_rectBatch.HasPending) _rectSegStart = group.Order;
                 group.Runs.Clear();
                 group.OtherRuns.Clear();
                 group.Arena = null;
@@ -1223,7 +1243,7 @@ public partial class RenderCache
                 {
                     scissor = Intersect(scissor, commandScissor);
                     clipped = true;
-                    cull |= scissor.Extent.Width == 0 || scissor.Extent.Height == 0;
+                    cull |= scissor.Width <= 0 || scissor.Height <= 0;
                 }
 
                 // Owner entirely outside its clip (a virtualized item just off the viewport, content sliding out): draw
@@ -1275,7 +1295,8 @@ public partial class RenderCache
             // The unit's soft bands (aura / shadow), if it wears any. NOT an alternative to its fill - an addition, so it
             // is collected before the routing chain and drawn first at the flush, which is what puts it UNDER the fills.
             if (device != null && Content != SnapshotContent.GlyphEffects &&
-                (HaloRectCollector.WantsBatch(unit.RenderData) || HaloLivingCollector.WantsBatch(unit.RenderData)))
+                (HaloRectCollector.WantsBatch(unit.RenderData) || HaloLivingCollector.WantsBatch(unit.RenderData)) &&
+                (WearsBands(unit, inner: false) || HasInnerBand(unit.RenderData)))
             {
                 // The band reaches PAST the element, so the overlap test uses the grown box: what it must not be drawn
                 // under is whatever the band itself covers, not just what the element covers. A LIVING band wanders
@@ -1306,8 +1327,9 @@ public partial class RenderCache
             }
 
             // A snapshot of the bands alone has drawn all it draws of this unit; one of the glyphs' effects draws only a
-            // block of text, which draws its effects alone.
-            if (DrawsBandsAlone || Content == SnapshotContent.GlyphEffects && unit is not TextRenderUnit)
+            // block of text, which draws its effects alone, and the reflection of letters a brush fills.
+            if (DrawsBandsAlone || Content == SnapshotContent.GlyphEffects && unit is not TextRenderUnit &&
+                unit.RenderData?.DrawsTextEffect != true)
             {
                 continue;
             }
@@ -1339,8 +1361,7 @@ public partial class RenderCache
                 }
                 // Rejected (rotated/sheared world, or the instance buffer overflowed): a batchable rect built no per-unit
                 // machinery, so build its body now and re-bake this frame's transform into it, then it draws below.
-                rru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                rru.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             else if (device != null && unit is RectangleRenderUnit iru && _inkBatch.CanBatch(iru.RectPayload))
             {
@@ -1351,13 +1372,16 @@ public partial class RenderCache
                     FlushBatches(device, fullScissor, ref scissorNarrowed);
 
                 var inkBakeWorld = ResolveBake(device, unit, wt, out var slot4Ink);
+                var inkFirst = _inkBatch.RetainedCount;
                 FadeBySlot(unit);
+                if (!Admitted(_inkBatch, InkCollector.RecordsOf(iru.RectPayload))) continue;
                 if (_inkBatch.TryAdd(iru.RectPayload, inkBakeWorld, iru.FillOpacity, scissor, inkBounds, slot4Ink,
                         iru.FadeSlot, RoundedClipSlot(unit.Component, fullScissor)))
                 {
                     if (_recording)
                     {
-                        NoteBatched(group, _inkBatch, _inkBatch.LastSlot);
+                        // Every record of the stroke: one left out is not taken off when the element stops drawing.
+                        for (var s = inkFirst; s < _inkBatch.RetainedCount; s++) NoteBatched(group, _inkBatch, s);
                         IndexUnitBrush(unit.Component, unit, iru.RectPayload.LiveBrush);
                     }
                     _batchScissor = scissor;
@@ -1365,8 +1389,7 @@ public partial class RenderCache
                     _batchOpen = true;
                     continue;
                 }
-                iru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                iru.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             else if (device != null && unit is RectangleRenderUnit aru && _arrowBatch.CanBatch(aru.RectPayload))
             {
@@ -1378,6 +1401,7 @@ public partial class RenderCache
 
                 var arrowBakeWorld = ResolveBake(device, unit, wt, out var slot4Arrow);
                 FadeBySlot(unit);
+                if (!Admitted(_arrowBatch)) continue;
                 if (_arrowBatch.TryAdd(aru.RectPayload, arrowBakeWorld, aru.FillOpacity, scissor, arrowBounds,
                         slot4Arrow, aru.FadeSlot, RoundedClipSlot(unit.Component, fullScissor)))
                 {
@@ -1391,8 +1415,7 @@ public partial class RenderCache
                     _batchOpen = true;
                     continue;
                 }
-                aru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                aru.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             else if (device != null && unit is RectangleRenderUnit cgru && _canvasGridBatch.CanBatch(cgru.RectPayload))
             {
@@ -1405,6 +1428,7 @@ public partial class RenderCache
 
                 var gridBakeWorld = ResolveBake(device, unit, wt, out var slot4Grid);
                 FadeBySlot(unit);
+                if (!Admitted(_canvasGridBatch)) continue;
                 if (_canvasGridBatch.TryAdd(cgru.RectPayload, gridBakeWorld, cgru.FillOpacity, scissor, gridBounds,
                         slot4Grid, cgru.FadeSlot, RoundedClipSlot(unit.Component, fullScissor)))
                 {
@@ -1418,8 +1442,7 @@ public partial class RenderCache
                     _batchOpen = true;
                     continue;
                 }
-                cgru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                cgru.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             else if (device != null && unit is RectangleRenderUnit grru && _gradientRectBatch.CanBatch(grru.RectPayload))
             {
@@ -1445,8 +1468,7 @@ public partial class RenderCache
                     _batchOpen = true;
                     continue;
                 }
-                grru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                grru.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             else if (device != null && unit is EllipseRenderUnit eru && _ellipseBatch.CanBatch(eru.EllipsePayload))
             {
@@ -1470,8 +1492,7 @@ public partial class RenderCache
                     continue;
                 }
                 // Rejected (rotated/sheared world, or the instance buffer overflowed): build the body now + re-bake.
-                eru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                eru.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             else if (device != null && unit is RegularPolygonRenderUnit pru2 && _polygonBatch.CanBatch(pru2.PolygonPayload))
             {
@@ -1496,8 +1517,7 @@ public partial class RenderCache
                     continue;
                 }
                 // Rejected (rotated/sheared world, or the instance buffer overflowed): build the body now + re-bake.
-                pru2.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                pru2.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             else if (device != null && unit is RegularPolygonRenderUnit gpru && GradientRectCollector.WantsBatchPolygon(gpru.PolygonPayload))
             {
@@ -1524,8 +1544,7 @@ public partial class RenderCache
                     _batchOpen = true;
                     continue;
                 }
-                gpru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                gpru.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             else if (device != null && unit is RegularPolygonRenderUnit ppru && PatternRectCollector.WantsBatchPolygon(ppru.PolygonPayload))
             {
@@ -1552,8 +1571,7 @@ public partial class RenderCache
                     _batchOpen = true;
                     continue;
                 }
-                ppru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                ppru.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             else if (device != null && unit is RegularPolygonRenderUnit tpru && TextureBatchCollector.WantsBatchPolygon(tpru.PolygonPayload))
             {
@@ -1589,12 +1607,11 @@ public partial class RenderCache
                     _batchOpen = true;
                     continue;
                 }
-                tpru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                tpru.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             else if (device != null && unit is EllipseRenderUnit geru && _gradientEllipseBatch.CanBatch(geru.EllipsePayload))
             {
-                // A full ellipse with a LINEAR/RADIAL gradient fill: gradient sibling of the solid ellipse SDF batch.
+                // An ellipse with a LINEAR/RADIAL gradient fill: gradient sibling of the solid ellipse SDF batch.
                 var gradElBounds = LogicalBounds(unit.Component, wt);
                 if (ClipGroupChanged(scissor, unit.Component) || OverlapsLaterLayer(BatchLayer.GradientEllipse, gradElBounds, unit.Component))
                     FlushBatches(device, fullScissor, ref scissorNarrowed);
@@ -1615,12 +1632,11 @@ public partial class RenderCache
                     _batchOpen = true;
                     continue;
                 }
-                geru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                geru.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             else if (device != null && unit is EllipseRenderUnit peru && _patternBatch.CanBatchEllipse(peru.EllipsePayload))
             {
-                // A full ellipse with a PROCEDURAL PATTERN/NOISE fill: routes into the SAME pattern SDF batch (self-AA, no
+                // An ellipse with a PROCEDURAL PATTERN/NOISE fill: routes into the SAME pattern SDF batch (self-AA, no
                 // jagged tessellated edges), the shader branching to the ellipse SDF on the negative baked corner radius.
                 // Same clip group + layer 4 as the pattern rect.
                 var patElBounds = LogicalBounds(unit.Component, wt);
@@ -1646,8 +1662,7 @@ public partial class RenderCache
                     _batchOpen = true;
                     continue;
                 }
-                peru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                peru.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             else if (device != null && unit is RectangleRenderUnit mru && MaterialRectCollector.WantsBatch(mru.RectPayload))
             {
@@ -1673,14 +1688,13 @@ public partial class RenderCache
                     }
                 }
 
-                mru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                mru.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             // An ELLIPSE or a regular POLYGON filled with a material. Same batch, same pass: the figure rides as a flag
             // in the record and the shader branches on it, exactly as the pattern fills do - so all three shapes get
             // the material rather than only the rectangle.
             else if (device != null && unit is EllipseRenderUnit meru
-                     && MaterialRectCollector.WantsBatch(meru.EllipsePayload.Brush, meru.EllipsePayload.Pen))
+                     && MaterialRectCollector.WantsBatchEllipse(meru.EllipsePayload))
             {
                 if (!Admitted(_materialBatch)) continue;
                 var bounds = LogicalBounds(unit.Component, wt);
@@ -1704,11 +1718,10 @@ public partial class RenderCache
                     }
                 }
 
-                meru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                meru.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             else if (device != null && unit is RegularPolygonRenderUnit mpru
-                     && MaterialRectCollector.WantsBatch(mpru.PolygonPayload.Brush, mpru.PolygonPayload.Pen))
+                     && MaterialRectCollector.WantsBatchPolygon(mpru.PolygonPayload))
             {
                 if (!Admitted(_materialBatch)) continue;
                 var bounds = LogicalBounds(unit.Component, wt);
@@ -1732,8 +1745,7 @@ public partial class RenderCache
                     }
                 }
 
-                mpru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                mpru.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             else if (device != null && unit is RectangleRenderUnit pru && _patternBatch.CanBatch(pru.RectPayload))
             {
@@ -1768,16 +1780,15 @@ public partial class RenderCache
                     _batchOpen = true;
                     continue;
                 }
-                pru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                pru.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
-            else if (device != null && unit is RectangleRenderUnit fru && _fractalBatch.CanBatch(fru.RectPayload))
+            else if (device != null && FractalRectCollector.FractalOf(unit) is { } fractal)
             {
-                // A rounded rect with an escape-time FRACTAL fill (Julia/Mandelbrot): a new SDF-batch sibling, its own pass
+                // A figure with an escape-time FRACTAL fill (Julia/Mandelbrot): a new SDF-batch sibling, its own pass
                 // iterates z=z²+c per fragment. Shares the clip group with the other batches; auto-morph is a shader-side
-                // Time drift, so this batch is not paint/slot-patchable (no _sdfSlotByUnit entry) - a full walk re-records it.
+                // Time drift.
                 var fractalBounds = LogicalBounds(unit.Component, wt);
-                if (ClipGroupChanged(scissor, unit.Component) || !_fractalBatch.SameKind(FractalRectCollector.KindOf(fru.RectPayload.Brush))
+                if (ClipGroupChanged(scissor, unit.Component) || !_fractalBatch.SameKind(FractalRectCollector.KindOf(fractal))
                     || OverlapsLaterLayer(BatchLayer.Fractal, fractalBounds, unit.Component))
                 {
                     FlushBatches(device, fullScissor, ref scissorNarrowed);
@@ -1785,13 +1796,13 @@ public partial class RenderCache
                 var fracBakeWorld = ResolveBake(device, unit, wt, out var slot4Frac);
                 FadeBySlot(unit);   // this pass reads the chain from the slot now - keep it out of the colors
                 if (!Admitted(_fractalBatch)) continue;
-                if (_fractalBatch.TryAdd(fru.RectPayload, fracBakeWorld, fru.FillOpacity, scissor, fractalBounds, slot4Frac,
-                        RoundedClipSlot(unit.Component, fullScissor), fru.FadeSlot))
+                if (_fractalBatch.TryAdd(unit, fracBakeWorld, scissor, fractalBounds, slot4Frac,
+                        RoundedClipSlot(unit.Component, fullScissor)))
                 {
                     if (_recording)
                     {
                         _sdfSlotByUnit[unit] = (SdfSlotKind.Fractal, _fractalBatch.LastSlot);   // see the pattern branch
-                        _fractalKindByUnit[unit] = FractalRectCollector.KindOf(fru.RectPayload.Brush);   // the pass this slot was recorded under
+                        _fractalKindByUnit[unit] = FractalRectCollector.KindOf(fractal);   // the pass this slot was recorded under
                         group.NotBatchable("fractal");
                     }
                     _batchScissor = scissor;
@@ -1799,8 +1810,18 @@ public partial class RenderCache
                     _batchOpen = true;
                     continue;
                 }
-                fru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                switch (unit)
+                {
+                    case RectangleRenderUnit rect:
+                        rect.EnsureMachinery(wt, _projectionMatrix, _renderScale);
+                        break;
+                    case EllipseRenderUnit ellipse:
+                        ellipse.EnsureMachinery(wt, _projectionMatrix, _renderScale);
+                        break;
+                    case RegularPolygonRenderUnit polygon:
+                        polygon.EnsureMachinery(wt, _projectionMatrix, _renderScale);
+                        break;
+                }
             }
             else if (device != null && unit is RectangleRenderUnit xru && TextureBatchCollector.WantsBatch(xru.RectPayload))
             {
@@ -1847,12 +1868,11 @@ public partial class RenderCache
                     _batchOpen = true;
                     continue;
                 }
-                xru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                xru.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             else if (device != null && unit is EllipseRenderUnit xeru && TextureBatchCollector.WantsBatchEllipse(xeru.EllipsePayload))
             {
-                // A full ellipse whose fill is SAMPLED from a texture: the SAME textured batch and layer as the rect, the
+                // An ellipse whose fill is SAMPLED from a texture: the SAME textured batch and layer as the rect, the
                 // shader branching to the ellipse SDF on the negative baked corner radius. Same texture-per-segment rule.
                 var texEllTexture = xeru.BrushTexture();
                 if (texEllTexture == null)
@@ -1887,8 +1907,7 @@ public partial class RenderCache
                     _batchOpen = true;
                     continue;
                 }
-                xeru.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                xeru.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             else if (device != null && unit is TextRenderUnit tru && tru.TextComponent is { } tc && _textBatch.CanBatch(tc, out var atlas))
             {
@@ -2072,13 +2091,9 @@ public partial class RenderCache
                      && unit is IStrokeOnlyUnit strokeUnit)
             {
                 // A unit that draws nothing but a stroke of one color - a map's road, a chart's line: a record in the
-                // stroke batch, which draws a run of them under one pipeline. The ribbon reaches past the element's box
-                // by up to a miter's length, and the overlap tests have to see that far. Copies of a clone run draw
-                // their own, as each must blend over the copy before it.
-                // Under a perspective the top-left 2x2 is no scale: the reach grows by the corners' own.
-                var strokeBounds = wt.M14 != 0f || wt.M24 != 0f
-                    ? LeanedLogicalBounds(unit.Component, wt, batchStroke.LocalReach)
-                    : LogicalBounds(unit.Component, wt).Inflate(batchStroke.LocalReach * WorldScale(wt));
+                // stroke batch, which draws a run of them under one pipeline. Copies of a clone run draw their own, as
+                // each must blend over the copy before it.
+                var strokeBounds = StrokeBounds(unit, batchStroke, wt);
                 if (ClipGroupChanged(scissor, unit.Component) || OverlapsLaterLayer(BatchLayer.Stroke, strokeBounds, unit.Component))
                 {
                     FlushBatches(device, fullScissor, ref scissorNarrowed);
@@ -2125,13 +2140,11 @@ public partial class RenderCache
                 // with NO batching. A batchable fill builds no per-unit machinery (it expects to be batched), so without
                 // building it now its Render() draws NOTHING (a tooltip badge's background vanished). Build the body +
                 // re-bake this frame's transform, exactly as the batch-rejected path does above.
-                rruNoDev.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                rruNoDev.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
             else if (device == null && unit is EllipseRenderUnit eruNoDev)
             {
-                eruNoDev.EnsureMachinery();
-                unit.Update(wt, _projectionMatrix, _renderScale);
+                eruNoDev.EnsureMachinery(wt, _projectionMatrix, _renderScale);
             }
 
             // A shape built for a batch that no batch takes now - its brush became one no record carries, a radial
@@ -2176,10 +2189,10 @@ public partial class RenderCache
             // it (see ExecuteOps). It costs the group its rect-only slot patch, not the node its move.
             if (_recording) group.NotBatchable($"perUnitDraw<{unit.GetType().Name}>");
             RefreshOverlayFade(unit);   // the chain from the table, as the replay does it - see RefreshOverlayFade
-            unit.SetNoisePhase(_flowTimes.Noise);
+            unit.SetFlowPhases(_flowTimes.Noise, _flowTimes.Fractal);
             unit.Render();
             _unitDrewMoving |= unit.DrawsMoving;
-            if (_recording) RecordOp(new RenderOp { Kind = RenderOpKind.Unit, Unit = unit, Fade = unit.FadeSlot, Order = _recordOrder });
+            if (_recording) RecordOp(new RenderOp { Kind = RenderOpKind.Unit, Unit = unit, Fade = unit.FadeSlot, Order = _recordOrder, OrderFirst = _recordOrder });
             }
 
             if (device != null && _openGroups.Count > 0)
@@ -2311,9 +2324,9 @@ public partial class RenderCache
     /// frame back: the screen keeps the frame before it, and the next walk, its buffers grown, draws the scene whole.</summary>
     public bool LastFrameWithheld { get; private set; }
 
-    private bool Admitted<TItem>(BatchCollector<TItem> batch) where TItem : struct
+    private bool Admitted<TItem>(BatchCollector<TItem> batch, int items = 1) where TItem : struct
     {
-        if (!_recording || batch == null || batch.Admit(1)) return true;
+        if (!_recording || batch == null || batch.Admit(items)) return true;
 
         _deferredForRoom = true;
         return false;
@@ -2356,8 +2369,9 @@ public partial class RenderCache
 
     private static BatchLayer LowestHaloLayer(IRenderUnit unit)
     {
-        if (HaloRectCollector.HasSide(unit.RenderData.Halo, false)) return BatchLayer.HaloUnder;
-        if (unit.RenderData.LivingHalo is { Inner: false }) return BatchLayer.HaloLivingUnder;
+        var wearsOuter = WearsBands(unit, inner: false);
+        if (wearsOuter && HaloRectCollector.HasSide(unit.RenderData.Halo, false)) return BatchLayer.HaloUnder;
+        if (wearsOuter && unit.RenderData.LivingHalo is { Inner: false }) return BatchLayer.HaloLivingUnder;
         if (HaloRectCollector.HasSide(unit.RenderData.Halo, true)) return BatchLayer.HaloOver;
 
         return BatchLayer.HaloLivingOver;
@@ -2373,6 +2387,13 @@ public partial class RenderCache
     private Rect DirectBounds(IRenderUnit unit, Matrix4x4F world) => DrawnInk(unit, false, out var grow) is { } ink
         ? ink.Inflate(grow).TransformToAABB(world)
         : LogicalBounds(unit.Component, world);
+
+    // The ribbon reaches past the element's box by up to a miter's length, and the overlap tests have to see that far.
+    // Under a perspective the top-left 2x2 is no scale: the reach grows by the corners' own.
+    private Rect StrokeBounds(IRenderUnit unit, GpuStrokeRenderComponent stroke, Matrix4x4F world) =>
+        world.M14 != 0f || world.M24 != 0f
+            ? LeanedLogicalBounds(unit.Component, world, stroke.LocalReach)
+            : LogicalBounds(unit.Component, world).Inflate(stroke.LocalReach * WorldScale(world));
 
     // A batched stroke whose records no longer say what it is - replaced, or now needing the union - is drawn right by the
     // next walk, asked for here.
@@ -2602,16 +2623,16 @@ public partial class RenderCache
         }
     }
 
-    private void RecordScissor(Rect2D scissor, IUIComponent clip = null)
+    private void RecordScissor(Rectangle<int> scissor, IUIComponent clip = null)
     {
-        if (_recording) RecordOp(new RenderOp { Kind = RenderOpKind.Scissor, Scissor = scissor, Clip = clip, Order = _recordOrder });
+        if (_recording) RecordOp(new RenderOp { Kind = RenderOpKind.Scissor, Scissor = scissor, Clip = clip, Order = _recordOrder, OrderFirst = _recordOrder });
     }
 
     // A recorded Scissor is a rect in WORLD space, and nothing re-derived it - which is why a move under a clip used to
     // cost the whole frame a re-record. Derive them again instead: each names the component its rect came from, and
     // CumulativeClip answers from the (already updated) frozen snapshot. There are tens of these ops in a frame against
     // tens of thousands of nodes in the scene, so this is the cheap end of the trade by three orders of magnitude.
-    private void RefreshMaterialCaptureRegion(int segId, Rect2D limit, Rect2D fullScissor)
+    private void RefreshMaterialCaptureRegion(int segId, Rectangle<int> limit, Rectangle<int> fullScissor)
     {
         if (_materialBatch == null || !_matSegNode.TryGetValue(segId, out var recorded)) return;
 
@@ -2629,7 +2650,7 @@ public partial class RenderCache
             MaterialCaptureRegion(new Rect(bounds.X + dx, bounds.Y + dy, bounds.Width, bounds.Height), limit, fullScissor));
     }
 
-    private void RefreshMovedScissors(Rect2D fullScissor)
+    private void RefreshMovedScissors(Rectangle<int> fullScissor)
     {
         // An ORDINARY mover carries viewports past too - a whole view sliding into place takes its scroll area with it -
         // and this used to ask only about NODES, so the one case left out was the expensive one: a tab body moving into
@@ -2756,7 +2777,7 @@ public partial class RenderCache
 
     // Patches the dirty units' batch slots and replays last frame's ops; false (full walk) if any dirty unit has no
     // patchable slot. Validates fully before patching.
-    private bool TryPartialReplay(IGraphicsDevice device, Rect2D fullScissor)
+    private bool TryPartialReplay(IGraphicsDevice device, Rectangle<int> fullScissor)
     {
         // A patch repairs a frame whose PAINT ORDER is the one that was recorded: it writes remembered slot addresses
         // and replays that walk's stream. A group that has left or joined since invalidates both, and only rect
@@ -2902,6 +2923,23 @@ public partial class RenderCache
         return SlotsPatchable(u);
     }
 
+    private bool FractalAsRecorded(IRenderUnit u) =>
+        _fractalBatch != null && FractalRectCollector.FractalOf(u) is { } fractal
+        && _fractalKindByUnit.TryGetValue(u, out var kind) && kind == FractalRectCollector.KindOf(fractal);
+
+    private bool PatchFractal(IGraphicsDevice device, IRenderUnit u, int slot, Matrix4x4F bakeWorld, int transformSlot,
+        int clipSlot)
+    {
+        if (FractalRectCollector.FractalOf(u) is not { } fractal
+            || !FractalRectCollector.BakeItem(u, bakeWorld, transformSlot, clipSlot, out var item)) return false;
+
+        // BakeItem does not compute Ref - only a walk builds an orbit. A deep record therefore takes the one its slot
+        // already owns, and refuses when that orbit no longer describes it.
+        if (!_fractalBatch.TryStampOrbit(slot, fractal, ref item)) return false;
+        _fractalBatch.UpdateSlot(device, slot, item);
+        return true;
+    }
+
     private bool SlotsPatchable(IRenderUnit u)
     {
         // A band that APPEARED or went dark is a change of record count in the halo arena, and a patch can only rewrite
@@ -2929,9 +2967,7 @@ public partial class RenderCache
                 // ...and the FORMULA (deep zoom included) must still be the one the segment bound its pass for: the patch
                 // rewrites the record, not the pass. A deep one also has to still fit the reference orbit its slot owns -
                 // that is decided at the patch itself, where the baked record can be measured against the slice.
-                SdfSlotKind.Fractal => _fractalBatch != null && _fractalBatch.CanBatch(rru.RectPayload)
-                                       && _fractalKindByUnit.TryGetValue(u, out var fracKind)
-                                       && fracKind == FractalRectCollector.KindOf(rru.RectPayload.Brush),
+                SdfSlotKind.Fractal => FractalAsRecorded(u),
                 SdfSlotKind.Material => _materialBatch != null && _materialBatch.CanBatch(rru.RectPayload)
                                         && BoundAsRecorded(u, rru.BrushTexture(), rru.RectPayload.Brush),
                 _ => false
@@ -2972,7 +3008,8 @@ public partial class RenderCache
                                        && BoundAsRecorded(u, null, eru.EllipsePayload.Brush),
                 SdfSlotKind.Texture => _texRectBatch != null && _texRectBatch.CanBatchEllipse(eru.EllipsePayload)
                                        && BoundAsRecorded(u, eru.BrushTexture(), eru.EllipsePayload.Brush),
-                SdfSlotKind.Material => _materialBatch != null && MaterialRectCollector.WantsBatch(eru.EllipsePayload.Brush, eru.EllipsePayload.Pen)
+                SdfSlotKind.Fractal => FractalAsRecorded(u),
+                SdfSlotKind.Material => _materialBatch != null && MaterialRectCollector.WantsBatchEllipse(eru.EllipsePayload)
                                         && BoundAsRecorded(u, eru.BrushTexture(), eru.EllipsePayload.Brush),
                 _ => false
             };
@@ -2986,7 +3023,8 @@ public partial class RenderCache
                                        && BoundAsRecorded(u, null, pru.PolygonPayload.Brush),
                 SdfSlotKind.Texture => _texRectBatch != null && _texRectBatch.CanBatchPolygon(pru.PolygonPayload)
                                        && BoundAsRecorded(u, pru.BrushTexture(), pru.PolygonPayload.Brush),
-                SdfSlotKind.Material => _materialBatch != null && MaterialRectCollector.WantsBatch(pru.PolygonPayload.Brush, pru.PolygonPayload.Pen)
+                SdfSlotKind.Fractal => FractalAsRecorded(u),
+                SdfSlotKind.Material => _materialBatch != null && MaterialRectCollector.WantsBatchPolygon(pru.PolygonPayload)
                                         && BoundAsRecorded(u, pru.BrushTexture(), pru.PolygonPayload.Brush),
                 _ => false
             };
@@ -3067,12 +3105,7 @@ public partial class RenderCache
 
             if (rectEntry.Kind == SdfSlotKind.Fractal)
             {
-                if (!FractalRectCollector.BakeItem(rru.RectPayload, bakeWorld, rru.FillOpacity, transformSlot, rectClip, rru.FadeSlot, out var fracItem)) return false;
-                // BakeItem does not compute Ref - only a walk builds an orbit. A deep record therefore takes the one its
-                // slot already owns, and refuses when that orbit no longer describes it.
-                if (!_fractalBatch.TryStampOrbit(rectEntry.Slot, rru.RectPayload, ref fracItem)) return false;
-                _fractalBatch.UpdateSlot(device, rectEntry.Slot, fracItem);
-                return true;
+                return PatchFractal(device, u, rectEntry.Slot, bakeWorld, transformSlot, rectClip);
             }
 
             if (rectEntry.Kind == SdfSlotKind.Material)
@@ -3131,7 +3164,7 @@ public partial class RenderCache
 
                 case SdfSlotKind.GradientRect:
                     if (!GradientRectCollector.BakePolygonItem(pru.PolygonPayload, bakeWorld, pru.FillOpacity, transformSlot, pru.FadeSlot, out var gPoly)) return false;
-                    gPoly.Clip = new Vector4F(polyClip, 0, 0, 0);
+                    gPoly.Clip.X = polyClip;
                     _gradientRectBatch.UpdateSlot(device, poly.Slot, gPoly);
                     return true;
 
@@ -3150,6 +3183,9 @@ public partial class RenderCache
                             pru.BrushTexture(), polyClip, out var matPoly)) return false;
                     _materialBatch.UpdateSlot(device, poly.Slot, matPoly);
                     return true;
+
+                case SdfSlotKind.Fractal:
+                    return PatchFractal(device, u, poly.Slot, bakeWorld, transformSlot, polyClip);
 
                 default:
                     return false;
@@ -3184,9 +3220,12 @@ public partial class RenderCache
                 _materialBatch.UpdateSlot(device, entry.Slot, matEl);
                 return true;
 
+            case SdfSlotKind.Fractal:
+                return PatchFractal(device, u, entry.Slot, bakeWorld, transformSlot, elClip);
+
             default:
                 if (!GradientEllipseCollector.BakeItem(eru.EllipsePayload, bakeWorld, eru.FillOpacity, transformSlot, eru.FadeSlot, out var gradEllipse)) return false;
-                gradEllipse.Clip = new Vector4F(elClip, 0, 0, 0);   // as the walk stamps it
+                gradEllipse.Clip.X = elClip;   // as the walk stamps it
                 _gradientEllipseBatch.UpdateSlot(device, entry.Slot, gradEllipse);
                 return true;
         }
@@ -3200,24 +3239,23 @@ public partial class RenderCache
         // without it, a faded shape counts bands the arena does not hold and the unit refuses the patch for good.
         var bands = u.RenderData.Halo;
         var opacity = u.RenderData.Opacity;
+        var under = WearsBands(u, inner: false) ? CountBands(bands, inner: false, opacity) : 0;
+        var over = WearsBands(u, inner: true) ? CountBands(bands, inner: true, opacity) : 0;
+        var live = u.RenderData.LivingHalo;
+        var livingDraws = live is { } lb && lb.Color.W * (float)opacity > 0f && WearsBands(u, lb.Inner);
 
         // No run is not "unchanged": a unit gaining its first band has no run yet (NoteHaloRun), so it must not patch.
         if (_haloRunsByUnit.Count == 0 || !_haloRunsByUnit.TryGetValue(u, out var runs))
         {
-            var appearing = u.RenderData.LivingHalo;
-            var wears = CountBands(bands, inner: false, opacity) != 0 || CountBands(bands, inner: true, opacity) != 0
-                        || appearing is { } band && band.Color.W * (float)opacity > 0f;
-            return !wears || !TryHaloShape(u, out _, out _, out _, out _, out _);
+            return under == 0 && over == 0 && !livingDraws || !TryHaloShape(u, out _, out _, out _, out _, out _);
         }
-        if (CountBands(bands, inner: false, opacity) != runs.UnderCount) return false;
-        if (CountBands(bands, inner: true, opacity) != runs.OverCount) return false;
+        if (under != runs.UnderCount) return false;
+        if (over != runs.OverCount) return false;
         // A reflected layer's shadows, drawn apart, hold the same records again - or none.
         if (runs.ShadowCount != 0 && runs.ShadowCount != runs.UnderCount) return false;
 
         // Same question for the living band, and asked the same way: a band the bake would drop is a band the arena does
         // not hold, whatever the property still says.
-        var live = u.RenderData.LivingHalo;
-        var livingDraws = live is { } lb && lb.Color.W * (float)opacity > 0f;
         if ((livingDraws && live is { Inner: false } ? 1 : 0) != (runs.LivingUnder >= 0 ? 1 : 0)) return false;
         if ((livingDraws && live is { Inner: true } ? 1 : 0) != (runs.LivingOver >= 0 ? 1 : 0)) return false;
 
@@ -3315,7 +3353,7 @@ public partial class RenderCache
         public BatchArena Arena;      // the family this group draws from - the one segment its repair happens in
         public int StageFirst;        // where its re-baked instances wait inside that arena's stage, in unit order
         public int StageCount;
-        public Rect2D Scissor;        // the group's clip (all units of one component share it)
+        public Rectangle<int> Scissor;        // the group's clip (all units of one component share it)
         public bool InPlace;          // count-stable recolor -> per-slot UpdateSlot, no surgery
         public bool Blank;            // stopped drawing -> zero its slots and KEEP the run, so coming back is an edit
         public IUIComponent Component;// whose it is - a blanked group has no units left to ask
@@ -3327,7 +3365,7 @@ public partial class RenderCache
     // Draws a partial whose dirty controls changed their unit count by editing each one's layer in place and replaying:
     // O(dirty layer). Newcomers get their own layer by paint rank (PlaceNewSegment); all checks run before mutating.
     // The staging buffer is cleared on every exit, so refusals do not keep discarded controls alive.
-    private bool TrySplicedPatch(IGraphicsDevice device, Rect2D fullScissor)
+    private bool TrySplicedPatch(IGraphicsDevice device, Rectangle<int> fullScissor)
     {
         try
         {
@@ -3345,7 +3383,7 @@ public partial class RenderCache
         }
     }
 
-    private bool TrySplicedPatchCore(IGraphicsDevice device, Rect2D fullScissor)
+    private bool TrySplicedPatchCore(IGraphicsDevice device, Rectangle<int> fullScissor)
     {
         // Moved motion nodes first (same as TryPartialReplay): rewrite their matrices, bail on non-aware content.
         if (!RefreshMovedNodes(device)) return SpliceRefused("movedNode");
@@ -3494,8 +3532,7 @@ public partial class RenderCache
             }
             // One segment draws under ONE clip; a group that now sits under a different one cannot join it. A layer whose
             // id is no longer part of the recorded frame has no clip to compare either - refuse rather than guess.
-            var layerScissor = p.Arena.GetSegmentScissor(layer);
-            if (layerScissor == null) return SpliceRefused("staleLayer");
+            if (p.Arena.GetSegmentScissor(layer) is not { } layerScissor) return SpliceRefused("staleLayer");
             if (p.StageCount > 0 && !ScissorEquals(layerScissor, p.Scissor)) return SpliceRefused("otherClip");
             p.Layer = layer;
             _patchBuf[n] = p;
@@ -3519,7 +3556,7 @@ public partial class RenderCache
                 p.Arena.BlankSlots(device, run.First, run.Count);
             // The shape is gone; so must be its ink. A stroked path is nothing BUT ink.
             p.Arena.DropOverlayOf(p.Component);
-            // Its runs are still ITS runs - kept current so the next patch repairs them instead of dropping them as a
+            // Its runs are still ITS runs - updated so the next patch repairs them instead of dropping them as a
             // stranger's slots. Units are left alone: staging nothing also means "culled off its clip", and those units
             // very much still exist.
             p.Group.WalkVersion = _walkVersion;
@@ -3528,7 +3565,7 @@ public partial class RenderCache
         foreach (var p in _patchBuf)
         {
             if (p.InPlace || p.Blank) continue;
-            if (!ReissueLayer(device, p)) return SpliceRefused("arenaFull");
+            if (!ReissueLayer(device, p)) return false;   // it has said why
         }
 
         AcceptPatchedTransforms();
@@ -3630,7 +3667,7 @@ public partial class RenderCache
     // Readies the material batch for one more instance of any shape, flushing first if it cannot join. The batch is
     // created lazily and gets the transform table's address at construction, or its first frame reads a null address.
     private bool OpenMaterialSegment(IGraphicsDevice device, Core.Media.Brush brush, ITexture source, Rect bounds,
-        IUIComponent component, Rect2D scissor, Rect2D fullScissor, ref bool scissorNarrowed)
+        IUIComponent component, Rectangle<int> scissor, Rectangle<int> fullScissor, ref bool scissorNarrowed)
     {
         if (device == null) return false;
 
@@ -3674,24 +3711,17 @@ public partial class RenderCache
     /// <summary>The frame region a material must copy to draw over: what it covers, grown so the blur has neighbors to
     /// average at its edges, then cut back to the clip it lives in - outside that clip is whatever is drawn OVER the
     /// element, and the blur would drag it inward as a dense band along the border.</summary>
-    private Rect2D MaterialCaptureRegion(Rect bounds, Rect2D scissor, Rect2D fullScissor)
+    private Rectangle<int> MaterialCaptureRegion(Rect bounds, Rectangle<int> scissor, Rectangle<int> fullScissor)
     {
         const int blurMargin = 24;
         var box = ToFramebufferScissor(bounds, fullScissor);
-        return Intersect(new Rect2D
-        {
-            Offset = new Offset2D { X = box.Offset.X - blurMargin, Y = box.Offset.Y - blurMargin },
-            Extent = new Extent2D
-            {
-                Width = box.Extent.Width + blurMargin * 2,
-                Height = box.Extent.Height + blurMargin * 2
-            }
-        }, scissor);
+        return Intersect(new Rectangle<int>(box.X - blurMargin, box.Y - blurMargin, box.Width + blurMargin * 2,
+            box.Height + blurMargin * 2), scissor);
     }
 
     /// <summary>Record that the pending segment now holds this instance - the clip it belongs to, and the fact that the
     /// group can no longer be patched as a plain batch.</summary>
-    private void CloseMaterialSegment(ControlGroup group, IUIComponent component, Rect2D scissor)
+    private void CloseMaterialSegment(ControlGroup group, IUIComponent component, Rectangle<int> scissor)
     {
         if (_recording) group.NotBatchable("material");
         _batchScissor = scissor;
@@ -3786,8 +3816,11 @@ public partial class RenderCache
         var layer = patch.Layer;
         var arena = patch.Arena;
         var (first, count) = arena.SegmentRange(layer);
-        if (first < 0) return false;   // the layer is gone from this recorded frame; the walk rebuilds it
-        var scissor = arena.GetSegmentScissor(layer);
+        if (first < 0 || arena.GetSegmentScissor(layer) is not { } scissor)
+        {
+            return SpliceRefused("layerGone");   // from this recorded frame; the walk rebuilds it
+        }
+
         var group = patch.Group;
 
         // WHERE inside the layer this group's items sit: its own run, which is the only reason it is in this layer at all.
@@ -3806,7 +3839,7 @@ public partial class RenderCache
             // Outgrew the room this layer owns: it is carried to the end of the arena and every group drawing in it is
             // re-indexed below. THE cost a per-layer arena exists to remove.
             if (!arena.RepointSegmentAroundStage(device, layer, first, at, replaced, count, scissor, patch.StageFirst, patch.StageCount))
-                return false;
+                return SpliceRefused("arenaFull");
         }
 
         // A re-issued group draws no overlay (an instanced key refuses one), so whatever ink its old units left in a
@@ -3841,7 +3874,7 @@ public partial class RenderCache
                 var other = MoveOtherRuns(g.OtherRuns, arena, move);
 
                 // Its units' records, each by the same rule and whatever the runs say: a neighbor's glyphs went with the
-                // layer while its recolor kept writing where they had been. Only a group with a run here holds a record
+                // layer while its recolor still wrote where they had been. Only a group with a run here holds a record
                 // here; a cloned one's runs describe its last copy alone.
                 if (own || other || _clonedWhenRecorded.Contains(g))
                 {
@@ -3875,13 +3908,24 @@ public partial class RenderCache
         public int Of(int slot) => slot >= First && slot < First + Count ? slot - First + NewFirst + (slot >= EditEnd ? Delta : 0)
             : SharedArray && slot >= EditEnd ? slot + Delta
             : slot;
+
+        // How many slots of a run, from its first on, are still side by side: a run that goes on across a flush lies in
+        // two layers, and one of them may go without the other.
+        public int KeepsTogether(int first, int count) =>
+            Math.Min(UpTo(First, first, count), Math.Min(UpTo(First + Count, first, count), UpTo(EditEnd, first, count)));
+
+        private int UpTo(int edge, int first, int count) =>
+            edge > first && edge < first + count && Of(edge) != Of(first) + edge - first ? edge - first : count;
     }
 
     private static void MoveRuns(List<(int First, int Count)> runs, SlotMove move)
     {
         for (var r = 0; r < runs.Count; r++)
         {
-            runs[r] = (move.Of(runs[r].First), runs[r].Count);
+            var (first, count) = runs[r];
+            var together = move.KeepsTogether(first, count);
+            runs[r] = (move.Of(first), together);
+            if (together < count) runs.Insert(r + 1, (first + together, count - together));   // moved by the next turn
         }
     }
 
@@ -3909,7 +3953,10 @@ public partial class RenderCache
         {
             if (ReferenceEquals(runs[r].Arena, arena))
             {
-                runs[r] = (arena, move.Of(runs[r].First), runs[r].Count);
+                var (_, first, count) = runs[r];
+                var together = move.KeepsTogether(first, count);
+                runs[r] = (arena, move.Of(first), together);
+                if (together < count) runs.Insert(r + 1, (arena, first + together, count - together));
                 any = true;
             }
         }
@@ -4033,17 +4080,16 @@ public partial class RenderCache
             return true;   // drew nothing, still draws nothing
         }
 
-        // A recorded segment that paints ACROSS this rank is a LAYER: a set of draws whose mutual order
-        // does not matter, because nothing in it overlaps anything else in it. So the newcomer only needs a place of its own
-        // when it OVERLAPS what that layer draws - then order decides what covers what, and the layer has to be cut at its
-        // rank. When it does not overlap, there is nothing to decide: it joins the layer and the segment stays whole.
-        SplitSegmentSpanningRank(group.Order, patch.Bounds);
+        if (InsideACloned(group)) return SpliceRefused("clones");
+        if (DrawsOwnBandsUnder(group.Component)) return SpliceRefused("ownBands");   // drawn apart from it, by a walk
+
+        var at = OpIndexForNewcomer(patch);
+        if (at < 0) return SpliceRefused("noPlaceAtItsRank");
 
         var arena = patch.Arena;
         var seg = arena.AllocateSegmentFromStage(device, patch.Scissor, patch.StageFirst, patch.StageCount);
-        if (seg < 0) return false;
+        if (seg < 0) return SpliceRefused("arenaFull");
 
-        var at = OpIndexForRank(group.Order);
         _ops.Insert(at, new RenderOp
         {
             Kind = arena.OpKind, Batch = arena.BatchId, SegId = seg, Clip = group.Component, Order = group.Order,
@@ -4061,128 +4107,6 @@ public partial class RenderCache
         group.WalkVersion = _walkVersion;
         ReslotUnits(group);
         return true;
-    }
-
-    // Before the first op of a later rank, never right after a Scissor op (it clips the draw that follows). A rank inside
-    // a segment's span has no correct place until the segment is split (SplitSegmentSpanningRank).
-    private int OpIndexForRank(long order)
-    {
-        // Ask the LAYERS first: they are the frame's structure, ordered and non-overlapping, so the rank picks one of
-        // them - and only that layer's own ops have to be looked at. A scan of the whole stream answered the same
-        // question by reading every op of every layer, including the ones whose ranks say nothing about this one.
-        var from = 0;
-        var to = _ops.Count;
-        foreach (var layer in _layers)
-        {
-            if (layer.OpCount == 0) continue;
-            if (order > layer.RankLast) continue;      // strictly earlier than the newcomer - keep going
-
-            // The first layer that reaches this rank: either it covers it (place INSIDE, by rank) or it begins after it
-            // (place before the whole layer).
-            from = layer.OpFirst;
-            to = layer.Covers(order) ? layer.OpFirst + layer.OpCount : layer.OpFirst;
-            break;
-        }
-
-        var at = to;
-        for (var i = from; i < to; i++)
-        {
-            if (_ops[i].Order <= order) continue;
-
-            // A segment still spanning the rank after SplitSegmentSpanningRank paints all of its content before the
-            // newcomer (or none of it overlaps), so the newcomer goes after it. Placed in front, a caption landed under the
-            // background of its own text box, glued into that segment with what follows it.
-            if (_ops[i].Kind == RenderOpKind.Segment && _ops[i].OrderFirst < order) continue;
-
-            at = i;
-            break;
-        }
-
-        // Never straight after a Scissor op: that op sets up the draw that FOLLOWS it, and slipping in between the two
-        // would draw the newcomer under somebody else's clip.
-        while (at > from && _ops[at - 1].Kind == RenderOpKind.Scissor) at--;
-        return at;
-    }
-
-    // Splits the rect segment spanning `order` at the first slot owned by a later-ranked group, so a newcomer of that rank
-    // has a place in the stream; no bytes move.
-    private void SplitSegmentSpanningRank(long order, Rect newcomer)
-    {
-        for (var i = 0; i < _ops.Count; i++)
-        {
-            var op = _ops[i];
-            if (op.Kind != RenderOpKind.Segment) continue;
-            var spanned = ArenaOf(op.Batch);
-            if (spanned == null) continue;
-            if (op.OrderFirst >= order || order >= op.Order) continue;   // does not span this rank
-
-            // THE MERGE RULE, and the whole point of a layer: what this segment draws is mutually order-independent, so a
-            // newcomer that does not touch any of it is order-independent with it too. Cutting then would buy nothing and
-            // cost a segment - which is what a rank-only test did on every single placement.
-            var covered = spanned.SegmentBounds(op.SegId);
-            if (!newcomer.IsEmpty && !covered.IsEmpty && !Overlaps(covered, newcomer))
-            {
-                LayerProbe.SplitsAvoided++;
-                continue;
-            }
-
-            var cut = FirstSlotPaintedAfter(spanned, op.SegId, order);
-            if (cut < 0) continue;   // its whole content paints BEFORE the newcomer after all - nothing to cut
-
-            var second = spanned.SplitSegment(op.SegId, cut);
-            if (second < 0) continue;
-            LayerProbe.Splits++;
-
-            // Nothing to fix up: every op, every pending patch and every layer this frame resolved names its segment by
-            // ID, and the split gave the new half an id of its own. This is what used to be three synchronized loops over
-            // the op stream, the patch buffer and its resolved layers - and the bug when one of them was missed.
-            var spanEnd = op.Order;
-            op.Order = order;   // this half now ends before the newcomer
-            _ops[i] = op;
-            _ops.Insert(i + 1, new RenderOp
-            {
-                Kind = RenderOpKind.Segment, Batch = op.Batch, SegId = second, Clip = op.Clip,
-                Order = spanEnd, OrderFirst = order
-            });
-            NoteOpInserted(i + 1);
-            return;   // one rank cuts one segment: the halves no longer span it
-        }
-    }
-
-    // The first slot inside this segment that belongs to a group painting AFTER the given rank, or -1 if none does. Only
-    // groups the current walk described can answer - a stale group's runs point at slots that have since been reassigned.
-    private int FirstSlotPaintedAfter(BatchArena arena, int segId, long order)
-    {
-        var (first, count) = arena.SegmentRange(segId);
-        var cut = -1;
-        // From the first group ranked AFTER the newcomer, found by bisection - `_groups` is sorted by rank, and everything
-        // before that point is answered by the rank alone. Scanning from the front asked the whole scene a question it had
-        // already answered, once per placement, and placements are now on the CHEAP path.
-        for (var i = FirstGroupAfter(order); i < _groups.Count; i++)
-        {
-            var group = _groups[i];
-            if (group.WalkVersion != _walkVersion) continue;
-
-            // A slot number only means something inside its own arena: a group's runs there, or those it keeps apart.
-            if (ReferenceEquals(group.Arena, arena))
-            {
-                foreach (var run in group.Runs)
-                {
-                    if (run.First < first || run.First >= first + count) continue;
-                    if (cut < 0 || run.First < cut) cut = run.First;
-                }
-            }
-
-            foreach (var run in group.OtherRuns)
-            {
-                if (ReferenceEquals(run.Arena, arena) && run.First >= first && run.First < first + count && (cut < 0 || run.First < cut))
-                {
-                    cut = run.First;
-                }
-            }
-        }
-
-        return cut > first ? cut : -1;   // a cut at the very start is not a cut: the whole segment paints after
     }
 
     // A group's units map onto its run one-for-one only when the run accounts for all of them; a partly-culled group gives

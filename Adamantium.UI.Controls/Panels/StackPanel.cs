@@ -14,6 +14,8 @@ public class StackPanel : VirtualizingPanel
    private const int Buffer = 2;
 
    private double _itemExtent = 1;   // measured (uniform) item size along the stacking axis
+   private IMeasurableComponent _probe;
+   private double _probeExtent;
    private int _lastFirst;           // remembered window start -> the probe index next pass
    private double _lastViewport;     // last FINITE scroll-axis viewport -> window size when a measure comes in infinite (tab-entry)
    private const double DefaultViewport = 1080.0;   // fallback viewport (px) before any real one is known
@@ -340,6 +342,7 @@ public class StackPanel : VirtualizingPanel
 
       probe.Measure(childConstraint);
       var probeExtent = vertical ? probe.DesiredSize.Height : probe.DesiredSize.Width;
+      RememberProbe(probe, probeExtent);
       // Rows laid out on a baseline grid each stand at the same phase of it, so each lays out as the probe did.
       var gridStep = BaselineGridStep;
       _gridPitch = vertical && gridStep > 0 && !double.IsInfinity(gridStep) && LaysOutByPlace(probe) ? gridStep : 0;
@@ -396,6 +399,33 @@ public class StackPanel : VirtualizingPanel
       return vertical ? new Size<double>(crossMax, mainExtent) : new Size<double>(mainExtent, crossMax);
    }
 
+   private void RememberProbe(IMeasurableComponent probe, double extent)
+   {
+      _probe = probe;
+      _probeExtent = extent;
+   }
+
+   protected override void OnChildSizeChanged(MeasurableUIComponent child)
+   {
+      if (IsItemsHost && IsVirtualizing && ChangesTheStack(child))
+      {
+         MeasureForChangedItem();
+         return;
+      }
+
+      base.OnChildSizeChanged(child);
+   }
+
+   private bool ChangesTheStack(MeasurableUIComponent row)
+   {
+      // Along, every row is as long as the probed one; across, the stack is as wide as its widest row.
+      var vertical = Orientation == Orientation.Vertical;
+      var along = vertical ? row.DesiredSize.Height : row.DesiredSize.Width;
+      var across = vertical ? row.DesiredSize.Width : row.DesiredSize.Height;
+      return ReferenceEquals(row, _probe) && along > 0 && along != _probeExtent
+             || across > (vertical ? Extent.Width : Extent.Height);
+   }
+
    protected override void ArrangeVirtualized(Size<double> finalSize, Vector2<double> offset)
    {
       var vertical = Orientation == Orientation.Vertical;
@@ -423,7 +453,7 @@ public class StackPanel : VirtualizingPanel
 
       // ABSOLUTE slots (no -offset): the scroll offset is applied once, by the ScrollContentPresenter translating this
       // viewport-sized panel and clipping (same physical-scroll seam as WrapPanel). A tile's rect is constant across
-      // scroll, so Arrange short-circuits for tiles that kept their index; only the rebound row re-runs ArrangeCore.
+      // scroll, so Arrange short-circuits for tiles still at their index; only the rebound row re-runs ArrangeCore.
       // Snapshot indices into a REUSED buffer (not a fresh ToList): the window scan runs every scroll frame.
       _arrangeIndexBuf.Clear();
       _arrangeIndexBuf.AddRange(Owner.ItemContainerGenerator.RealizedIndices);
@@ -475,6 +505,7 @@ public class StackPanel : VirtualizingPanel
       var probe = (IMeasurableComponent)RealizeInWindow(probeIndex);
       probe.Measure(childConstraint);
       var probeExtent = vertical ? probe.DesiredSize.Height : probe.DesiredSize.Width;
+      RememberProbe(probe, probeExtent);
       if (probeExtent > 0 && ExtraAt(probeIndex) == 0) _itemExtent = probeExtent;
 
       ProbeHeaderExtents(childConstraint, vertical);

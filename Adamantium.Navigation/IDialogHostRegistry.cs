@@ -1,6 +1,6 @@
 namespace Adamantium.Navigation;
 
-/// <summary>Maps a <see cref="DialogHostKind"/> to its <see cref="IDialogHost"/> (the dialog analogue of
+/// <summary>Maps a <see cref="DialogHostKind"/> to its <see cref="IDialogHost"/> (the dialog analog of
 /// RegionAdapterMappings). A new hosting medium = implement <see cref="IDialogHost"/> and <see cref="Register"/> it.</summary>
 public interface IDialogHostRegistry
 {

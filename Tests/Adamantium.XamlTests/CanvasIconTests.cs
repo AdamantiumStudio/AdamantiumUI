@@ -19,7 +19,7 @@ public class CanvasIconTests
         "CanvasToolSelectIcon", "CanvasToolPenIcon", "CanvasToolTextIcon", "CanvasToolEraseIcon",
         "CanvasToolEraseStrokeIcon", "CanvasToolRectangleIcon", "CanvasToolEllipseIcon", "CanvasToolPolygonIcon",
         "CanvasToolLineIcon", "CanvasToolArrowIcon", "CanvasToolCurveIcon", "CanvasToolButtonIcon",
-        "CanvasToolCheckBoxIcon", "CanvasToolTextBoxIcon", "CanvasToolNodeIcon", "CanvasToolAddIcon"
+        "CanvasToolCheckBoxIcon", "CanvasToolTextBoxIcon", "CanvasToolAddIcon"
     };
 
     private FakeApp _app;

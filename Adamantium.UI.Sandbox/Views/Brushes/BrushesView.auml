@@ -1,6 +1,5 @@
 <View xmlns="http://adamantium/ui"
       xmlns:x="http://adamantium/ui/xaml/extensions"
-      xmlns:conv="clr-namespace:Adamantium.UI.Sandbox.Converters"
       xmlns:nav="clr-namespace:Adamantium.UI.Controls.Navigation;assembly=Adamantium.UI.Controls"
       xmlns:local="clr-namespace:Adamantium.UI.Sandbox">
     <!-- DataContext is the BrushesViewModel. This file is the tab's FRAME and nothing else: a title, the selector, the
@@ -16,30 +15,30 @@
                  figure is chosen ONCE, here, and every family paints on it in turn. -->
             <TextBlock Text="{Localize BrushesStrings.Title}" FontSize="20" MarginBottom="10"/>
 
-            <!-- Radio buttons styled as toggles, one per family, all bound to one property via EnumToBoolConverter. -->
+            <!-- Radio buttons styled as toggles, one per family, all bound to one property via EnumToBooleanConverter. -->
             <WrapPanel Orientation="Horizontal" MarginBottom="10">
                 <RadioButton Classes="Toggle" Content="{Localize BrushesStrings.Gradients}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding LiveStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Gradients, Mode=TwoWay}"/>
+                             IsChecked="{Binding LiveStand, Converter={EnumToBooleanConverter}, ConverterParameter=Gradients, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize BrushesStrings.MeshGradient}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding LiveStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Mesh, Mode=TwoWay}"/>
+                             IsChecked="{Binding LiveStand, Converter={EnumToBooleanConverter}, ConverterParameter=Mesh, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize BrushesStrings.Pattern}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding LiveStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Pattern, Mode=TwoWay}"/>
+                             IsChecked="{Binding LiveStand, Converter={EnumToBooleanConverter}, ConverterParameter=Pattern, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize BrushesStrings.Noise}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding LiveStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Noise, Mode=TwoWay}"/>
+                             IsChecked="{Binding LiveStand, Converter={EnumToBooleanConverter}, ConverterParameter=Noise, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize BrushesStrings.Fractal}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding LiveStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Fractal, Mode=TwoWay}"/>
+                             IsChecked="{Binding LiveStand, Converter={EnumToBooleanConverter}, ConverterParameter=Fractal, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize BrushesStrings.Image}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding LiveStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Image, Mode=TwoWay}"/>
+                             IsChecked="{Binding LiveStand, Converter={EnumToBooleanConverter}, ConverterParameter=Image, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize BrushesStrings.NineSlice}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding LiveStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=NineSlice, Mode=TwoWay}"/>
+                             IsChecked="{Binding LiveStand, Converter={EnumToBooleanConverter}, ConverterParameter=NineSlice, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize BrushesStrings.Drawing}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding LiveStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Drawing, Mode=TwoWay}"/>
+                             IsChecked="{Binding LiveStand, Converter={EnumToBooleanConverter}, ConverterParameter=Drawing, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize BrushesStrings.Visual}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding LiveStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Visual, Mode=TwoWay}"/>
+                             IsChecked="{Binding LiveStand, Converter={EnumToBooleanConverter}, ConverterParameter=Visual, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize BrushesStrings.Material}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding LiveStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Material, Mode=TwoWay}"/>
+                             IsChecked="{Binding LiveStand, Converter={EnumToBooleanConverter}, ConverterParameter=Material, Mode=TwoWay}"/>
                 <RadioButton Classes="Toggle" Content="{Localize BrushesStrings.AuraShadow}" MarginRight="6" MarginBottom="6"
-                             IsChecked="{Binding LiveStand, Converter={conv:EnumToBoolConverter}, ConverterParameter=Aura, Mode=TwoWay}"/>
+                             IsChecked="{Binding LiveStand, Converter={EnumToBooleanConverter}, ConverterParameter=Aura, Mode=TwoWay}"/>
             </WrapPanel>
 
             <StackPanel Orientation="Horizontal" MarginBottom="4">

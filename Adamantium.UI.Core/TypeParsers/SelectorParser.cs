@@ -1,4 +1,5 @@
 ﻿using System.Reflection;
+using Adamantium.Core.Reflection;
 using Adamantium.Core.TypeParsing;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Core.Resources.Triggers;
@@ -55,14 +56,10 @@ public class SelectorParser : ITypeParser<StyleSelector>
     {
         // Peel off any "[Prop=Value]" condition fragments first (Avalonia-style), leaving the structural part to the
         // existing type/class/id parsing. Each fragment becomes a runtime property gate on the style's setters.
-        var splitItem = ExtractConditions(rawItem, selector);
+        var splitItem = ExtractId(ExtractConditions(rawItem, selector), selector);
         if (splitItem.Length == 0) return;
 
-        if (splitItem.StartsWith('#'))
-        {
-            selector.Id = splitItem.Substring(1);
-        }
-        else if (splitItem.StartsWith('.'))
+        if (splitItem.StartsWith('.'))
         {
             if (splitItem.Contains('.')) // several chained classes
             {
@@ -87,6 +84,18 @@ public class SelectorParser : ITypeParser<StyleSelector>
                 selector.Classes.Add(parts[i]);
             }
         }
+    }
+
+    private static string ExtractId(string item, StyleSelector selector)
+    {
+        var start = item.IndexOf('#');
+        if (start < 0) return item;
+
+        // Up to the next class, so the id stands alone or after the type or its classes: "Button#Launch.Accent".
+        var end = item.IndexOf('.', start);
+        if (end < 0) end = item.Length;
+        selector.Id = item[(start + 1)..end];
+        return item.Remove(start, end - start);
     }
 
     private static Type Resolve(string name)
@@ -154,11 +163,11 @@ public class SelectorParser : ITypeParser<StyleSelector>
     }
 
     private static string[] ReferencesOf(Assembly assembly) =>
-        assembly.IsDynamic ? [] : [.. assembly.GetReferencedAssemblies().Select(reference => reference.Name)];
+        assembly.IsDynamic ? [] : [.. AssemblyReferences.Get(assembly).Select(reference => reference.Name)];
 
     private static void Index(Assembly assembly)
     {
-        foreach (var type in Adamantium.Core.Reflection.LoadableTypes.Of(assembly))
+        foreach (var type in LoadableTypes.Of(assembly))
         {
             if (!TypesByName.TryGetValue(type.Name, out var held))
             {

@@ -46,11 +46,10 @@ public class AdornerLayer
 
         Drop(_focus);
         _focus = new FocusAdorner(element);
-        // The control's own ring, where it asked for one. Attached here rather than left to the stage's ApplyTheme:
-        // attached styles are applied AFTER the theme, so a control's FocusVisualStyle overrides the theme's ring
-        // instead of being overwritten by it.
+        // The control's own ring, where it asked for one: a style of the ring itself, so the theming that follows leaves it
+        // on, above the theme's.
         if (element is InputUIComponent { FocusVisualStyle: { } style })
-            _focus.AttachStyles(style);
+            _focus.Styles.Add(style);
     }
 
     /// <summary>Takes the focus ring down if it decorates something inside <paramref name="root"/>; a closing overlay calls it,
@@ -81,7 +80,7 @@ public class AdornerLayer
 
     /// <summary>Replaces the persistent selection with one frame per element (the designer calls this on click).
     /// Null/empty clears the selection.</summary>
-    public void SetSelection(IEnumerable<UIComponent> elements)
+    public void SetSelection(IEnumerable<IUIComponent> elements)
     {
         DropSelection();
         if (elements == null) return;
@@ -91,7 +90,7 @@ public class AdornerLayer
 
     /// <summary>Sets the transient hover frame (the designer calls this on mouse move); null clears it. Skipped when the
     /// element is already selected, so a hovered+selected element isn't double-framed.</summary>
-    public void SetHover(UIComponent element)
+    public void SetHover(IUIComponent element)
     {
         Drop(_hover);
         _hover = element != null && !IsSelected(element) ? new HoverAdorner(element) : null;
@@ -124,7 +123,7 @@ public class AdornerLayer
         }
     }
 
-    private bool IsSelected(UIComponent element)
+    private bool IsSelected(IUIComponent element)
     {
         foreach (var a in _selection)
             if (ReferenceEquals(a.AdornedElement, element)) return true;

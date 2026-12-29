@@ -66,13 +66,9 @@ public class Setter : ISetter, IEquatable<Setter>
             // x:Shared="False": build this element its OWN value. Everything else in this switch hands out one object to
             // every target, which is right for a brush and wrong for anything that belongs to the element it sits on.
             case PerTargetValue perTarget:
-                var own = perTarget.Create();
-                if (own is FundamentalUIComponent made)
-                {
-                    made.MadeFor = component;
-                }
-
+                var own = MakeOwn(perTarget, component);
                 component.SetStyleValue(property, own, style);
+                FollowOwn(component, (this, style), own);
                 break;
             default:
                 component.SetStyleValue(property, TypeCastFactory.CastFromString(Value, property.PropertyType), style);
@@ -100,6 +96,23 @@ public class Setter : ISetter, IEquatable<Setter>
 
     private bool GivesClasses(AdamantiumProperty property, IAdamantiumComponent component,
         out FundamentalUIComponent owner) => GivesClasses(property, Value, component, out owner);
+
+    /// <summary>Builds the value <paramref name="component"/> alone has.</summary>
+    internal static object MakeOwn(PerTargetValue perTarget, IAdamantiumComponent component)
+    {
+        var own = perTarget.Create();
+        if (own is FundamentalUIComponent made)
+        {
+            made.MadeFor = component;
+        }
+
+        return own;
+    }
+
+    /// <summary>Discards an element made for <paramref name="component"/> alone, in force or not, once
+    /// <paramref name="giver"/> has given another one or null, or the component has gone.</summary>
+    internal static void FollowOwn(IFundamentalUIComponent component, object giver, object own) =>
+        component.Follow(giver, own is IUIComponent element ? () => DiscardedVisuals.PublishSubtree(element) : null);
 
     private static void Connect(BindingExpressionBase expression, Style style)
     {
@@ -204,6 +217,10 @@ public class Setter : ISetter, IEquatable<Setter>
                 ObservableResource.Remove(component, Property, SlotFor(property, style), style);
                 if (FormerSlot(property, style) is { } formerObservable)
                     ObservableResource.Remove(component, Property, formerObservable, style);
+                break;
+            case PerTargetValue:
+                component.RemoveStyleValue(Property, style);
+                FollowOwn(component, (this, style), null);
                 break;
             default:
                 component.RemoveStyleValue(Property, style);

@@ -6,6 +6,7 @@ using System.Linq;
 using System.Reflection;
 using Adamantium.ProceduralGeometry;
 using Adamantium.Core.Commands;
+using Adamantium.Core.Reflection;
 using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Controls.Text;
@@ -58,10 +59,14 @@ public class DropDown : Selector
     public static readonly AdamantiumProperty IsEditableProperty = AdamantiumProperty.Register(nameof(IsEditable),
         typeof(bool), typeof(DropDown), new PropertyMetadata(false, OnIsEditableChanged));
 
+    public static readonly AdamantiumProperty FindsAsTypedProperty = AdamantiumProperty.Register(nameof(FindsAsTyped),
+        typeof(bool), typeof(DropDown), new PropertyMetadata(false));
+
     private Popup _popup;
     private TextBox _text;
     private bool _writingText;
     private bool _edited;
+    private bool _awaitsFirstPress;
     private CommandSourceListener<DropDown> _commandListener;
     private bool _showingAnswer;
     private object _answer;
@@ -94,6 +99,7 @@ public class DropDown : Selector
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         base.OnPreviewKeyDown(e);
+        _awaitsFirstPress = false;
         if (e.Handled || !IsEditable || !IsWithin(e.OriginalSource as IUIComponent, _text)) return;
 
         switch (e.Key)
@@ -126,6 +132,10 @@ public class DropDown : Selector
         if (IsEditable && IsWithin(e.OriginalSource as IUIComponent, _text))
             return;
 
+        // A space among the letters of a name is one of them: it comes as text next.
+        if (e.Key == Key.Space && Typed.IsGoing)
+            return;
+
         if (!IsDropDownOpen)
         {
             // Enter and Space open it - NOT an arrow. In this engine the arrows are how the keyboard moves BETWEEN
@@ -144,6 +154,10 @@ public class DropDown : Selector
             case Key.DownArrow:
             case Key.UpArrow:
                 StepHighlight(e.Key == Key.DownArrow ? 1 : -1);
+                e.Handled = true;
+                break;
+            case Key.Home or Key.End or Key.PageUp or Key.PageDown:
+                HighlightFar(e.Key);
                 e.Handled = true;
                 break;
             case Key.Enter or Key.Space:
@@ -172,19 +186,44 @@ public class DropDown : Selector
         if (next >= 0) Highlight(next);
     }
 
-    private int NextSelectable(int from, int delta)
+    private void HighlightFar(Key key)
     {
-        for (var index = from + delta; index >= 0 && index < Items.Count; index += delta)
-        {
-            if (IsSelectable(index)) return index;
-        }
+        if (Items.Count == 0) return;
 
-        return -1;
+        var from = Math.Max(0, _highlightedIndex);
+        var (target, back) = key switch
+        {
+            Key.Home => (0, 1),
+            Key.End => (Items.Count - 1, -1),
+            Key.PageUp => (PageAway(from, -1), 1),
+            _ => (PageAway(from, 1), -1)
+        };
+        var next = NearestSelectable(target, back);
+        if (next >= 0) Highlight(next);
+    }
+
+    private void OnTyped(object sender, TextInputEventArgs e)
+    {
+        if (e.Handled || IsEditable || !IsEnabled || Items.Count == 0) return;
+
+        var from = IsDropDownOpen ? _highlightedIndex : SelectedIndex;
+        var found = FindTyped(e.Text, from);
+        if (found < 0) return;
+
+        e.Handled = true;
+        if (IsDropDownOpen)
+        {
+            Highlight(found);
+        }
+        else if (found != SelectedIndex)
+        {
+            SelectSingle(found);
+        }
     }
 
     private int SelectableOrNone(int index) => index >= 0 && IsSelectable(index) ? index : -1;
 
-    private bool IsSelectable(int index) =>
+    private protected override bool IsSelectable(int index) =>
         ItemContainerGenerator.Inspect(index, container => container is not DropDownItem { IsEnabled: false });
 
     // The pointer's highlight follows the pointer and leaves the list where it is; the keyboard's, the value's on opening
@@ -232,6 +271,7 @@ public class DropDown : Selector
             RunCommand();
         };
         PointerWheelChanged += OnHeaderWheel;
+        AddHandler(Keyboard.TextInputEvent, new TextInputEventHandler(OnTyped));
     }
 
     // A row of markup the list never showed is no container the selection reaches: it is told itself, so what it says
@@ -344,11 +384,54 @@ public class DropDown : Selector
 
     /// <summary>Whether a value can be typed into the header, as Word's font and size boxes take one. Enter takes it: the
     /// item that reads the same, ignoring case, or - with a <see cref="Command"/> - the text as a value of the items'
-    /// type, run as a pick is ("13" for a size no item has). Escape, or leaving the box, gives back what was shown.</summary>
+    /// type, run as a pick is ("13" for a size no item has). Such a value stays in the box while
+    /// <see cref="Selector.SelectedValue"/> holds it. Escape, or leaving the box, gives back what was shown.</summary>
     public bool IsEditable
     {
         get => GetValue<bool>(IsEditableProperty);
         set => SetValue(IsEditableProperty, value);
+    }
+
+    /// <summary>Whether an editable drop-down is a box to find a row by its name in, as a search is: the first press
+    /// in the box selects all it says, so what is typed replaces it; typing opens the list, on the first row that starts
+    /// so, else on the first that says it anywhere; Enter takes that row.</summary>
+    public bool FindsAsTyped
+    {
+        get => GetValue<bool>(FindsAsTypedProperty);
+        set => SetValue(FindsAsTypedProperty, value);
+    }
+
+    // A box that finds as typed takes its first press whole: the keyboard comes to it with all it says selected, and the
+    // caret is not put down over that. A press that makes the window active comes after the keyboard, which the window
+    // gave the box on its own: it is the first all the same.
+    protected override void OnPreviewPointerPressed(PointerPressedEventArgs e)
+    {
+        base.OnPreviewPointerPressed(e);
+        if (e.Handled || !FindsAsTyped || !IsEditable || !IsEnabled || _text == null || e.ChangedButton != MouseButtons.Left
+            || !IsWithin(e.OriginalSource as IUIComponent, _text))
+            return;
+
+        var isFocused = ReferenceEquals(UIContext?.Focus.Focused, _text);
+        if (isFocused && !_awaitsFirstPress)
+            return;
+
+        if (!isFocused)
+        {
+            _text.Focus();
+        }
+
+        _awaitsFirstPress = false;
+        e.Handled = true;
+    }
+
+    // However the keyboard comes to a box that finds as typed - a press, Tab -, all it says is selected.
+    private void OnTextGotFocus(object sender, RoutedEventArgs e)
+    {
+        if (!FindsAsTyped || _text == null)
+            return;
+
+        _text.SelectAll();
+        _awaitsFirstPress = true;
     }
 
     private static void OnCommandChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
@@ -433,6 +516,8 @@ public class DropDown : Selector
             _popup.DataContext = this;                  // the card binds our ActualWidth / MaxDropDownHeight through it
             _popup.Closed -= OnPopupClosed;
             _popup.Closed += OnPopupClosed;
+            _popup.DismissRequested -= OnPopupEscaped;
+            _popup.DismissRequested += OnPopupEscaped;
             _popup.ContentBuilt -= OnPopupContentBuilt;
             _popup.ContentBuilt += OnPopupContentBuilt;
             _popup.IsOpen = IsDropDownOpen;
@@ -446,6 +531,7 @@ public class DropDown : Selector
         {
             _text.EnterPressed += OnTextEnterPressed;
             _text.LostFocus += OnTextLostFocus;
+            _text.GotFocus += OnTextGotFocus;
             _text.PropertyChanged += OnTextChanged;
         }
 
@@ -459,6 +545,7 @@ public class DropDown : Selector
         if (_popup != null)
         {
             _popup.Closed -= OnPopupClosed;
+            _popup.DismissRequested -= OnPopupEscaped;
             _popup.ContentBuilt -= OnPopupContentBuilt;
         }
         _popup = null;
@@ -470,6 +557,7 @@ public class DropDown : Selector
         if (_text == null) return;
         _text.EnterPressed -= OnTextEnterPressed;
         _text.LostFocus -= OnTextLostFocus;
+        _text.GotFocus -= OnTextGotFocus;
         _text.PropertyChanged -= OnTextChanged;
         _text = null;
     }
@@ -481,8 +569,9 @@ public class DropDown : Selector
         if (!IsEditable || _text == null || _edited) return;
 
         _text.Placeholder = Placeholder?.ToString();
-        var shown = SelectedItem != null ? FormatForDisplay(SelectedItem) : _answer;
-        var text = Convert.ToString(shown, Languages.Culture) ?? string.Empty;
+        var text = SelectedItem != null
+            ? TextOf(SelectedItem)
+            : Convert.ToString(ValueOfNoItem, Languages.Culture) ?? string.Empty;
         if (_text.Text == text) return;
 
         _writingText = true;
@@ -503,6 +592,7 @@ public class DropDown : Selector
         if (e.Property != TextBox.TextProperty || _writingText) return;
 
         _edited = true;
+        if (FindsAsTyped && !IsDropDownOpen && ReferenceEquals(UIContext?.Focus.Focused, _text)) IsDropDownOpen = true;
         if (IsDropDownOpen) Highlight(SelectableOrNone(IndexOf(_text.Text, prefix: true)));
     }
 
@@ -579,12 +669,22 @@ public class DropDown : Selector
         var value = prefix ? null : ValueOfText(text);
         for (var i = 0; i < Items.Count; i++)
         {
-            var shown = Convert.ToString(FormatForDisplay(Items[i]), Languages.Culture) ?? string.Empty;
+            var shown = TextOf(Items[i]);
             if (prefix ? shown.StartsWith(text, StringComparison.CurrentCultureIgnoreCase)
                     : shown.Equals(text, StringComparison.CurrentCultureIgnoreCase) ||
                       (value != null && Equals(value, ValueOf(Items[i]))))
             {
                 return i;
+            }
+        }
+
+        // A box that finds as typed finds a name by any part of it, once none starts so.
+        if (prefix && FindsAsTyped)
+        {
+            for (var i = 0; i < Items.Count; i++)
+            {
+                var shown = TextOf(Items[i]);
+                if (shown.Contains(text, StringComparison.CurrentCultureIgnoreCase)) return i;
             }
         }
 
@@ -684,7 +784,8 @@ public class DropDown : Selector
     protected override void OnPropertyChanged(AdamantiumPropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
-        if (e.Property == ItemTemplateProperty || e.Property == ItemTemplateSelectorProperty)
+        if (e.Property == ItemTemplateProperty || e.Property == ItemTemplateSelectorProperty ||
+            e.Property == DisplayMemberPathProperty || e.Property == SelectedValueProperty && IsEditable)
             UpdateDisplayContent();
     }
 
@@ -769,16 +870,27 @@ public class DropDown : Selector
             if (_shown != null) _shown.PropertyChanged += OnShownChanged;
         }
 
-        // The item template is for an item: the placeholder, or nothing, is not one.
-        var item = SelectedItem != null || _answer != null;
+        // The item template is for an item: the placeholder, or nothing, is not one, and a bare value has no member to
+        // show.
+        var item = SelectedItem != null || (ValueOfNoItem != null && string.IsNullOrEmpty(DisplayMemberPath));
         DisplayContentTemplate = item ? ItemTemplate : null;
-        DisplayContent = SelectedItem != null ? FormatForDisplay(SelectedItem) : _answer ?? Placeholder;
+        DisplayContent = SelectedItem != null ? FormatForDisplay(SelectedItem) : ValueOfNoItem ?? Placeholder;
         ShowText();
     }
 
     private void OnShownChanged(object sender, AdamantiumPropertyChangedEventArgs e)
     {
         if (e.Property == ContentControl.ContentProperty) UpdateDisplayContent();
+    }
+
+    private object ValueOfNoItem => _answer ?? (IsEditable && SelectedItem == null && Items.Count > 0 ? SelectedValue : null);
+
+    private string TextOf(object item)
+    {
+        var shown = item is not DropDownItem && TryGetShownMember(item, out var member)
+            ? member
+            : FormatForDisplay(item);
+        return Convert.ToString(shown, Languages.Culture) ?? string.Empty;
     }
 
     // What actually shows for an item. With a user ItemTemplate the raw item flows through (the template formats it). With
@@ -793,14 +905,9 @@ public class DropDown : Selector
 
         // A template (fixed OR selector-chosen) renders the raw item itself, so pass it through untouched - flattening an
         // enum to its friendly string here would hand the template/selector a string instead of the real value.
-        if (ItemTemplate != null || ItemTemplateSelector != null || item is not Enum e) return item;
-        var field = e.GetType().GetField(e.ToString());
-        if (field != null)
-        {
-            if (field.GetCustomAttribute<DisplayAttribute>()?.GetName() is { } displayName) return displayName;
-            if (field.GetCustomAttribute<DescriptionAttribute>()?.Description is { } description) return description;
-        }
-        return e.ToString();
+        if (ItemTemplate != null || ItemTemplateSelector != null || item is not Enum value) return item;
+
+        return EnumNames.Of(value);
     }
 
     private static void OnPlaceholderChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
@@ -809,7 +916,7 @@ public class DropDown : Selector
     private static void OnEnumTypeChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
     {
         if (a is DropDown dd && e.NewValue is Type { IsEnum: true } enumType)
-            dd.ItemsSource = Enum.GetValues(enumType);
+            dd.ItemsSource = EnumValues.Get(enumType);
     }
 
     private static void OnIsDropDownOpenChanged(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
@@ -831,6 +938,14 @@ public class DropDown : Selector
             dd.ForgetPendingScroll();   // a scroll still waiting does not wait for the next opening
         }
         AutomationEvents.RaiseExpandCollapse(dd, open);
+    }
+
+    private void OnPopupEscaped(object sender, RoutedEventArgs e)
+    {
+        if (!IsEditable || !_edited) return;
+
+        _edited = false;
+        ShowText();
     }
 
     // The popup light-dismissed (a click outside the control + list) - reflect it so the next header click reopens.

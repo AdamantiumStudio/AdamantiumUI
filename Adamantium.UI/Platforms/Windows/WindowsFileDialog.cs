@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using System.Threading;
 using System.Threading.Tasks;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Dispatcher;
@@ -11,22 +12,45 @@ using Adamantium.Win32.Shell;
 namespace Adamantium.UI.Platforms.Windows;
 
 /// <summary>The shell's open and save dialogs, registered on <see cref="FileDialog.Platform"/> by the Windows platform.
-/// Run modal on the window system's thread - at once when asked there; the frames go on from the modal loop's ticks
-/// while the dialog pumps its own messages.</summary>
+/// Each runs modal on a thread of its own: the shell takes seconds to bring one up, and the window system's thread
+/// goes on drawing frames meanwhile.</summary>
 internal sealed class WindowsFileDialog(IWindowSystem windowSystem) : IFileDialogPlatform
 {
-    public Task<string> SaveAsync(SaveFileRequest request) => windowSystem.AskAsync(() => Save(request));
+    public Task<string> SaveAsync(SaveFileRequest request) =>
+        ShowAsync(request?.Owner, owner => Save(request, owner));
 
-    public Task<string> OpenAsync(OpenFileRequest request) => windowSystem.AskAsync(() => Open(request));
+    public Task<string> OpenAsync(OpenFileRequest request) =>
+        ShowAsync(request?.Owner, owner => Open(request, owner));
 
     public Task<IReadOnlyList<string>> OpenManyAsync(OpenFileRequest request) =>
-        windowSystem.AskAsync(() => OpenMany(request));
+        ShowAsync(request?.Owner, owner => OpenMany(request, owner));
 
     public Task<string> OpenFolderAsync(OpenFolderRequest request) =>
-        windowSystem.AskAsync(() => OpenFolder(request));
+        ShowAsync(request?.Owner, owner => OpenFolder(request, owner));
+
+    private async Task<T> ShowAsync<T>(IntPtr? asked, Func<IntPtr, T> show)
+    {
+        // Found on the window system's thread: the active window is a thread's own.
+        var owner = await windowSystem.AskAsync(() => WindowsDialogOwner.Of(asked ?? IntPtr.Zero));
+        var answer = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                answer.SetResult(show(owner));
+            }
+            catch (Exception exception)
+            {
+                answer.SetException(exception);
+            }
+        }) { IsBackground = true, Name = "File dialog" };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        return await answer.Task;
+    }
 
     [SupportedOSPlatform("windows")]
-    private static string Save(SaveFileRequest request)
+    private static string Save(SaveFileRequest request, IntPtr owner)
     {
         var clsid = ShellDialog.ClsidFileSaveDialog;
         var iid = ShellDialog.IidFileSaveDialog;
@@ -41,7 +65,7 @@ internal sealed class WindowsFileDialog(IWindowSystem windowSystem) : IFileDialo
 
             // Every non-zero answer means no file, and canceling is the usual one. Nothing to report either way: the
             // user closing a dialog is not a failure, and neither is a shell that refused to open one.
-            if (dialog.Show(WindowsDialogOwner.Of(request?.Owner ?? IntPtr.Zero)) != 0) return null;
+            if (dialog.Show(owner) != 0) return null;
             if (dialog.GetResult(out var item) != 0) return null;
 
             return PathOf(item);
@@ -53,7 +77,7 @@ internal sealed class WindowsFileDialog(IWindowSystem windowSystem) : IFileDialo
     }
 
     [SupportedOSPlatform("windows")]
-    private static string Open(OpenFileRequest request)
+    private static string Open(OpenFileRequest request, IntPtr owner)
     {
         var clsid = ShellDialog.ClsidFileOpenDialog;
         var iid = ShellDialog.IidFileOpenDialog;
@@ -66,7 +90,7 @@ internal sealed class WindowsFileDialog(IWindowSystem windowSystem) : IFileDialo
         {
             Prepare(dialog, request);
 
-            if (dialog.Show(WindowsDialogOwner.Of(request?.Owner ?? IntPtr.Zero)) != 0) return null;
+            if (dialog.Show(owner) != 0) return null;
             if (dialog.GetResult(out var item) != 0) return null;
 
             return PathOf(item);
@@ -78,7 +102,7 @@ internal sealed class WindowsFileDialog(IWindowSystem windowSystem) : IFileDialo
     }
 
     [SupportedOSPlatform("windows")]
-    private static IReadOnlyList<string> OpenMany(OpenFileRequest request)
+    private static IReadOnlyList<string> OpenMany(OpenFileRequest request, IntPtr owner)
     {
         var clsid = ShellDialog.ClsidFileOpenDialog;
         var iid = ShellDialog.IidFileOpenDialog;
@@ -92,7 +116,7 @@ internal sealed class WindowsFileDialog(IWindowSystem windowSystem) : IFileDialo
             Prepare(dialog, request);
             if (dialog.GetOptions(out var options) == 0) dialog.SetOptions(options | ShellDialog.AllowMultiSelect);
 
-            if (dialog.Show(WindowsDialogOwner.Of(request?.Owner ?? IntPtr.Zero)) != 0) return [];
+            if (dialog.Show(owner) != 0) return [];
             if (dialog.GetResults(out var items) != 0 || items == null) return [];
 
             try
@@ -120,7 +144,7 @@ internal sealed class WindowsFileDialog(IWindowSystem windowSystem) : IFileDialo
     }
 
     [SupportedOSPlatform("windows")]
-    private static string OpenFolder(OpenFolderRequest request)
+    private static string OpenFolder(OpenFolderRequest request, IntPtr owner)
     {
         var clsid = ShellDialog.ClsidFileOpenDialog;
         var iid = ShellDialog.IidFileOpenDialog;
@@ -141,7 +165,7 @@ internal sealed class WindowsFileDialog(IWindowSystem windowSystem) : IFileDialo
 
             if (Named(request?.Key) is { } id) dialog.SetClientGuid(ref id);
 
-            if (dialog.Show(WindowsDialogOwner.Of(request?.Owner ?? IntPtr.Zero)) != 0) return null;
+            if (dialog.Show(owner) != 0) return null;
             if (dialog.GetResult(out var item) != 0) return null;
 
             return PathOf(item);
@@ -208,7 +232,7 @@ internal sealed class WindowsFileDialog(IWindowSystem windowSystem) : IFileDialo
 
     // A NAME TURNED INTO THE IDENTIFIER THE SHELL WANTS, and the same name always gives the same one - which is the
     // whole point: the size and place a person dragged a dialog into come back because it is recognized as the same
-    // dialog. Built from the name's own bytes rather than kept in a table, so a name coined in an application nobody
+    // dialog. Built from the name's own bytes rather than read from a table, so a name coined in an application nobody
     // here knows about works exactly as well as one of ours.
     private static Guid? Named(string key)
     {

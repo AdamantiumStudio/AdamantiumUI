@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- APP_NAME on an iPad: the same application, started by this project. Built on a Mac with Xcode, after
+       dotnet workload install ios, and signed with a certificate and a profile for the ApplicationId below. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0-ios</TargetFramework>
+    <RootNamespace Condition="'$(name)' != '$(name{-VALUE-FORMS-}safe_namespace)'">AdamantiumApp.IPad</RootNamespace>
+    <RuntimeIdentifier>ios-arm64</RuntimeIdentifier>
+    <SupportedOSPlatformVersion>26.0</SupportedOSPlatformVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationId>com.companyname.APP_NAME</ApplicationId>
+    <ApplicationTitle>APP_NAME</ApplicationTitle>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <!-- dotnet publish compiles ahead of time: pages open sooner, but no assembly can be loaded while the application
+         runs, as a mod is. Take the line out if yours does that. dotnet build is not affected. -->
+    <PublishAot>true</PublishAot>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Adamantium.UI" Version="ADAMANTIUM_UI_VERSION" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\APP_NAME\APP_NAME.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -71,7 +71,7 @@ internal sealed unsafe class WebViewBrowser : IDisposable
     private bool requested;
     private bool closing;
     private bool closeOwed;
-    private bool keptForDownloads;
+    private bool heldForDownloads;
     private bool disposed;
     private bool repaintOwed;
     private bool hidden;
@@ -234,9 +234,9 @@ internal sealed unsafe class WebViewBrowser : IDisposable
             return;
         }
 
-        if (engine.SitePermissionAnswer(request.Site, request.Permissions) is { } kept)
+        if (engine.SitePermissionAnswer(request.Site, request.Permissions) is { } answer)
         {
-            request.Answer(kept);
+            request.Answer(answer);
             return;
         }
 
@@ -249,7 +249,7 @@ internal sealed unsafe class WebViewBrowser : IDisposable
         }
     }
 
-    /// <summary>The user answered <paramref name="request"/>: kept for the site.</summary>
+    /// <summary>The user answered <paramref name="request"/>: saved for the site.</summary>
     internal void PermissionDecided(WebViewPermissionRequest request, bool allowed)
     {
         engine.KeepSitePermission(request.Site, request.Permissions, allowed);
@@ -259,9 +259,9 @@ internal sealed unsafe class WebViewBrowser : IDisposable
             for (var i = permissionsAsked.Count - 1; i >= 0; i--)
             {
                 if (i < permissionsAsked.Count && permissionsAsked[i] is var waiting && waiting.Site == request.Site &&
-                    engine.SitePermissionAnswer(waiting.Site, waiting.Permissions) is { } kept)
+                    engine.SitePermissionAnswer(waiting.Site, waiting.Permissions) is { } answer)
                 {
-                    waiting.Answer(kept);
+                    waiting.Answer(answer);
                 }
             }
         });
@@ -532,7 +532,7 @@ internal sealed unsafe class WebViewBrowser : IDisposable
             throw;
         }
 
-        // Let go of already - a view model that kept it no longer - it is refused: its client is gone.
+        // Let go of already - a view model that held it no longer - it is refused: its client is gone.
         if (!shown || popup.disposed)
         {
             page.Dispose();
@@ -951,7 +951,7 @@ internal sealed unsafe class WebViewBrowser : IDisposable
     });
 
     /// <summary>A finger or a pen, <paramref name="id"/> while it touches, at <paramref name="x"/>, <paramref name="y"/>
-    /// in the view's units: put down, moved, lifted or cancelled.</summary>
+    /// in the view's units: put down, moved, lifted or canceled.</summary>
     public void SendTouch(uint id, double x, double y, CefTouchEventType type, CefPointerType pointerType,
         PointerPointProperties properties, InputModifiers modifiers) => engine.OnCef(() =>
     {
@@ -1532,11 +1532,11 @@ internal sealed unsafe class WebViewBrowser : IDisposable
 
     internal void OnTooltip(string text) => view.TooltipChanged(this, text);
 
-    /// <summary>A dialog the page's script asks: the view asks it over the page, or answers it at once as cancelled.
+    /// <summary>A dialog the page's script asks: the view asks it over the page, or answers it at once as canceled.
     /// </summary>
     internal bool OnScriptDialog(WebViewScriptDialogRequest request)
     {
-        // A closing page asks nobody: kept by an answer to stay, it would never close.
+        // A closing page asks nobody: held open by an answer to stay, it would never close.
         if (closing)
         {
             return false;
@@ -1615,7 +1615,7 @@ internal sealed unsafe class WebViewBrowser : IDisposable
         return !isDevTools && view.ContextMenuRequested(this, menu);
     }
 
-    /// <summary>Puts the page back at the address it is at - its own question kept it there, as a navigation it asked
+    /// <summary>Puts the page back at the address it is at - its own question left it there, as a navigation it asked
     /// about was not made.</summary>
     public void KeepAddress()
     {
@@ -2185,7 +2185,7 @@ internal sealed unsafe class WebViewBrowser : IDisposable
         askedMenu = null;
         askedFiles?.Cancel();
         askedFiles = null;
-        // Refused, kept for nobody: the page asking is going.
+        // Refused, saved for nobody: the page asking is going.
         for (var i = permissionsAsked.Count - 1; i >= 0; i--)
         {
             permissionsAsked[i].Answer(false);
@@ -2243,13 +2243,13 @@ internal sealed unsafe class WebViewBrowser : IDisposable
     internal bool IsMade => browser != null;
 
     /// <summary>Whether the page was closed while its downloads came in, and waits for them to be done.</summary>
-    internal bool IsKeptForDownloads => keptForDownloads;
+    internal bool IsHeldForDownloads => heldForDownloads;
 
     // Its downloads are the profile's, not the page's: Chromium cancels them with the browser, so the page, shown
     // nowhere, silent and blank, goes once they are done.
     private void KeepForDownloads()
     {
-        keptForDownloads = true;
+        heldForDownloads = true;
         var host = Host();
         if (host != null)
         {
@@ -2277,15 +2277,15 @@ internal sealed unsafe class WebViewBrowser : IDisposable
         }
     }
 
-    /// <summary>Closes a page kept for its downloads: the last is done, or CEF shuts down.</summary>
-    internal void CloseKept()
+    /// <summary>Closes a page held for its downloads: the last is done, or CEF shuts down.</summary>
+    internal void CloseHeld()
     {
-        if (!keptForDownloads)
+        if (!heldForDownloads)
         {
             return;
         }
 
-        keptForDownloads = false;
+        heldForDownloads = false;
         if (browser != null)
         {
             Close();

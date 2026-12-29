@@ -7,6 +7,7 @@ using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Controls;
+using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.RoutedEvents;
@@ -15,8 +16,8 @@ namespace Adamantium.UI.Controls;
 
 /// <summary>A number with two step buttons. <see cref="Value"/> is nullable because an empty box is not zero, which is why
 /// it derives from <see cref="RangeLimitsBase"/> rather than <see cref="RangeBase"/>. <see cref="IsExact"/> makes the
-/// number <see cref="ExactValue"/>, every digit kept.</summary>
-public partial class NumericUpDown : RangeLimitsBase
+/// number <see cref="ExactValue"/>, every digit as written.</summary>
+public partial class NumericUpDown : RangeLimitsBase, ITrackpadPanTarget
 {
     private TextBox _text;
     private RepeatButton _increase;
@@ -80,9 +81,16 @@ public partial class NumericUpDown : RangeLimitsBase
         nameof(DecreaseButtonContent), typeof(object), typeof(NumericUpDown), new PropertyMetadata("−"));
 
     /// <summary>How the value is written out: either a plain .NET numeric format ("N2", "P0") or a full composite
-    /// format string ("{0:N2} kg"). Empty = the culture's own default.</summary>
+    /// format string ("{0:N2} kg"). Empty = the culture's own default. What is typed is read back by it: 35 in a percent
+    /// format is 35 %, with the sign or without.</summary>
     public static readonly AdamantiumProperty StringFormatProperty = AdamantiumProperty.Register(
         nameof(StringFormat), typeof(string), typeof(NumericUpDown), new PropertyMetadata(null, OnFormatChanged));
+
+    /// <summary>Writes the value and reads what is typed in place of <see cref="StringFormat"/>: a clock's time of a
+    /// number of hours. What it reads as no number is not taken.</summary>
+    public static readonly AdamantiumProperty ValueConverterProperty = AdamantiumProperty.Register(
+        nameof(ValueConverter), typeof(IValueConverter), typeof(NumericUpDown),
+        new PropertyMetadata(null, OnFormatChanged));
 
     /// <summary>Culture used to write and to read the number back. Null = the current culture.</summary>
     public static readonly AdamantiumProperty CultureProperty = AdamantiumProperty.Register(
@@ -144,7 +152,8 @@ public partial class NumericUpDown : RangeLimitsBase
         nameof(SnapsToSmallChange), typeof(bool), typeof(NumericUpDown), new PropertyMetadata(false));
 
     public static readonly AdamantiumProperty IsReadOnlyProperty = AdamantiumProperty.Register(
-        nameof(IsReadOnly), typeof(bool), typeof(NumericUpDown), new PropertyMetadata(false));
+        nameof(IsReadOnly), typeof(bool), typeof(NumericUpDown),
+        new PropertyMetadata(false, (a, _) => ((NumericUpDown)a).UpdateButtons()));
 
     public static readonly AdamantiumProperty DelayProperty = AdamantiumProperty.Register(nameof(Delay),
         typeof(int), typeof(NumericUpDown), new PropertyMetadata(0));
@@ -240,6 +249,7 @@ public partial class NumericUpDown : RangeLimitsBase
         AddHandler(PointerEvents.PreviewPointerPressedEvent, new PointerPressedEventHandler(OnScrubPressed), handledEventsToo: true);
         AddHandler(PointerEvents.PointerMovedEvent, new PointerEventHandler(OnScrubMoved), handledEventsToo: true);
         AddHandler(PointerEvents.PointerReleasedEvent, new PointerReleasedEventHandler(OnScrubReleased), handledEventsToo: true);
+        AddHandler(Gestures.ManipulationEvent, new ManipulationEventHandler(OnTrackpadScrub));
     }
 
     public string Placeholder
@@ -313,6 +323,12 @@ public partial class NumericUpDown : RangeLimitsBase
     {
         get => GetValue<string>(StringFormatProperty);
         set => SetValue(StringFormatProperty, value);
+    }
+
+    public IValueConverter ValueConverter
+    {
+        get => GetValue<IValueConverter>(ValueConverterProperty);
+        set => SetValue(ValueConverterProperty, value);
     }
 
     public CultureInfo Culture
@@ -635,15 +651,22 @@ public partial class NumericUpDown : RangeLimitsBase
 
     private string FormatValue(double value, CultureInfo culture)
     {
+        if (ValueConverter is { } converter)
+            return converter.Convert(value, typeof(string), null, culture)?.ToString() ?? string.Empty;
+
         var format = StringFormat;
-        if (string.IsNullOrEmpty(format)) return value.ToString(culture);
-        return format.Contains('{')
-            ? string.Format(culture, format, value)
-            : value.ToString(format, culture);
+        return string.IsNullOrEmpty(format) ? value.ToString(culture) : NumberInFormat.Write(value, format, culture);
     }
 
     private bool TryParse(string text, out double value)
-        => double.TryParse(text, ParsingNumberStyle, EffectiveCulture, out value);
+    {
+        if (ValueConverter is not { } converter)
+            return NumberInFormat.TryRead(text, StringFormat, ParsingNumberStyle, EffectiveCulture, out value);
+
+        var read = converter.ConvertBack(text, typeof(double), null, EffectiveCulture) as double?;
+        value = read ?? 0;
+        return read != null;
+    }
 
     private string ValueText() => ShownText(EffectiveCulture);
 
@@ -959,6 +982,9 @@ public partial class NumericUpDown : RangeLimitsBase
             return;
         }
 
+        // What a converter reads, only it knows.
+        if (ValueConverter != null) return;
+
         var numbers = EffectiveCulture.NumberFormat;
         foreach (var c in e.Text)
         {
@@ -982,6 +1008,7 @@ public partial class NumericUpDown : RangeLimitsBase
     private bool _scrubbing;
     private double _scrubOriginX;  // in the ROOT's space - the one frame that cannot move under the drag
     private double _scrubFrom;
+    private double _trackpadTraveled;   // how far two fingers on a trackpad have gone across since they began
     private int _scrubDirection;   // -1 / +1: which side of the press the drag is on, so the pointer only changes on a real turn
     private Pointer _scrubPointer; // the pointer dragging: only its capture going elsewhere ends the drag
     private MouseButtons _scrubButton;   // the button it was started with: its release ends it
@@ -1008,8 +1035,7 @@ public partial class NumericUpDown : RangeLimitsBase
         }
 
         _scrubOriginX = RootX(e);
-        _scrubFrom = Value ?? StartingPoint();
-        _scrubFromExact = TryGetExact(out var exact) ? exact : ExactDecimal.FromDouble(_scrubFrom);
+        StartScrubFromValue();
         _scrubArmed = true;
         _scrubPointer = e.Pointer;
         _scrubButton = e.ChangedButton;
@@ -1073,11 +1099,59 @@ public partial class NumericUpDown : RangeLimitsBase
         }
 
         ShowScrubCursor(traveled);
+        ScrubBy(traveled);
+    }
+
+    // Where a scrub counts from: the number as it is, or the range's nearest end to zero when the box is empty.
+    private void StartScrubFromValue()
+    {
+        _scrubFrom = Value ?? StartingPoint();
+        _scrubFromExact = TryGetExact(out var exact) ? exact : ExactDecimal.FromDouble(_scrubFrom);
+    }
+
+    // The number a scrub has come to, traveled points from where it began.
+    private void ScrubBy(double traveled)
+    {
         var offset = traveled / Math.Max(1, ScrubPixelsPerStep) * ScrubStep();
         if (IsExact)
             ScrubExact(offset);
         else
             SetValueFromInput(_scrubFrom + offset);
+    }
+
+    // Two fingers on a trackpad scrub with Option held, as the left button's drag does: without it they scroll what holds
+    // the number.
+    bool ITrackpadPanTarget.TakesTrackpadPan(IInputComponent hit)
+    {
+        var modifiers = UIContext?.Keyboard.Modifiers ?? InputModifiers.None;
+        return IsDragScrubEnabled && !IsReadOnly && (modifiers & (InputModifiers.LeftAlt | InputModifiers.RightAlt)) != 0;
+    }
+
+    // The fingers' way across, not the scrolling the system turns it into: left lowers the number, right raises it.
+    private void OnTrackpadScrub(object sender, ManipulationEventArgs e)
+    {
+        // A pointer's scrub under way keeps the number: two scrubs at once would fight over where they began.
+        if (!ReferenceEquals(e.Source, this) || !e.IsTrackpad || _scrubArmed)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        switch (e.State)
+        {
+            case ManipulationState.Started:
+                Interact(Interaction.Drag);
+                StartScrubFromValue();
+                _trackpadTraveled = 0;
+                break;
+            case ManipulationState.Delta:
+                _trackpadTraveled += e.Translation.X;
+                ScrubBy(_trackpadTraveled);
+                break;
+            case ManipulationState.Completed:
+                EndInteraction();
+                break;
+        }
     }
 
     private void OnScrubReleased(object sender, PointerReleasedEventArgs e)

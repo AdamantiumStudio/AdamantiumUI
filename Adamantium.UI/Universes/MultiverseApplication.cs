@@ -21,12 +21,14 @@ public abstract class MultiverseApplication : UIApplication
         EntityWorld.ServiceManager.OnDrawStarted += ServiceManagerOnDrawStarted;
         EntityWorld.ServiceManager.OnDrawFinished += ServiceManagerOnOnDrawFinished;
         UniverseService.OnUniverseAdded += UniverseServiceOnUniverseAdded;
-        ShuttingDown += OnApplicationShuttingDown;
     }
 
-    private void OnApplicationShuttingDown(object sender, EventArgs e)
+    // The universes draw on threads of their own: stopped before the windows' resources go, or a frame of theirs is still
+    // on the card as those are freed.
+    protected override void OnShuttingDown()
     {
-        UniverseService.ShutDownAll();
+        base.OnShuttingDown();
+        UniverseService?.ShutDownAll();
     }
 
     private void UniverseServiceOnUniverseAdded(IUniverse obj)

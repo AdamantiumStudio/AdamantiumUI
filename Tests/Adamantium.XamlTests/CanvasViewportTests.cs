@@ -188,7 +188,7 @@ public class CanvasViewportTests
         {
             Assert.That(bar.Placement, Is.AnyOf(CanvasPanePlacement.TopCenter, CanvasPanePlacement.BottomCenter),
                 "the view bar is not centered");
-            Assert.That(folded.Width, Is.LessThan(open.Width), "folded, the bar kept its width");
+            Assert.That(folded.Width, Is.LessThan(open.Width), "folded, the bar still has its width");
             Assert.That(folded.X, Is.EqualTo(open.X).Within(0.5), "folded, the grip moved");
             Assert.That(bar.Bounds.X, Is.EqualTo(open.X).Within(0.5), "opened again, the bar moved");
         });

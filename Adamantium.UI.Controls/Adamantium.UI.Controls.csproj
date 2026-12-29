@@ -27,6 +27,7 @@
     </ItemGroup>
 
     <ItemGroup>
+      <AdamantiumEngineReference Include="Adamantium.IOS" />
       <AdamantiumEngineReference Include="Adamantium.MVVM.Generators" Role="Generator" />
     </ItemGroup>
 

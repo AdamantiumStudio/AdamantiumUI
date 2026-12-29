@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
 using System.Reflection;
 using Adamantium.ECS;
+using Adamantium.ECS.Components;
+using Adamantium.Mathematics;
 using Adamantium.UI.Core.Markup;
 using Adamantium.UI.Core.Resources;
 using Serilog;
@@ -16,10 +18,18 @@ internal sealed class UIRoot3DPlacement
     private readonly EntityManager _entities;
     private readonly List<UIRoot3DMapEntry> _entries = [];
     private readonly List<UIRoot3DMap> _maps = [];
+    // The map each entry is of, for the words of its kind.
+    private readonly Dictionary<UIRoot3DMapEntry, UIRoot3DMap> _mapOf = [];
+    private readonly UIRoot3DKinds _kinds;
     // What gave each resource key - a linked dictionary's type, or a map's own entries - for telling of a key two give.
     private readonly Dictionary<string, KeySource> _keysGiven = [];
     // The roots put on each entity, to take off those of code that goes.
     private readonly Dictionary<Entity, List<UIRoot3D>> _placed = [];
+    // The kind each plate was counted in as it was put on: its Kind set otherwise since, it comes out of that one.
+    private readonly Dictionary<UIRoot3D, string> _countedIn = new(ReferenceEqualityComparer.Instance);
+    // Places of plates taken off, removed once plates are put back unless one takes its place again: the world removes
+    // only in its next update, so a place removed at once is still found, and a plate put back stands at nothing.
+    private readonly HashSet<Entity> _left = [];
     private readonly Action<Entity> _putOn;
     private readonly Action<Entity> _forget;
     // Renamed, regrouped or given other components on whatever thread, an editor's say: their plates matched again on the
@@ -30,8 +40,11 @@ internal sealed class UIRoot3DPlacement
     // Heard only while a plate is chosen by a component: heard, every component change of the world makes its arguments.
     private bool _hearsComponents;
 
-    public UIRoot3DPlacement(EntityManager entities)
+    public UIRoot3DPlacement(EntityManager entities, UIRoot3DKinds kinds = null)
     {
+        _kinds = kinds ?? new UIRoot3DKinds();
+        // A world before this one may have left without taking its roots off.
+        _kinds.ForgetPresent();
         _putOn = PutOn;
         _forget = Forget;
         _entities = entities;
@@ -51,8 +64,10 @@ internal sealed class UIRoot3DPlacement
     public void Detach()
     {
         TakeOffAll();
+        RemoveLeftPlaces();
         _entries.Clear();
         _maps.Clear();
+        _mapOf.Clear();
         HearComponents(false);
         _entities.EntityAdded -= OnEntityAdded;
         _entities.EntityRemoved -= OnEntityRemoved;
@@ -79,6 +94,8 @@ internal sealed class UIRoot3DPlacement
             TakeOffStale(entity);
             PutOn(entity);
         }
+
+        RemoveLeftPlaces();
     }
 
     /// <summary>The maps of <paramref name="code"/> from now on: the roots of code gone taken off their entities, the new
@@ -89,6 +106,7 @@ internal sealed class UIRoot3DPlacement
         TakeOffAll();
         _entries.Clear();
         _maps.Clear();
+        _mapOf.Clear();
         _keysGiven.Clear();
         foreach (var assembly in code)
         {
@@ -98,21 +116,22 @@ internal sealed class UIRoot3DPlacement
         HearComponents(_entries.Exists(static entry => entry.ChoosesByComponent));
     }
 
-    /// <summary>The maps' roots put on every entity they go on in the world.</summary>
+    /// <summary>The maps' roots put on every entity they go on in the world; a plate put back stands at the place its
+    /// code's plate left, and the places no plate took back are removed.</summary>
     public void PutOnAll()
     {
-        if (_entries.Count == 0)
+        if (_entries.Count > 0)
         {
-            return;
-        }
-
-        foreach (var scene in _entities.Scenes)
-        {
-            foreach (var root in scene.RootEntities)
+            foreach (var scene in _entities.Scenes)
             {
-                root.TraverseByLayer(_putOn);
+                foreach (var root in scene.RootEntities)
+                {
+                    root.TraverseByLayer(_putOn);
+                }
             }
         }
+
+        RemoveLeftPlaces();
     }
 
     /// <summary>Whether it hears the world's component changes: only while a plate is chosen by a component.</summary>
@@ -178,6 +197,7 @@ internal sealed class UIRoot3DPlacement
             }
 
             _entries.Add(entry);
+            _mapOf[entry] = map;
         }
     }
 
@@ -292,7 +312,7 @@ internal sealed class UIRoot3DPlacement
 
         foreach (var plate in plates)
         {
-            entity.RemoveComponent(plate);
+            TakeOff(entity, plate);
         }
     }
 
@@ -309,7 +329,8 @@ internal sealed class UIRoot3DPlacement
             var plate = plates[index];
             if (!GoesOn(plate.GetType(), entity))
             {
-                entity.RemoveComponent(plate);
+                LeavePlaceOf(plate);
+                TakeOff(entity, plate);
                 plates.RemoveAt(index);
             }
         }
@@ -366,6 +387,11 @@ internal sealed class UIRoot3DPlacement
             try
             {
                 plate = (UIRoot3D)Activator.CreateInstance(entry.Root);
+                if (entry.Kind != null)
+                {
+                    plate.Kind = entry.Kind;
+                }
+
                 entity.AddComponent(plate);
             }
             catch (Exception exception)
@@ -388,7 +414,61 @@ internal sealed class UIRoot3DPlacement
             }
 
             plates.Add(plate);
+            StandAtPlace(entity, plate);
+            if (plate.Kind is { } kind)
+            {
+                _countedIn[plate] = kind;
+                _kinds.Count(kind, _mapOf[entry].Phrases, 1);
+            }
         }
+    }
+
+    // The plate stood at its place under its entity: the one its model's edits keep or its code's plate left, or one made
+    // where the plate's markup puts it.
+    private void StandAtPlace(Entity entity, UIRoot3D plate)
+    {
+        var key = plate.GetType().FullName;
+        var place = ControlsPlace.Find(entity, key);
+        // A place already given up is still under its entity, and leaves it with the next frame.
+        if (place != null && !_entities.IsBeingRemoved(place))
+        {
+            _left.Remove(place);
+            plate.StandOn(place, false);
+        }
+        else
+        {
+            plate.StandOn(ControlsPlace.MakeUnder(entity, key), true);
+        }
+    }
+
+    // A plate this placement put taken off its entity, and out of its kind's count.
+    private void TakeOff(Entity entity, UIRoot3D plate)
+    {
+        entity.RemoveComponent(plate);
+        if (_countedIn.Remove(plate, out var kind))
+        {
+            _kinds.Count(kind, null, -1);
+        }
+    }
+
+    // The code that put the plate gone, a place made only where that code put it goes with it; one its model keeps stays.
+    private void LeavePlaceOf(UIRoot3D plate)
+    {
+        if (plate.Anchor.GetComponent<ControlsPlace>() is { IsSaved: false })
+        {
+            _left.Add(plate.Anchor);
+        }
+    }
+
+    // The places left that no plate put back took again, removed.
+    private void RemoveLeftPlaces()
+    {
+        foreach (var place in _left)
+        {
+            _entities.RemoveEntity(place);
+        }
+
+        _left.Clear();
     }
 
     private void TakeOffAll()
@@ -397,7 +477,8 @@ internal sealed class UIRoot3DPlacement
         {
             foreach (var plate in placed.Value)
             {
-                placed.Key.RemoveComponent(plate);
+                LeavePlaceOf(plate);
+                TakeOff(placed.Key, plate);
             }
         }
 

@@ -110,7 +110,7 @@ public class ElementTool : ICanvasTool
     public void Render(IDrawingSession session, InfiniteCanvas canvas)
     {
         // Only an outline while it is being dragged out: the control itself does not exist yet, and a picture of one
-        // would be a second way of drawing it that has to be kept looking like the first.
+        // would be a second way of drawing it that has to go on looking like the first.
         if (_box is not { } box || canvas.SelectionBrush == null) return;
 
         session.DrawRectangle(null, canvas.ToScreen(box), new Pen(canvas.SelectionBrush));

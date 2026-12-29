@@ -45,10 +45,6 @@ public class RectanglePayload(Brush brush, Rect destinationRect, CornerRadius co
     /// that is where the component is known; the batch carries it to the shader.</summary>
     public bool AntiAlias { get; init; } = true;
 
-    // The FRAME: a border of its own thickness on each side, drawn INSIDE the rect. Not a pen - a pen is one width
-    // centered on a contour, and four different widths are not a contour offset at all. Fill and frame ride in the SAME
-    // instance on purpose: drawn as two shapes they share an outline, and both anti-alias it, which composites to a
-    // dark hairline all the way round (what the old CombinedGeometry ring did).
     private readonly Brush _borderBrush;
 
     public Brush BorderBrush => _borderBrush?.Snapshot;
@@ -87,12 +83,20 @@ public class RectanglePayload(Brush brush, Rect destinationRect, CornerRadius co
         BorderThickness = borderThickness;
     }
 
+    public FigurePart Part { get; init; }
+
+    internal bool IsOutlineAlone => Part is FigurePart.Outline or FigurePart.OutlineOverFill;
+
+    internal bool IsBorderAlone => IsOutlineAlone && HasFrame;
+
+    internal Brush BodyBrush => IsOutlineAlone && !HasFrame ? null : _brush;
+
     public bool RequiresBufferRebuild(IRenderCachePolicy newState)
     {
         if (newState is not RectanglePayload payload) return true;
 
         return DestinationRect != payload.DestinationRect || CornerRadius != payload.CornerRadius
-            || !BorderThickness.Equals(payload.BorderThickness);
+            || !BorderThickness.Equals(payload.BorderThickness) || IsOutlineAlone != payload.IsOutlineAlone;
     }
 
     public bool Equals(RectanglePayload other)
@@ -102,7 +106,7 @@ public class RectanglePayload(Brush brush, Rect destinationRect, CornerRadius co
         return Equals(Brush, other.Brush) && DestinationRect.Equals(other.DestinationRect) &&
                CornerRadius.Equals(other.CornerRadius) && Equals(Pen, other.Pen) && AntiAlias == other.AntiAlias &&
                Equals(BorderBrush, other.BorderBrush) && BorderThickness.Equals(other.BorderThickness) &&
-               ReferenceEquals(Placement, other.Placement);
+               Part == other.Part && ReferenceEquals(Placement, other.Placement);
     }
 
     public override bool Equals(object obj)
@@ -116,6 +120,6 @@ public class RectanglePayload(Brush brush, Rect destinationRect, CornerRadius co
     public override int GetHashCode()
     {
         return HashCode.Combine(Brush, DestinationRect, CornerRadius, Pen, AntiAlias, BorderBrush, BorderThickness,
-            Placement);
+            HashCode.Combine(Placement, Part));
     }
 }

@@ -7,7 +7,6 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Media.Drawings;
 using Adamantium.UI.Core.Media.Imaging;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UITests.Printing;
 
@@ -72,6 +71,6 @@ internal static class PrintFormSamples
             pixels[at + 3] = 255;
         }
 
-        return new BitmapSource(4, 4, 1, 1, (SurfaceFormat)Format.R8G8B8A8_UNORM, pixels);
+        return new BitmapSource(4, 4, 1, 1, SurfaceFormat.R8G8B8A8.UNorm, pixels);
     }
 }

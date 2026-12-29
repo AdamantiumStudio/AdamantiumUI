@@ -6,7 +6,6 @@ using Adamantium.UI.Controls.Adorners;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Graphics;
 using Adamantium.UI.Rendering;
-using Adamantium.Vulkan.Core;
 
 namespace Adamantium.UI.EntityServices;
 
@@ -40,7 +39,6 @@ public class AdornerRenderProcessor : EntityProcessor<WindowRenderService>, IRec
             return;
         }
 
-        _cache.DisposeUnits();
         _cache.DisposeDeviceResources();
         _factory.Dispose();
         _cache = null;
@@ -136,7 +134,8 @@ public class AdornerRenderProcessor : EntityProcessor<WindowRenderService>, IRec
         if (!a.ThemeApplied)
         {
             a.ThemeApplied = true;
-            if (UIApplication.Current?.ThemeManager is { CurrentTheme: { } theme } manager)
+            // The theme of what it decorates: a window's is its application's, a scene plate's the scene's own.
+            if (a.AdornedElement.UIContext?.ThemeManager is { CurrentTheme: { } theme } manager)
                 manager.ApplyTheme(theme, a);
         }
 
@@ -167,11 +166,7 @@ public class AdornerRenderProcessor : EntityProcessor<WindowRenderService>, IRec
 
         var window = AssociatedService.Window;
         var scale = AssociatedService.RenderScale;
-        var scissor = new Rect2D
-        {
-            Offset = new Offset2D(),
-            Extent = new Extent2D { Width = (uint)(window.ClientWidth * scale), Height = (uint)(window.ClientHeight * scale) }
-        };
+        var scissor = new Rectangle<int>(0, 0, (int)(window.ClientWidth * scale), (int)(window.ClientHeight * scale));
         AssociatedService.GraphicsDevice.SetScissors(scissor);
         _cache.Render(AssociatedService.GraphicsDevice, scissor);
     }

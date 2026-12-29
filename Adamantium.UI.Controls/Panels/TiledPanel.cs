@@ -865,6 +865,8 @@ public class TiledPanel : Panel, IDropGapPanel
             _gapCard = Owner?.DropPlaceholderTemplate?.Build(this).RootComponent as UIComponent ?? new Decorators.Border();
             _gapCard.IsHitTestVisible = false;
             AddVisualChild(_gapCard);
+            // A logical child: the theme's {ThemeResource} and {ResourceReference} in it find their theme and resources.
+            AddLogicalChild(_gapCard);
         }
 
         return (IMeasurableComponent)_gapCard;

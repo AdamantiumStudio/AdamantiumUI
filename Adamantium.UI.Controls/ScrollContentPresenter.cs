@@ -15,7 +15,7 @@ namespace Adamantium.UI.Controls;
 /// child by -<see cref="Offset"/> and clipping to the viewport (<see cref="UIComponent.ClipToBounds"/> -&gt; a
 /// renderer scissor). A virtualizing panel can replace it later by implementing the same seam.
 /// </summary>
-public class ScrollContentPresenter : ContentPresenter, IScrollableContent
+public class ScrollContentPresenter : ContentPresenter, IScrollableContent, IFingerScrolled
 {
     // Pan (touch-style content drag): grab anywhere on the content and drag to scroll, no scrollbars needed. A small
     // threshold keeps a plain click on interactive content from being swallowed as a pan.
@@ -26,14 +26,12 @@ public class ScrollContentPresenter : ContentPresenter, IScrollableContent
     private Vector2<double> _panStartPoint;
     private Vector2<double> _panStartOffset;
 
-    private Pointer _finger;
-    private Vector2<double> _fingerStart;
-    private Vector2<double> _fingerStartOffset;
-    private bool _fingerScrolling;
+    private readonly FingerScroll _finger;
 
     private Size<double> _extent;
     private Size<double> _viewport;
     private Vector2<double> _offset;
+    private Vector2<double> _end;
     private readonly PanInertia _inertia;
 
     // How far past its end the content is shown, pulled there by a hand or run there by a flick: on top of the offset,
@@ -113,11 +111,7 @@ public class ScrollContentPresenter : ContentPresenter, IScrollableContent
         ClipToBounds = true;
         // (Focusable=false comes from ContentPresenter's metadata override - a passive presenter is never a focus target.)
 
-        // A finger is watched whatever took its press: one that began on a button still scrolls.
-        AddHandler(PointerEvents.PointerPressedEvent, new PointerPressedEventHandler(OnFingerPressed), handledEventsToo: true);
-        AddHandler(PointerEvents.PointerMovedEvent, new PointerEventHandler(OnFingerMoved), handledEventsToo: true);
-        AddHandler(PointerEvents.PointerReleasedEvent, new PointerReleasedEventHandler(OnFingerReleased), handledEventsToo: true);
-        AddHandler(PointerEvents.PointerCanceledEvent, new PointerEventHandler(OnFingerGone), handledEventsToo: true);
+        _finger = new FingerScroll(this, _inertia);
         AddHandler(PointerEvents.PointerCaptureLostEvent, new PointerEventHandler(OnPanCaptureLost));
     }
 
@@ -142,6 +136,8 @@ public class ScrollContentPresenter : ContentPresenter, IScrollableContent
     public bool CanScrollHorizontally { get; set; } = true;
 
     public bool CanScrollVertically { get; set; } = true;
+
+    public bool FollowsEnd { get; set; }
 
     /// <summary>Which axes a content drag pans (set by the <see cref="ScrollViewer"/>). None = drag does nothing.</summary>
     public PanningMode PanningMode { get; set; } = PanningMode.None;
@@ -263,7 +259,7 @@ public class ScrollContentPresenter : ContentPresenter, IScrollableContent
     {
         base.OnPointerPressed(e);
 
-        // A finger scrolls by its own rule (OnFingerPressed). The middle button drags along the axes with somewhere to
+        // A finger scrolls by its own rule (FingerScroll). The middle button drags along the axes with somewhere to
         // go, wherever the press lands; the left one only where PanningMode lets it, since it selects and clicks.
         var middle = e.ChangedButton == MouseButtons.Middle && IsMiddleButtonPanEnabled &&
                      Scrollable(Vector2<double>.One) != Vector2<double>.Zero;
@@ -294,7 +290,7 @@ public class ScrollContentPresenter : ContentPresenter, IScrollableContent
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
-        if (!_panPressed || ReferenceEquals(e.Pointer, _finger)) return;
+        if (!_panPressed || _finger.Follows(e.Pointer)) return;
 
         var middle = _panButton == MouseButtons.Middle;
         var taken = ReferenceEquals(e.Pointer.Captured, this);
@@ -350,119 +346,15 @@ public class ScrollContentPresenter : ContentPresenter, IScrollableContent
         e.Handled = true;
     }
 
-    // --- A finger: scrolls along the axes that have somewhere to go, taking the finger from what it began on ---
+    // --- A finger: FingerScroll reads it, and scrolls by these ---
 
-    private void OnFingerPressed(object sender, PointerPressedEventArgs e)
-    {
-        // A second finger leaves the first one's scroll alone. A first finger whose lift went elsewhere - an outer scroll
-        // area took it, or it lifted outside - is gone from the surface, and the new one replaces it.
-        if (!IsTouchScrollEnabled || e.Pointer.Type != PointerType.Touch ||
-            _finger != null && (UIContext?.Pointers.Pointers ?? []).Contains(_finger))
-        {
-            return;
-        }
+    Vector2<double> IFingerScrolled.LimitToScrollable(Vector2<double> drag) => Scrollable(drag);
 
-        _inertia.Stop();
-        _inertia.ResetTracking();
-        _finger = e.Pointer;
-        _fingerStart = e.GetPosition(this);
-        _fingerStartOffset = HandOffset();
-        _fingerScrolling = false;
-    }
+    Vector2<double> IFingerScrolled.GetHandOffset() => HandOffset();
 
-    private void OnFingerMoved(object sender, PointerEventArgs e)
-    {
-        if (!ReferenceEquals(e.Pointer, _finger))
-        {
-            return;
-        }
+    void IFingerScrolled.ShowByHand(Vector2<double> wanted) => ShowByHand(wanted);
 
-        if (e.Pointer.IsInGesture)
-        {
-            _fingerStart = e.GetPosition(this);
-            _fingerStartOffset = HandOffset();
-            _inertia.ResetTracking();
-            return;
-        }
-
-        if (!_fingerScrolling)
-        {
-            // What takes the finger's moves itself - a slider's thumb, a text selection, a carried row, a scroll area
-            // inside this one that took it first - keeps the gesture; so does what a held finger holds.
-            if (e.Handled || e.Pointer.IsHolding ||
-                e.Pointer.Captured is ScrollContentPresenter inner && !ReferenceEquals(inner, this))
-            {
-                _finger = null;
-                SpringBack();
-                return;
-            }
-
-            if (!PlatformSettings.ExceedsDragThreshold(Scrollable(e.GetPosition(this) - _fingerStart), this))
-            {
-                return;
-            }
-
-            // Taken from what the finger began on: a button lets go of the press and is not clicked.
-            _fingerScrolling = true;
-            e.Pointer.Capture(this);
-        }
-
-        ShowByHand(_fingerStartOffset - Scrollable(e.GetPosition(this) - _fingerStart));
-        _inertia.Track(e.Timestamp);
-        e.Handled = true;
-    }
-
-    private void OnFingerReleased(object sender, PointerReleasedEventArgs e)
-    {
-        if (!ReferenceEquals(e.Pointer, _finger))
-        {
-            return;
-        }
-
-        var scrolled = _fingerScrolling;
-        _finger = null;
-        _fingerScrolling = false;
-        if (!scrolled)
-        {
-            SpringBack();
-            return;
-        }
-
-        e.Handled = true;   // a scroll, not a tap
-        if (ReferenceEquals(e.Pointer.Captured, this)) e.Pointer.Capture(null);
-        LetGo(e.Timestamp);
-    }
-
-    private void OnFingerGone(object sender, PointerEventArgs e)
-    {
-        if (!ReferenceEquals(e.Pointer, _finger)) return;
-
-        _finger = null;
-        _fingerScrolling = false;
-        SpringBack();
-    }
-
-    /// <summary>Whether <paramref name="pointer"/> may carry <paramref name="element"/> - a dragged row, a tab - now. The
-    /// mouse and a pen always may. A finger may once it holds, or where no scroll area around the element could scroll
-    /// under it: until then, the finger's move is a scroll.</summary>
-    internal static bool LetsFingerCarry(Pointer pointer, IUIComponent element)
-    {
-        if (pointer.Type != PointerType.Touch || pointer.IsHolding)
-        {
-            return true;
-        }
-
-        for (var at = element?.VisualParent; at != null; at = at.VisualParent)
-        {
-            if (at is ScrollContentPresenter { IsTouchScrollEnabled: true } presenter &&
-                presenter.Scrollable(Vector2<double>.One) != Vector2<double>.Zero)
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
+    void IFingerScrolled.LetGo(uint timestamp) => LetGo(timestamp);
 
     // A drag along the axes this content can actually move on; the others stay put.
     private Vector2<double> Scrollable(Vector2<double> drag)
@@ -476,7 +368,7 @@ public class ScrollContentPresenter : ContentPresenter, IScrollableContent
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
-        if (e.ChangedButton != _panButton || ReferenceEquals(e.Pointer, _finger))
+        if (e.ChangedButton != _panButton || _finger.Follows(e.Pointer))
         {
             return;
         }
@@ -508,7 +400,7 @@ public class ScrollContentPresenter : ContentPresenter, IScrollableContent
     // the pan began as well, since the press already stopped a spring-back where it stood.
     private void OnPanCaptureLost(object sender, PointerEventArgs e)
     {
-        if (!ReferenceEquals(e.Source, this) || !_panPressed || ReferenceEquals(e.Pointer, _finger)) return;
+        if (!ReferenceEquals(e.Source, this) || !_panPressed || _finger.Follows(e.Pointer)) return;
 
         _panPressed = false;
         _isPanning = false;
@@ -581,6 +473,8 @@ public class ScrollContentPresenter : ContentPresenter, IScrollableContent
         {
             // The virtualizing panel arranges at absolute slots: keep it viewport-sized and slide it by the offset, so a
             // scroll is one translation here.
+            var followed = StayAtEnd(_inner.Offset);
+            if (followed != _inner.Offset) _inner.SetOffset(followed);
             var offset = _inner.Offset;
             _lastTranslatedInnerOffset = offset;   // so OnInnerMetricsChanged only re-invalidates on a REAL offset change
             if (VisualChildren.FirstOrDefault() is IMeasurableComponent inner)
@@ -596,7 +490,7 @@ public class ScrollContentPresenter : ContentPresenter, IScrollableContent
             return finalSize;
         }
 
-        _offset = ClampOffset(_offset, _extent, finalSize);
+        _offset = ClampOffset(StayAtEnd(_offset), _extent, finalSize);
 
         if (VisualChildren.FirstOrDefault() is IMeasurableComponent content)
         {
@@ -641,7 +535,7 @@ public class ScrollContentPresenter : ContentPresenter, IScrollableContent
     // The panel found left the content - its item's container went with a source replaced - while nothing measures this
     // presenter again soon, in a closed popup: let go of it at once, or it keeps what it showed, and through it the
     // items, alive. The next measure, which the content changing asks for anyway, finds the panel there is; asking for
-    // one here would put a presenter going with that container into a closed popup's layout queue, kept there.
+    // one here would put a presenter going with that container into a closed popup's layout queue, held there.
     private void OnInnerDetached(object sender, VisualTreeAttachmentEventArgs e)
     {
         if (ReferenceEquals(sender, _inner))
@@ -650,7 +544,7 @@ public class ScrollContentPresenter : ContentPresenter, IScrollableContent
         }
     }
 
-    // Back with its content, as a page kept between visits is, and measured as it left: nothing would find the panel
+    // Back with its content, as a page cached between visits is, and measured as it left: nothing would find the panel
     // again.
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
@@ -672,7 +566,7 @@ public class ScrollContentPresenter : ContentPresenter, IScrollableContent
     {
         // Re-translate after the panel re-clamps its offset, but only on a real change: this also fires from the panel's
         // own arrange and would loop.
-        if (Delegating && _inner.Offset != _lastTranslatedInnerOffset) InvalidateArrange();
+        if (Delegating && (_inner.Offset != _lastTranslatedInnerOffset || FollowsEnd && End() != _end)) InvalidateArrange();
         if (Delegating && !_measuring && ContentInSlot(_measuredSlot) != _answered) InvalidateMeasure();
         RaiseMetricsChanged();
     }
@@ -680,6 +574,40 @@ public class ScrollContentPresenter : ContentPresenter, IScrollableContent
     private Size<double> ContentInSlot(Size<double> slot) => new(
         double.IsInfinity(slot.Width) ? _inner.Extent.Width : Math.Min(_inner.Extent.Width, slot.Width),
         double.IsInfinity(slot.Height) ? _inner.Extent.Height : Math.Min(_inner.Extent.Height, slot.Height));
+
+    private Vector2<double> End() =>
+        ClampOffset(new Vector2<double>(double.MaxValue, double.MaxValue), Extent, _viewport);
+
+    private Vector2<double> StayAtEnd(Vector2<double> offset)
+    {
+        var before = _end;
+        _end = End();
+        if (!FollowsEnd || _end == before) return offset;
+
+        // Shown to the end it had, or on its way there, the content goes on to the end it has; taken back from it, it stays.
+        var aim = _inertia.Target;
+        var velocity = _inertia.Velocity;
+        var left = CanScrollVertically
+            ? IsLeft(aim.Y, velocity.Y, before.Y, _end.Y)
+            : IsLeft(aim.X, velocity.X, before.X, _end.X);
+        if (left) return offset;
+
+        var followed = CanScrollVertically
+            ? new Vector2<double>(offset.X, _end.Y)
+            : new Vector2<double>(_end.X, offset.Y);
+        if (_inertia.IsActive && velocity == Vector2<double>.Zero)
+        {
+            _inertia.GlideTo(followed);
+            return offset;
+        }
+
+        _inertia.Stop();
+        LetGoOfStretch();
+        return followed;
+    }
+
+    private static bool IsLeft(double aim, double velocity, double before, double end) =>
+        velocity < 0 || aim < Math.Min(before, end) - 1;
 
     private void RaiseMetricsChanged() => ScrollMetricsChanged?.Invoke(this, EventArgs.Empty);
 

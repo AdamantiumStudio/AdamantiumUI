@@ -14,13 +14,13 @@
 #include "Includes/CurveQuad.fxh"
 
 // The draw's instances, by the kind it draws.
-GeometryInstance* Geometries;
-PatternGeomData* PatternGeometries;
-RectData* Rects;
-EllipseData* Ellipses;
-PolygonData* Polygons;
-HaloRectData* HaloRects;
-HaloLivingData* LivingHalos;
+POINTER_PARAMETER(GeometryInstance, Geometries);
+POINTER_PARAMETER(PatternGeomData, PatternGeometries);
+POINTER_PARAMETER(RectData, Rects);
+POINTER_PARAMETER(EllipseData, Ellipses);
+POINTER_PARAMETER(PolygonData, Polygons);
+POINTER_PARAMETER(HaloRectData, HaloRects);
+POINTER_PARAMETER(HaloLivingData, LivingHalos);
 
 struct PSInput
 {
@@ -57,8 +57,8 @@ float4 RectBatchPS(PSInput input) : SV_Target
 
     if (any(input.Inset > 0.0))
     {
-        float4 bordered = CompositeFillBorder(d, input.Local, input.Half, r4, input.Inset, joinType,
-                                              input.Color, input.StrokeColor, input.Crisp);
+        float4 bordered = CompositeFramed(d, input.Local, input.Half, r4, input.Inset, input.Color, input.StrokeColor,
+                                          input.Crisp);
         return float4(bordered.rgb, bordered.a * clip);
     }
 
@@ -94,7 +94,7 @@ float4 RectBatchPS(PSInput input) : SV_Target
 struct GeometryInstance
 {
     float4x4 Local;   // element local -> SLOT space. Matches Matrix4x4F Local.
-    uint8_t4 Color;   // straight-alpha RGBA in four bytes (opacity folded in by the producer)
+    COLOR_BYTES Color;   // straight-alpha RGBA in four bytes (opacity folded in by the producer)
     float4 Params;    // .x = transform-table slot; .y = opacity slot; .z = ROUNDED CLIP slot (-1 = none); .w spare
 };
 
@@ -109,17 +109,17 @@ struct FillPSInput
 [shader("vertex")]
 FillPSInput InstancedFillVS(UI_VERTEX v, uint instanceId : SV_InstanceID)
 {
-    GeometryInstance* instances = Geometries;
+    POINTER(GeometryInstance) instances = Geometries;
     GeometryInstance inst = instances[instanceId];
     // local -> slot space -> world. The slot matrix lives in the transform table, so a node move rewrites 64 bytes there
     // and every instance under it follows without this buffer being touched (same scheme as the SDF batches).
-    NodeSlot* nodes = Transforms;
+    POINTER(NodeSlot) nodes = Transforms;
     float4 world = mul(mul(float4(v.position, 1.0), inst.Local), nodes[(uint)inst.Params.x].World);
     FillPSInput o;
     o.Position = mul(world, Projection);
     int fillFadeSlot = int(inst.Params.y);
     float fillFade = lerp(1.0, nodes[max(fillFadeSlot, 0)].Params.x, step(0.0, float(fillFadeSlot)));
-    float4 instColor = float4(inst.Color) * (1.0 / 255.0);
+    float4 instColor = COLOR_OF(inst.Color) * (1.0 / 255.0);
     o.Color = float4(instColor.rgb, instColor.a * fillFade);
     o.ClipBox   = ClipShapeBox(inst.Params.z);
     o.ClipRadii = ClipShapeRadii(inst.Params.z);
@@ -140,9 +140,9 @@ float4 InstancedFillPS(FillPSInput input) : SV_Target
 FringePSInput InstancedFringeVS(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
 {
     FringeVertex v = RingCorner(vertexId);
-    GeometryInstance* instances = Geometries;
+    POINTER(GeometryInstance) instances = Geometries;
     GeometryInstance inst = instances[instanceId];
-    NodeSlot* nodes = Transforms;
+    POINTER(NodeSlot) nodes = Transforms;
     float4x4 m = mul(mul(inst.Local, nodes[(uint)inst.Params.x].World), Projection);
 
     FringePSInput o;
@@ -150,7 +150,7 @@ FringePSInput InstancedFringeVS(uint vertexId : SV_VertexID, uint instanceId : S
     o.Position = ExpandFringe(v, m, coverage);
     int fillFadeSlot = int(inst.Params.y);
     float fillFade = lerp(1.0, nodes[max(fillFadeSlot, 0)].Params.x, step(0.0, float(fillFadeSlot)));
-    float4 instColor = float4(inst.Color) * (1.0 / 255.0);
+    float4 instColor = COLOR_OF(inst.Color) * (1.0 / 255.0);
     o.Color = float4(instColor.rgb, instColor.a * fillFade);
     o.Coverage = coverage;
     o.ClipBox   = ClipShapeBox(inst.Params.z);
@@ -177,9 +177,9 @@ float4 InstancedFringePS(FringePSInput input) : SV_Target
 FringePSInput InstancedPatternFringeVS(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
 {
     FringeVertex v = RingCorner(vertexId);
-    PatternGeomData* items = PatternGeometries;
+    POINTER(PatternGeomData) items = PatternGeometries;
     PatternGeomData it = items[instanceId];
-    NodeSlot* nodes = Transforms;
+    POINTER(NodeSlot) nodes = Transforms;
     float4x4 m = mul(mul(it.Local, nodes[(uint)it.Params.w].World), Projection);
 
     FringePSInput o;
@@ -202,8 +202,8 @@ struct RectData
     float4 Bounds;       // NODE-local x, y, w, h (world for slot-0 legacy bakes - identity matrix)
     float4 Params;       // .x = LARGEST corner radius; .y = transform-table slot; .z = no-fringe flag; .w = fade slot
     float4 Radii;        // corner radii: x = TL, y = TR, z = BR, w = BL
-    uint8_t4 Color;       // straight RGBA in four bytes
-    uint8_t4 StrokeColor; // straight stroke RGBA in four bytes (alpha 0 -> no stroke); the BORDER's color when Inset is non-zero
+    COLOR_BYTES Color;       // straight RGBA in four bytes
+    COLOR_BYTES StrokeColor; // straight stroke RGBA in four bytes (alpha 0 -> no stroke); the BORDER's color when Inset is non-zero
     float4 Stroke0;      // width_px, align, dashOn, dashGap
     float4 Stroke1;      // dashOffset, trimStart, trimEnd, flags
     float4 Dash;         // dash runs 2..5 (device px); runs 0 and 1 ride in Stroke0.zw, the count in Stroke1.w
@@ -217,7 +217,7 @@ struct RectData
 [shader("vertex")]
 PSInput RectBatchInstancedVS(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
 {
-    RectData* items = Rects;
+    POINTER(RectData) items = Rects;
     RectData item = items[instanceId];
 
     PSInput o;
@@ -226,7 +226,7 @@ PSInput RectBatchInstancedVS(uint vertexId : SV_VertexID, uint instanceId : SV_I
     // The SDF inputs (Local/Half) keep the RECT's own ORIENTATION, so rounded corners + strokes are correct under
     // rotation, but are measured in DEVICE PIXELS (SlotPixelScale) so one AA width fits both axes even when the slot
     // scales them differently. A slot with no scale gives (1,1) and this is the identity of the old code.
-    NodeSlot* nodes = Transforms;
+    POINTER(NodeSlot) nodes = Transforms;
     float4x4 nodeWorld = nodes[(uint)item.Params.y].World;
     float2 px = SlotPixelScale(nodeWorld);
     float iso = min(px.x, px.y);   // stroke width / radius / dashes are one number: an anisotropic slot has no exact answer
@@ -243,8 +243,8 @@ PSInput RectBatchInstancedVS(uint vertexId : SV_VertexID, uint instanceId : SV_I
     // ancestor.
     float slotAlpha = nodes[(uint)max(item.Params.w, 0.0)].Params.x;
     slotAlpha = lerp(1.0, slotAlpha, step(0.0, item.Params.w));
-    float4 rectFill = float4(item.Color) * (1.0 / 255.0);
-    float4 rectPen = float4(item.StrokeColor) * (1.0 / 255.0);
+    float4 rectFill = COLOR_OF(item.Color) * (1.0 / 255.0);
+    float4 rectPen = COLOR_OF(item.StrokeColor) * (1.0 / 255.0);
     o.Color  = float4(rectFill.rgb, rectFill.a * slotAlpha);
     o.StrokeColor = float4(rectPen.rgb, rectPen.a * slotAlpha);
     o.Stroke0 = float4(widthPx, item.Stroke0.y, item.Stroke0.z * iso, item.Stroke0.w * iso);
@@ -279,77 +279,12 @@ struct EllipsePSInput
     nointerpolation float4 ClipRadii : TEXCOORD7;
 };
 
-float EllipseCutDistance(float2 p, float2 h, float a0, float a1, float kind)
-{
-    float2 p0 = float2(h.x * cos(a0), h.y * sin(a0));   // where the arc starts, in device px
-    float2 p1 = float2(h.x * cos(a1), h.y * sin(a1));   // ...and where it ends
-
-    // Is the fragment inside the swept range? Its parametric angle, wrapped into [0, 2pi) from the start.
-    float t = atan2(p.y * h.x, p.x * h.y);
-    float from = t - a0;
-    from -= 6.28318530718 * floor(from / 6.28318530718);
-    bool within = from <= (a1 - a0);
-
-    if (kind < 1.5)
-    {
-        // SECTOR: the boundary is the two radii. Distance to a SEGMENT (not to the infinite line): past the rim the
-        // nearest point of the boundary is the endpoint itself, which is what keeps the corner where the arc meets the
-        // radius from bleeding outward.
-        float d0 = length(p - p0 * saturate(dot(p, p0) / max(dot(p0, p0), 1e-6)));
-        float d1 = length(p - p1 * saturate(dot(p, p1) / max(dot(p1, p1), 1e-6)));
-        float edge = min(d0, d1);
-        return within ? -edge : edge;
-    }
-
-    // EDGE-TO-EDGE: the boundary is the chord, and the shape is the ellipse on the ARC's side of it. A half-plane, so the
-    // infinite line is the honest distance - the chord's own ends sit on the rim, where the ellipse takes over.
-    float2 chord = p1 - p0;
-    float2 n = normalize(float2(chord.y, -chord.x));       // one of the two normals
-    float2 mid = float2(h.x * cos((a0 + a1) * 0.5), h.y * sin((a0 + a1) * 0.5));   // a point on the arc, to orient it
-    float side = dot(mid - p0, n) >= 0.0 ? 1.0 : -1.0;
-    return -side * dot(p - p0, n);
-}
-
 [shader("fragment")]
 float4 EllipseBatchPS(EllipsePSInput input) : SV_Target
 {
-    float d = SdEllipse(input.Local, input.Half);
-
-    // Sector and segment fills intersect the ellipse with a straight boundary. A sector strokes its closed outline; an
-    // edge-to-edge arc strokes only the ellipse, masked to the swept range.
-    float dStroke = d;
-    float mask = 1.0;
-
-    // A RING is the same trick turned inward: the field MINUS its own inward offset, so the shape is the band between the
-    // outline and a curve `ring` px inside it. That makes a ring gauge geometry rather than a thick stroke - its thickness
-    // stops living in the pen, so the pen is free to outline it - and it composes with the cut below into an annular
-    // sector without either knowing about the other.
-    bool ring = input.Arc.w > 0.0;
-    if (ring)
-    {
-        d = max(d, -(d + input.Arc.w));
-    }
-
-    if (input.Arc.z > 0.5)
-    {
-        d = max(d, EllipseCutDistance(input.Local, input.Half, input.Arc.x, input.Arc.y, input.Arc.z));
-        // A ring's contour is CLOSED whichever way the cut closes it (two arcs and two ends), so it is stroked whole. An
-        // open arc is the one case where the stroke stays on the ellipse and is masked to the sweep instead.
-        if (input.Arc.z > 1.5 && !ring)
-        {
-            // The ends are cut by the two radii - the same wedge a sector is bounded by, used here only as a mask.
-            float dWedge = EllipseCutDistance(input.Local, input.Half, input.Arc.x, input.Arc.y, 1.0);
-            mask = saturate(0.5 - dWedge / EdgeRamp(dWedge, input.Local, 0.0));
-        }
-        else
-        {
-            dStroke = d;
-        }
-    }
-    else if (ring)
-    {
-        dStroke = d;   // a whole ring: two circles, and the stroke follows both
-    }
+    float dStroke;
+    float mask;
+    float d = EllipseFigure(input.Local, input.Half, input.Arc, dStroke, mask);
 
     if (input.Stroke0.z > 0.0 || input.Stroke1.y > 0.0 || input.Stroke1.z < 1.0)   // dashed or trimmed -> arc length
     {
@@ -374,8 +309,8 @@ struct EllipseData
     float4 Bounds;       // NODE-local x, y, w, h (world for slot-0 legacy bakes - identity matrix)
     float4 Params;       // .x = transform-table slot; .y = fade slot (-1 = none); .z = rounded clip slot; .w = the pen's
                          // floor in device px (0 none) (mirrors EllipseItem)
-    uint8_t4 Color;       // straight RGBA in four bytes
-    uint8_t4 StrokeColor; // straight stroke RGBA in four bytes (alpha 0 -> no stroke)
+    COLOR_BYTES Color;       // straight RGBA in four bytes
+    COLOR_BYTES StrokeColor; // straight stroke RGBA in four bytes (alpha 0 -> no stroke)
     float4 Stroke0;      // width_px, align, dashOn, dashGap
     float4 Stroke1;      // dashOffset, trimStart, trimEnd, flags
     float4 Dash;         // dash runs 2..5 (device px); runs 0 and 1 ride in Stroke0.zw, the count in Stroke1.w
@@ -385,14 +320,14 @@ struct EllipseData
 [shader("vertex")]
 EllipsePSInput EllipseBatchInstancedVS(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
 {
-    EllipseData* items = Ellipses;
+    POINTER(EllipseData) items = Ellipses;
     EllipseData item = items[instanceId];
 
     EllipsePSInput o;
     float2 corner = float2(vertexId & 1u, (vertexId >> 1u) & 1u);
     // Node-local -> world via the transform table (slot 0 = identity), and the SDF inputs in DEVICE PIXELS - same
     // scheme, and same reason, as RectBatchInstancedVS (see SlotPixelScale).
-    NodeSlot* nodes = Transforms;
+    POINTER(NodeSlot) nodes = Transforms;
     float4x4 nodeWorld = nodes[(uint)item.Params.x].World;
     float2 px = SlotPixelScale(nodeWorld);
     float iso = min(px.x, px.y);
@@ -407,14 +342,14 @@ EllipsePSInput EllipseBatchInstancedVS(uint vertexId : SV_VertexID, uint instanc
     // The element's fade, read inline with an unsigned index - see the rect pass for why this is not a helper.
     float fade = nodes[(uint)max(item.Params.y, 0.0)].Params.x;
     fade = lerp(1.0, fade, step(0.0, item.Params.y));
-    float4 fill = float4(item.Color) * (1.0 / 255.0);
-    float4 pen = float4(item.StrokeColor) * (1.0 / 255.0);
+    float4 fill = COLOR_OF(item.Color) * (1.0 / 255.0);
+    float4 pen = COLOR_OF(item.StrokeColor) * (1.0 / 255.0);
     o.Color  = float4(fill.rgb, fill.a * fade);
     o.StrokeColor = float4(pen.rgb, pen.a * fade);
     o.Stroke0 = float4(widthPx, item.Stroke0.y, item.Stroke0.z * iso, item.Stroke0.w * iso);
     o.Stroke1 = float4(item.Stroke1.x * iso, item.Stroke1.y, item.Stroke1.z, item.Stroke1.w);
     o.Dash = item.Dash * iso;
-    o.Arc = item.Arc;   // angles are angles: no pixel scale applies to them
+    o.Arc = float4(item.Arc.xyz, item.Arc.w * iso);   // angles are angles; the ring's thickness is a length
     o.ClipBox   = ClipShapeBox(item.Params.z);
     o.ClipRadii = ClipShapeRadii(item.Params.z);
     return o;
@@ -428,8 +363,8 @@ struct PolygonData
 {
     float4 Bounds;       // NODE-local x, y, w, h (world for slot-0 bakes)
     float4 Params;       // .x = transform-table slot; .y = CORNERS (3 and up); .z = ring thickness in device px; .w = start angle (RADIANS)
-    uint8_t4 Color;       // straight RGBA in four bytes
-    uint8_t4 StrokeColor; // straight stroke RGBA in four bytes (alpha 0 -> no stroke)
+    COLOR_BYTES Color;       // straight RGBA in four bytes
+    COLOR_BYTES StrokeColor; // straight stroke RGBA in four bytes (alpha 0 -> no stroke)
     float4 Stroke0;      // width_px, align, dashOn, dashGap
     float4 Stroke1;      // dashOffset, trimStart, trimEnd, flags
     float4 Dash;         // dash runs 2..5 (device px)
@@ -455,12 +390,12 @@ struct PolygonPSInput
 [shader("vertex")]
 PolygonPSInput PolygonBatchInstancedVS(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
 {
-    PolygonData* items = Polygons;
+    POINTER(PolygonData) items = Polygons;
     PolygonData item = items[instanceId];
 
     PolygonPSInput o;
     float2 corner = float2(vertexId & 1u, (vertexId >> 1u) & 1u);
-    NodeSlot* nodes = Transforms;
+    POINTER(NodeSlot) nodes = Transforms;
     float4x4 nodeWorld = nodes[(uint)item.Params.x].World;
     float2 px = SlotPixelScale(nodeWorld);
     float iso = min(px.x, px.y);
@@ -473,12 +408,12 @@ PolygonPSInput PolygonBatchInstancedVS(uint vertexId : SV_VertexID, uint instanc
     o.Half   = item.Bounds.zw * 0.5 * px;
     o.Local  = (corner - 0.5) * item.Bounds.zw * px + (corner * 2.0 - 1.0) * outsetPx;
 
-    // The element's alpha from its opacity slot, kept in the clip field (see PolygonItem.Clip); -1 means no fading
+    // The element's alpha from its opacity slot, stored in the clip field (see PolygonItem.Clip); -1 means no fading
     // ancestor.
     int polyFadeSlot = (int)item.Clip.y;
     float polyFade = polyFadeSlot < 0 ? 1.0 : nodes[(uint)polyFadeSlot].Params.x;
-    float4 polyFill = float4(item.Color) * (1.0 / 255.0);
-    float4 polyPen = float4(item.StrokeColor) * (1.0 / 255.0);
+    float4 polyFill = COLOR_OF(item.Color) * (1.0 / 255.0);
+    float4 polyPen = COLOR_OF(item.StrokeColor) * (1.0 / 255.0);
     o.Color  = float4(polyFill.rgb, polyFill.a * polyFade);
     o.StrokeColor = float4(polyPen.rgb, polyPen.a * polyFade);
     o.Stroke0 = float4(widthPx, item.Stroke0.y, item.Stroke0.z * iso, item.Stroke0.w * iso);
@@ -516,7 +451,7 @@ struct HaloRectData
     float4 Params;   // .x corner radius, .y transform slot, .z shape (0 rect, 1 ellipse), .w inner flag
     float4 Radii;        // corner radii: x = TL, y = TR, z = BR, w = BL
     float4 Band;     // .xy offset, .z spread, .w softness - slot units
-    uint8_t4 Color;  // straight RGBA in four bytes, the same four Adamantium.Mathematics.Color holds on the CPU side
+    COLOR_BYTES Color;  // straight RGBA in four bytes, the same four Adamantium.Mathematics.Color holds on the CPU side
     float4 Field;    // .x = the distance range a SAMPLED field encodes, slot units (0 for an analytic shape);
                      // .y = the ROUNDED CLIP's slot, .z = the OPACITY slot (-1 = none for either); .w spare
 };
@@ -531,7 +466,7 @@ struct HaloPSInput
     nointerpolation uint InstId : TEXCOORD4;
     nointerpolation float4 ClipBox   : TEXCOORD5;   // the ancestor's rounded clip, fetched in the VERTEX stage
     nointerpolation float4 ClipRadii : TEXCOORD6;
-    // ...and the element's alpha from its opacity slot. Without it a band kept whatever alpha it was BAKED with, so a
+    // ...and the element's alpha from its opacity slot. Without it a band held whatever alpha it was BAKED with, so a
     // fading ancestor reached it only through a re-bake - which a replayed frame never asks for. On screen that read as
     // "the glow does not fade until the window is clicked away", because THAT forces the walk that re-bakes it.
     nointerpolation float Fade : TEXCOORD7;
@@ -540,12 +475,12 @@ struct HaloPSInput
 [shader("vertex")]
 HaloPSInput HaloRectInstancedVS(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
 {
-    HaloRectData* items = HaloRects;
+    POINTER(HaloRectData) items = HaloRects;
     HaloRectData it = items[instanceId];
 
     HaloPSInput o;
     float2 corner = float2(vertexId & 1u, (vertexId >> 1u) & 1u);
-    NodeSlot* nodes = Transforms;
+    POINTER(NodeSlot) nodes = Transforms;
     float4x4 nodeWorld = nodes[(uint)it.Params.y].World;
     float2 px = SlotPixelScale(nodeWorld);
     float iso = min(px.x, px.y);
@@ -606,7 +541,7 @@ float HaloFieldDistance(float2 p, float2 half, float rangePx, float inflate, out
 [shader("fragment")]
 float4 HaloRectPS(HaloPSInput input) : SV_Target
 {
-    HaloRectData* items = HaloRects;
+    POINTER(HaloRectData) items = HaloRects;
     HaloRectData it = items[input.InstId];
 
     float isEllipse = it.Params.z;
@@ -647,7 +582,7 @@ float4 HaloRectPS(HaloPSInput input) : SV_Target
     // A sampled band also fades out as the field runs out of range - see HaloFieldDistance.
     a *= lerp(1.0, bandFade, sampled);
 
-    float4 color = float4(it.Color) * (1.0 / 255.0);
+    float4 color = COLOR_OF(it.Color) * (1.0 / 255.0);
     color.a *= saturate(a) * input.Fade * ClipCoverage(input.Position.xy, input.ClipBox, input.ClipRadii);
     return color;
 }
@@ -661,22 +596,22 @@ struct HaloLivingData
     float4 Radii;        // corner radii: x = TL, y = TR, z = BR, w = BL
     float4 Band;      // .z spread, .w softness - slot units
     float4 Field;     // .x field range, .y turbulence, .z flow, .w detail
-    uint8_t4 Color;   // used when the palette is empty - straight RGBA in four bytes
+    COLOR_BYTES Color;   // used when the palette is empty - straight RGBA in four bytes
     float4 Ramp;      // .x = valid palette stops; .y = the ROUNDED CLIP's slot, or -1; .zw spare
-    uint8_t4 Stop0; uint8_t4 Stop1; uint8_t4 Stop2; uint8_t4 Stop3;   // the palette, four bytes each
-    uint8_t4 Stop4; uint8_t4 Stop5; uint8_t4 Stop6; uint8_t4 Stop7;
+    COLOR_BYTES Stop0; COLOR_BYTES Stop1; COLOR_BYTES Stop2; COLOR_BYTES Stop3;   // the palette, four bytes each
+    COLOR_BYTES Stop4; COLOR_BYTES Stop5; COLOR_BYTES Stop6; COLOR_BYTES Stop7;
     float4 Offsets0; float4 Offsets1;
 };
 
 [shader("vertex")]
 HaloPSInput HaloLivingVS(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
 {
-    HaloLivingData* items = LivingHalos;
+    POINTER(HaloLivingData) items = LivingHalos;
     HaloLivingData it = items[instanceId];
 
     HaloPSInput o;
     float2 corner = float2(vertexId & 1u, (vertexId >> 1u) & 1u);
-    NodeSlot* nodes = Transforms;
+    POINTER(NodeSlot) nodes = Transforms;
     float4x4 nodeWorld = nodes[(uint)it.Params.y].World;
     float2 px = SlotPixelScale(nodeWorld);
     float iso = min(px.x, px.y);
@@ -705,10 +640,10 @@ HaloPSInput HaloLivingVS(uint vertexId : SV_VertexID, uint instanceId : SV_Insta
 float4 LivingPalette(HaloLivingData it, float t)
 {
     float count = it.Ramp.x;
-    float4 colors[8] = { float4(it.Stop0) * (1.0 / 255.0), float4(it.Stop1) * (1.0 / 255.0),
-                          float4(it.Stop2) * (1.0 / 255.0), float4(it.Stop3) * (1.0 / 255.0),
-                          float4(it.Stop4) * (1.0 / 255.0), float4(it.Stop5) * (1.0 / 255.0),
-                          float4(it.Stop6) * (1.0 / 255.0), float4(it.Stop7) * (1.0 / 255.0) };
+    float4 colors[8] = { COLOR_OF(it.Stop0) * (1.0 / 255.0), COLOR_OF(it.Stop1) * (1.0 / 255.0),
+                          COLOR_OF(it.Stop2) * (1.0 / 255.0), COLOR_OF(it.Stop3) * (1.0 / 255.0),
+                          COLOR_OF(it.Stop4) * (1.0 / 255.0), COLOR_OF(it.Stop5) * (1.0 / 255.0),
+                          COLOR_OF(it.Stop6) * (1.0 / 255.0), COLOR_OF(it.Stop7) * (1.0 / 255.0) };
     float offsets[8] = { it.Offsets0.x, it.Offsets0.y, it.Offsets0.z, it.Offsets0.w,
                          it.Offsets1.x, it.Offsets1.y, it.Offsets1.z, it.Offsets1.w };
 
@@ -726,7 +661,7 @@ float4 LivingPalette(HaloLivingData it, float t)
 [shader("fragment")]
 float4 HaloLivingPS(HaloPSInput input) : SV_Target
 {
-    HaloLivingData* items = LivingHalos;
+    POINTER(HaloLivingData) items = LivingHalos;
     HaloLivingData it = items[input.InstId];
 
     float isEllipse = it.Params.z;
@@ -776,7 +711,7 @@ float4 HaloLivingPS(HaloPSInput input) : SV_Target
     // brightness - the far end always lands where the band has already faded - so one color is never really seen.
     // Decorrelated, the hues travel across the band independently of how far it happens to be reaching.
     float hue = SimplexNoise(ring * 0.8 + float2(-t * 0.35, t * 0.9)) * 0.5 + 0.5;
-    float4 color = lerp(float4(it.Color) * (1.0 / 255.0), LivingPalette(it, saturate(hue)), step(1.5, it.Ramp.x));
+    float4 color = lerp(COLOR_OF(it.Color) * (1.0 / 255.0), LivingPalette(it, saturate(hue)), step(1.5, it.Ramp.x));
     color.a *= saturate(a) * input.Fade * ClipCoverage(input.Position.xy, input.ClipBox, input.ClipRadii);
     return color;
 }
@@ -796,9 +731,9 @@ struct CurvePSInput
 [shader("vertex")]
 CurvePSInput InstancedCurveFillVS(uint vertexId : SV_VertexID, uint instanceId : SV_InstanceID)
 {
-    GeometryInstance* instances = Geometries;
+    POINTER(GeometryInstance) instances = Geometries;
     GeometryInstance inst = instances[instanceId];
-    NodeSlot* nodes = Transforms;
+    POINTER(NodeSlot) nodes = Transforms;
     float4x4 toSlot = mul(inst.Local, nodes[(uint)inst.Params.x].World);
 
     float2 local = CurveQuadCorner(vertexId, toSlot);
@@ -808,7 +743,7 @@ CurvePSInput InstancedCurveFillVS(uint vertexId : SV_VertexID, uint instanceId :
     o.Local = local;
     int fillFadeSlot = int(inst.Params.y);
     float fillFade = lerp(1.0, nodes[max(fillFadeSlot, 0)].Params.x, step(0.0, float(fillFadeSlot)));
-    float4 instColor = float4(inst.Color) * (1.0 / 255.0);
+    float4 instColor = COLOR_OF(inst.Color) * (1.0 / 255.0);
     o.Color = float4(instColor.rgb, instColor.a * fillFade);
     o.ClipBox   = ClipShapeBox(inst.Params.z);
     o.ClipRadii = ClipShapeRadii(inst.Params.z);
@@ -874,7 +809,7 @@ technique Batch
         PixelShader = HaloRectPS;
     }
 
-    // An aura that BREATHES: its reach wanders along the outline and drifts over time, traveling a palette. Kept out of
+    // An aura that BREATHES: its reach wanders along the outline and drifts over time, traveling a palette. Left out of
     // the plain Halo pass so a still band pays nothing for the noise.
     pass HaloLiving
     {

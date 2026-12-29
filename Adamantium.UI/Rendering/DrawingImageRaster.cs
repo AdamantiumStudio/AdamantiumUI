@@ -28,7 +28,7 @@ internal static class DrawingImageRaster
     private static readonly HashSet<DrawingImage> _watched = [];
 
     // Who asked for a bake - the elements to re-record when the palette is repainted, or when a bake is thrown away.
-    // Concurrent: Get runs on the render thread. Weak: an element thrown away with its page must not be kept for the sake
+    // Concurrent: Get runs on the render thread. Weak: an element thrown away with its page must not be held for the sake
     // of a repaint.
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<IUIComponent, object> _owners = new();
 
@@ -84,7 +84,7 @@ internal static class DrawingImageRaster
 
     /// <summary>Throw the bakes away when the PALETTE has been repainted. A drawing is baked to pixels, and the key is
     /// the drawing and the size - not the colors, which live in brushes the palette owns and rewrites in place. So an
-    /// icon baked under one variant kept its pixels under the next, and the chevrons stayed in the color they were
+    /// icon baked under one variant still had its pixels under the next, and the chevrons stayed in the color they were
     /// first drawn in while every vector around them followed.</summary>
     private static void DropStaleBakes(IUIComponent owner)
     {
@@ -270,12 +270,12 @@ internal static class DrawingImageRaster
         }
     }
 
-    // How many sizes of ONE drawing are kept. A drag still walks through keys, and each is a GPU texture, so the set is
+    // How many sizes of ONE drawing stay. A drag still walks through keys, and each is a GPU texture, so the set is
     // bounded: the ones furthest from the size in use now go first, since that is the one being asked for.
-    private const int KeptSizesPerDrawing = 6;
+    private const int MostSizesPerDrawing = 6;
 
     // ...and how many in all, the palettes of every instance showing it together: what a gone instance baked is let go.
-    private const int KeptBakesPerDrawing = KeptSizesPerDrawing * 2;
+    private const int MostBakesPerDrawing = MostSizesPerDrawing * 2;
 
     private static void Evict((DrawingImage Image, int Width, int Height, int Scale, int Slice, int Palette) newest)
     {
@@ -295,7 +295,7 @@ internal static class DrawingImageRaster
         mine.Remove(newest);
         var samePalette = 0;
         foreach (var key in mine) if (key.Palette == newest.Palette) samePalette++;
-        if (mine.Count <= KeptBakesPerDrawing - 1 && samePalette <= KeptSizesPerDrawing - 1)
+        if (mine.Count <= MostBakesPerDrawing - 1 && samePalette <= MostSizesPerDrawing - 1)
         {
             return;
         }
@@ -317,18 +317,18 @@ internal static class DrawingImageRaster
         });
 
         // Let go of from the front until both hold: no more than its share in this palette, nor in all.
-        var kept = mine.Count;
-        for (var i = 0; i < mine.Count && (kept > KeptBakesPerDrawing - 1 || samePalette > KeptSizesPerDrawing - 1); i++)
+        var left = mine.Count;
+        for (var i = 0; i < mine.Count && (left > MostBakesPerDrawing - 1 || samePalette > MostSizesPerDrawing - 1); i++)
         {
             var goes = mine[i];
-            if (kept <= KeptBakesPerDrawing - 1 && goes.Palette != newest.Palette) continue;   // only this palette is over
+            if (left <= MostBakesPerDrawing - 1 && goes.Palette != newest.Palette) continue;   // only this palette is over
 
             if (_baked.TryRemove(goes, out var stale))
             {
                 stale?.Dispose();
             }
 
-            kept--;
+            left--;
             if (goes.Palette == newest.Palette) samePalette--;
         }
 
@@ -444,7 +444,12 @@ internal static class DrawingImageRaster
         // The LOGICAL size lays the host out; the device scale decides how many PIXELS come back. Baking at 1.0 on a
         // 150% display handed the fill a texture two thirds of the resolution it is drawn at - the whole reason a vector
         // source exists is that it does not have to blur.
-        renderer.RequestRender(host, size, key.Scale / 100.0, Colors.Transparent, image => Store(key, image, owner, palette));
+        renderer.RequestRender(host, size, key.Scale / 100.0, Colors.Transparent, image =>
+        {
+            // It listens to the drawing, which would hold it for good.
+            DiscardedVisuals.PublishSubtree(host);
+            Store(key, image, owner, palette);
+        });
     }
 
     // UI thread, once the render thread has drawn and read the bake back.

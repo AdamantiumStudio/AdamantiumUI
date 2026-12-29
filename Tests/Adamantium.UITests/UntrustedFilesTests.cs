@@ -28,7 +28,7 @@ public class UntrustedFilesTests
     }
 
     [Test, Platform("Win")]
-    public void OnWindows_DeviceNamesAndStreams_AreNotKept()
+    public void OnWindows_DeviceNamesAndStreams_AreReplaced()
     {
         Assert.Multiple(() =>
         {
@@ -49,7 +49,7 @@ public class UntrustedFilesTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(safe, Has.Length.EqualTo(FileNames.Limit - 1), "one kept for a device name's '_'");
+            Assert.That(safe, Has.Length.EqualTo(FileNames.Limit - 1), "one reserved for a device name's '_'");
             Assert.That(safe, Does.EndWith(".pdf"));
         });
     }
@@ -84,7 +84,7 @@ public class UntrustedFilesTests
     }
 
     [Test]
-    public void InvisibleTagCharacters_AreNotKept()
+    public void InvisibleTagCharacters_AreReplaced()
     {
         Assert.That(FileNames.MakeSafe("a\U000E0041b.txt", "attachment"), Is.EqualTo("a_b.txt"));
     }

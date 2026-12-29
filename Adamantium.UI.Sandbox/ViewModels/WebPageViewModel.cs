@@ -97,7 +97,7 @@ public partial class WebPageViewModel : TabPageViewModel
     /// <summary>Whether the page's DevTools are shown beside it.</summary>
     [Bindable] private bool _devToolsOpen;
 
-    /// <summary>Whether the page is searched, kept here so the search outlives the view made again.</summary>
+    /// <summary>Whether the page is searched, stored here so the search outlives the view made again.</summary>
     [Bindable] private bool _findOpen;
 
     /// <summary>The text the page is searched for.</summary>

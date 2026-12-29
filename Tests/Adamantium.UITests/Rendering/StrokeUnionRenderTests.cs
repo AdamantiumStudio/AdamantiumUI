@@ -1,3 +1,4 @@
+using System;
 using System.Runtime.InteropServices;
 using Adamantium.Mathematics;
 using Adamantium.UI.Core;
@@ -61,6 +62,35 @@ public class StrokeUnionRenderTests
     }
 
     private static int Alpha(byte[] pixels, int x, int y) => pixels[(y * Dim + x) * 4 + 3];
+
+    // An end is of the shape asked for whatever the corner at the other side of its segment: a miter, longer on its outer
+    // side, cut a concave end short of its bottom.
+    [Test]
+    public void AnEnd_IsTheSame_WhateverTheCorner([Values] PenLineCap cap)
+    {
+        Vector2<double>[] points = [new(40, 130), new(90, 40), new(130, 130), new(190, 40)];
+        var line = new StreamGeometry();
+        line.Open().BeginFigure(points[0], false, false).PolylineLineTo(points[1..], true);
+        var mitered = Render(session => session.DrawGeometry(null, line,
+            new Pen(Brushes.White, 26, penLineJoin: PenLineJoin.Miter, startLineCap: cap, endLineCap: cap)));
+        var beveled = Render(session => session.DrawGeometry(null, line,
+            new Pen(Brushes.White, 26, penLineJoin: PenLineJoin.Bevel, startLineCap: cap, endLineCap: cap)));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(CountDifferentNear(points[0]), Is.LessThan(3), "the start");
+            Assert.That(CountDifferentNear(points[^1]), Is.LessThan(3), "the end");
+        });
+
+        int CountDifferentNear(Vector2<double> end)
+        {
+            var different = 0;
+            for (var y = (int)end.Y - 30; y <= end.Y + 30; y++)
+            for (var x = (int)end.X - 30; x <= end.X + 30; x++)
+                if (Math.Abs(Alpha(mitered, x, y) - Alpha(beveled, x, y)) > 40) different++;
+            return different;
+        }
+    }
 
     // ONE stroke may not blend ANY pixel twice - not at the crossing, and not along the seam where one piece's
     // anti-aliased edge runs over another's body. Checking only the crossing missed exactly that: the order two pieces
@@ -165,7 +195,7 @@ public class StrokeUnionRenderTests
         public Adamantium.Graphics.Core.ITexture CreateTexture(Adamantium.Graphics.Core.TextureDescription description, byte[] pixelData) => throw new System.NotSupportedException();
         public Adamantium.Graphics.Core.ITexture CreateTextureArray(Adamantium.Graphics.Core.TextureDescription description, System.Collections.Generic.IReadOnlyList<byte[]> layers) => throw new System.NotSupportedException();
         public Adamantium.Graphics.Core.ITexture ImportSharedSurface(Adamantium.Graphics.Core.SharedSurfaceDescriptor descriptor) => throw new System.NotSupportedException();
-        public Adamantium.Graphics.Core.IRenderTarget CreateRenderTarget(uint width, uint height, Adamantium.Graphics.Core.MSAALevel msaa, Adamantium.Imaging.SurfaceFormat format, Adamantium.Vulkan.Core.ImageLayout desiredLayout) => throw new System.NotSupportedException();
+        public Adamantium.Graphics.Core.IRenderTarget CreateRenderTarget(uint width, uint height, Adamantium.Graphics.Core.MSAALevel msaa, Adamantium.Imaging.SurfaceFormat format, Adamantium.Graphics.Core.TextureLayout desiredLayout) => throw new System.NotSupportedException();
         public Adamantium.Graphics.Fonts.FontRenderer GetFontRenderer(Adamantium.Graphics.Core.IGraphicsDevice graphicsDevice) => throw new System.NotSupportedException();
     }
 }

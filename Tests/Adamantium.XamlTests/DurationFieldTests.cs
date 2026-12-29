@@ -16,7 +16,7 @@ using NUnit.Framework;
 namespace Adamantium.XamlTests;
 
 /// <summary>A length of time entered part by part, in the theme's own template: the largest part counts everything above
-/// it, the others step round within themselves, parts not shown are kept, the sign, the bounds, and automation.</summary>
+/// it, the others step round within themselves, parts not shown are preserved, the sign, the bounds, and automation.</summary>
 [TestFixture]
 public class DurationFieldTests
 {
@@ -312,7 +312,7 @@ public class DurationFieldTests
     }
 
     [Test]
-    public void TheWordForDays_WaitsForTheDays_ItsRoomKept()
+    public void TheWordForDays_WaitsForTheDays_ItsRoomReserved()
     {
         var field = Shown(new DurationField { Parts = DurationParts.Days | DurationParts.Hours }, focused: false);
         var unit = Literals(field).First(t => t.Classes.Contains("DurationFieldDayUnit"));

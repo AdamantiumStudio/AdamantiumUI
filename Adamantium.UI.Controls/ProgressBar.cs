@@ -4,6 +4,8 @@ using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Controls;
+using Adamantium.UI.Core.Media;
+using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Controls;
 
@@ -20,11 +22,14 @@ public class ProgressBar : RangeBase
 
     public static readonly AdamantiumProperty IsIndeterminateProperty = AdamantiumProperty.Register(
         nameof(IsIndeterminate), typeof(bool), typeof(ProgressBar),
-        new PropertyMetadata(false, PropertyMetadataOptions.AffectsRender));
+        new PropertyMetadata(false, PropertyMetadataOptions.AffectsRender, OnIsIndeterminateChanged));
 
     public static readonly AdamantiumProperty OrientationProperty = AdamantiumProperty.Register(nameof(Orientation),
         typeof(Orientation), typeof(ProgressBar),
         new PropertyMetadata(Orientation.Horizontal, PropertyMetadataOptions.AffectsMeasure));
+
+    public static readonly AdamantiumProperty IndicatorBrushProperty = AdamantiumProperty.Register(
+        nameof(IndicatorBrush), typeof(Brush), typeof(ProgressBar), new PropertyMetadata(null));
 
     static ProgressBar()
     {
@@ -48,6 +53,12 @@ public class ProgressBar : RangeBase
         set => SetValue(OrientationProperty, value);
     }
 
+    public Brush IndicatorBrush
+    {
+        get => GetValue<Brush>(IndicatorBrushProperty);
+        set => SetValue(IndicatorBrushProperty, value);
+    }
+
     /// <summary>The filled fraction, 0..1: (Value - Minimum) / (Maximum - Minimum); 0 when the range is empty.</summary>
     public double Percentage => Maximum > Minimum ? (Value - Minimum) / (Maximum - Minimum) : 0.0;
 
@@ -61,6 +72,8 @@ public class ProgressBar : RangeBase
 
     protected override void OnValueChanged(double oldValue, double newValue) => UpdateIndicator();
 
+    protected override void OnLimitsChanged() => UpdateIndicator();
+
     protected override Size<double> ArrangeOverride(Size<double> finalSize)
     {
         // The bar stretches only along its Orientation: clamp the CROSS axis to the content thickness (DesiredSize) BEFORE
@@ -73,6 +86,12 @@ public class ProgressBar : RangeBase
         var size = base.ArrangeOverride(finalSize);
         UpdateIndicator();   // PART_Track is laid out now, so the fill's pixel width is finally known
         return size;
+    }
+
+    private static void OnIsIndeterminateChanged(AdamantiumComponent component, AdamantiumPropertyChangedEventArgs e)
+    {
+        // The value may have moved on while the fill was not shown.
+        ((ProgressBar)component).UpdateIndicator();
     }
 
     // Sizes the fill to Percentage of the track's main axis. Determinate-only - an indeterminate bar is left to the theme.
@@ -98,7 +117,8 @@ public class ProgressBar : RangeBase
     // settles instead of looping (NaN means "never set yet", so always set the first time).
     private void SetIfChanged(AdamantiumProperty property, double target, double current)
     {
-        if (double.IsNaN(current) || Math.Abs(current - target) > 0.5)
+        var emptied = target == 0 && current != 0;
+        if (double.IsNaN(current) || Math.Abs(current - target) > 0.5 || emptied)
             _indicator.SetValue(property, target);
     }
 

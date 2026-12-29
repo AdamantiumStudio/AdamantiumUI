@@ -12,6 +12,7 @@ using Adamantium.UI.Core;
 using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Media;
 using Adamantium.UI.Extensions;
+using Adamantium.UI.Input;
 using NUnit.Framework;
 using ParagraphStyle = Adamantium.UI.Controls.Text.ParagraphStyle;
 using CharacterStyle = Adamantium.UI.Controls.Text.CharacterStyle;
@@ -39,7 +40,7 @@ public class TextStyleTests
             text.Inlines.Add(inline);
         }
 
-        var window = new Window { UIContext = IUIContext.Create(new UIDispatcher(), null, null), Width = 800, Height = 600, Content = new StackPanel { Children = { text } } };
+        var window = new Window { UIContext = IUIContext.Create(new UIDispatcher(), null, null, new DragSession()), Width = 800, Height = 600, Content = new StackPanel { Children = { text } } };
         Update(window);
         return (text, window);
     }
@@ -328,15 +329,16 @@ public class TextStyleTests
     }
 
     [Test]
-    public void ALoopClosedByMarkup_AndOpenedAgain_StillTellsTheText()
+    public void ALoopClosedByMarkup_IsRefused_AndTheTextStillFollowsItsBase()
     {
         var a = new CharacterStyle { FontSize = 20 };
         var b = new CharacterStyle { BasedOn = a };
         b.SetValue(CharacterStyle.BasedOnProperty, a);
-        a.SetValue(CharacterStyle.BasedOnProperty, b);
+
+        Assert.That(() => a.SetValue(CharacterStyle.BasedOnProperty, b), Throws.ArgumentException,
+            "written as markup writes it, a loop is refused all the same");
+
         var (text, window) = Hosted(new Run { Text = "x", CharacterStyle = b });
-        a.ClearValue(CharacterStyle.BasedOnProperty);
-        Update(window);
         a.FontSize = 30;
         Update(window);
 
@@ -344,7 +346,7 @@ public class TextStyleTests
     }
 
     [Test]
-    public void ALongLoopClosedByMarkup_LaysOut()
+    public void ALongLoopClosedByMarkup_IsRefused()
     {
         var styles = Enumerable.Range(0, 70).Select(_ => new CharacterStyle()).ToArray();
         for (var i = 1; i < styles.Length; i++)
@@ -352,11 +354,11 @@ public class TextStyleTests
             styles[i].BasedOn = styles[i - 1];
         }
 
-        styles[0].SetValue(CharacterStyle.BasedOnProperty, styles[^1]);
+        Assert.That(() => styles[0].SetValue(CharacterStyle.BasedOnProperty, styles[^1]), Throws.ArgumentException);
         styles[35].FontSize = 21;
         var (text, _) = Hosted(new Run { Text = "x", CharacterStyle = styles[^1] });
 
-        Assert.That(First(text, 0).FontSize, Is.EqualTo(16), "a style in a loop stands alone");
+        Assert.That(First(text, 0).FontSize, Is.EqualTo(21), "the chain stands as it was, open");
     }
 
     [Test]
@@ -398,7 +400,7 @@ public class TextStyleTests
             CharacterStyle = new CharacterStyle { FontSize = 30, FontWeight = FontWeight.Bold },
             ParagraphStyle = new ParagraphStyle { TextIndent = 12 },
         };
-        var window = new Window { UIContext = IUIContext.Create(new UIDispatcher(), null, null), Width = 800, Height = 600, Content = new StackPanel { Children = { text } } };
+        var window = new Window { UIContext = IUIContext.Create(new UIDispatcher(), null, null, new DragSession()), Width = 800, Height = 600, Content = new StackPanel { Children = { text } } };
         Update(window);
 
         Assert.Multiple(() =>
@@ -416,7 +418,7 @@ public class TextStyleTests
         var text = new TextBlock { FontSize = 16, CharacterStyle = new CharacterStyle { FontSize = 30 } };
         text.Inlines.Add(new Run { Text = "a" });
         text.Inlines.Add(new Run { Text = "b", CharacterStyle = new CharacterStyle { FontSize = 40 } });
-        var window = new Window { UIContext = IUIContext.Create(new UIDispatcher(), null, null), Width = 800, Height = 600, Content = new StackPanel { Children = { text } } };
+        var window = new Window { UIContext = IUIContext.Create(new UIDispatcher(), null, null, new DragSession()), Width = 800, Height = 600, Content = new StackPanel { Children = { text } } };
         Update(window);
 
         Assert.Multiple(() =>
@@ -436,7 +438,7 @@ public class TextStyleTests
         var heading = new Paragraph { ParagraphStyle = new ParagraphStyle { FontSize = 28 } };
         heading.Inlines.Add(new Run { Text = "Title" });
         text.Inlines.Add(heading);
-        var window = new Window { UIContext = IUIContext.Create(new UIDispatcher(), null, null), Width = 800, Height = 600, Content = new StackPanel { Children = { text } } };
+        var window = new Window { UIContext = IUIContext.Create(new UIDispatcher(), null, null, new DragSession()), Width = 800, Height = 600, Content = new StackPanel { Children = { text } } };
         Update(window);
         var title = text.Layout.GetTextData().First(glyph => glyph.Symbol == 'T');
 
@@ -452,7 +454,7 @@ public class TextStyleTests
     private static void UntilTheBoldFaceHasLoaded()
     {
         var bold = new TextBlock { Text = "x", FontWeight = FontWeight.Bold };
-        var window = new Window { UIContext = IUIContext.Create(new UIDispatcher(), null, null), Width = 200, Height = 100, Content = bold };
+        var window = new Window { UIContext = IUIContext.Create(new UIDispatcher(), null, null, new DragSession()), Width = 200, Height = 100, Content = bold };
         for (var i = 0; i < 300 && bold.Layout?.GetTextData().FirstOrDefault()?.Font.Weight.Value != FontWeight.Bold.Value; i++)
         {
             Update(window);
@@ -476,7 +478,7 @@ public class TextStyleTests
         var span = new Span();
         span.Inlines.Add(new Run { Text = "d" });
         text.Inlines.Add(span);
-        var window = new Window { UIContext = IUIContext.Create(new UIDispatcher(), null, null), Width = 800, Height = 600, Content = new StackPanel { Children = { text } } };
+        var window = new Window { UIContext = IUIContext.Create(new UIDispatcher(), null, null, new DragSession()), Width = 800, Height = 600, Content = new StackPanel { Children = { text } } };
         Update(window);
         GlyphWordData Letter(char symbol) => text.Layout.GetTextData().First(glyph => glyph.Symbol == symbol);
 
@@ -496,7 +498,7 @@ public class TextStyleTests
     {
         var style = new CharacterStyle { FontSize = 20 };
         var text = new TextBlock { Text = "Plain", CharacterStyle = style };
-        var window = new Window { UIContext = IUIContext.Create(new UIDispatcher(), null, null), Width = 800, Height = 600, Content = new StackPanel { Children = { text } } };
+        var window = new Window { UIContext = IUIContext.Create(new UIDispatcher(), null, null, new DragSession()), Width = 800, Height = 600, Content = new StackPanel { Children = { text } } };
         Update(window);
 
         style.FontSize = 36;

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Adamantium.Core.DependencyInjection;
+using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Controls.Primitives;
@@ -122,6 +123,32 @@ public class TextBoxThemeMenuTests
         Assert.That(box.ContextMenu.HorizontalOffset, Is.GreaterThan(box.Padding.Left + 1));
     }
 
+    // The keyboard on a display goes by it: a word picked in the menu does not have it leave and come back.
+    [Test]
+    public void ABox_IsEditedStill_WhileItsMenuHasTheFocus()
+    {
+        UseFluent();
+        var box = new TextBox { Text = "This is" };
+        var window = Shown(new StackPanel { Children = { box } });
+        var row = new MenuItem { Header = "Thesis" };
+        box.ContextMenu.Items.Insert(0, row);
+        box.Focus();
+        box.ContextMenu.Open(box);
+        TreeLoop.Of(window);
+        Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
+        window.PopupLayer.UpdateLayout(new Size<double>(window.ClientWidth, window.ClientHeight));
+        var focus = window.UIContext.Focus;
+
+        row.Focus();
+
+        Assert.That(focus.Focused, Is.SameAs(row));
+        Assert.That(focus.FindEditedEntry(), Is.SameAs(box));
+
+        box.ContextMenu.IsOpen = false;
+
+        Assert.That(focus.Focused, Is.SameAs(box));
+    }
+
     // A floating placeholder given later takes its strip above the lines, as one given from the start does.
     [Test]
     public void APlaceholderGivenLater_TakesItsRoomAboveTheLines()
@@ -139,6 +166,35 @@ public class TextBoxThemeMenuTests
         }
 
         Assert.That(late.DesiredSize.Height, Is.EqualTo(early.DesiredSize.Height).Within(0.5));
+    }
+
+    // At rest the label is the field's own line, so it stands in the middle of it; typed or focused, it goes up into the
+    // strip over the text.
+    [Test]
+    public void AFloatingPlaceholder_RestsInTheMiddleOfAnEmptyField_AndAtTheTopOfAFilledOne()
+    {
+        UseFluent();
+        var empty = new TextBox { FloatingPlaceholder = true, Placeholder = "Name" };
+        var filled = new TextBox { FloatingPlaceholder = true, Placeholder = "Name", Text = "Rey" };
+        Shown(new StackPanel { Children = { empty, filled } });
+
+        var (restingMiddle, room) = LabelIn(empty);
+        var (floatingMiddle, _) = LabelIn(filled);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(restingMiddle, Is.EqualTo(room / 2).Within(1.5));
+            Assert.That(floatingMiddle, Is.LessThan(room / 3));
+        });
+
+        static (double Middle, double Room) LabelIn(TextBox box)
+        {
+            var surface = box.GetVisualDescendants().OfType<TextPresenter>().Single();
+            var session = new Adamantium.UITests.Rendering.RecordingDrawingSession();
+            box.RenderSurface(session, surface.RenderSize);
+            var (layout, top) = session.BlockTexts.Last(text => text.Layout.Text == "Name");
+            return (top + layout.CalculatedLayoutSize.Height / 2, surface.RenderSize.Height);
+        }
     }
 
     [Test]

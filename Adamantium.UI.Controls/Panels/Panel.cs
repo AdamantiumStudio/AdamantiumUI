@@ -121,7 +121,11 @@ public abstract class Panel: InputUIComponent, IContainer, INavigablePanel, IArr
    /// the panel only shows them.</summary>
    internal ItemsControl ItemsOwner { get; set; }
 
-   private bool ShowsItems => ItemsOwner != null;
+   /// <summary>Whether another holds the children, as a list its items, and the panel only shows them: a calendar's
+   /// days are the calendar's.</summary>
+   internal bool ShowsChildrenOfAnother { get; set; }
+
+   private bool ShowsItems => ItemsOwner != null || ShowsChildrenOfAnother;
 
    // A list showing groups: its headers and items as they read, each header before its group's first item - not in the
    // order the panel happened to make them.
@@ -184,7 +188,7 @@ public abstract class Panel: InputUIComponent, IContainer, INavigablePanel, IArr
          RemoveLogicalChild(child);
    }
 
-   /// <summary>Gone for good, it stops showing what it showed for another - a view-model's element kept by the view-model
+   /// <summary>Gone for good, it stops showing what it showed for another - a view-model's element held by the view-model
    /// would otherwise keep this panel, and all above it, alive.</summary>
    protected override void OnDiscarded()
    {

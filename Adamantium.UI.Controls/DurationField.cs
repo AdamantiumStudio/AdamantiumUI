@@ -19,7 +19,7 @@ namespace Adamantium.UI.Controls;
 /// <see cref="Parts"/> names. The largest part shown counts everything above it (thirty hours with no days shown is 30);
 /// the others step round within themselves (59 minutes to 0, the hours left as they are). Parts not shown keep what the
 /// value had. A minus or a plus typed anywhere sets the sign, while <see cref="Minimum"/> lets it go below zero.
-/// <see cref="Value"/> is null until every part is entered, and is kept between <see cref="Minimum"/> and
+/// <see cref="Value"/> is null until every part is entered, and is held between <see cref="Minimum"/> and
 /// <see cref="Maximum"/>.</summary>
 public class DurationField : Control, ISegmentHost
 {
@@ -75,7 +75,7 @@ public class DurationField : Control, ISegmentHost
     private bool _changed;
     private TimeSpan? _basis;
     private bool _writing;
-    private IWindow _inputMethodOffIn;
+    private IRootVisualComponent _inputMethodOffIn;
 
     public DurationField()
     {
@@ -199,10 +199,10 @@ public class DurationField : Control, ISegmentHost
             return;
         }
 
-        if (_inputMethodOffIn == null && RootVisual?.Window is { } window)
+        if (_inputMethodOffIn == null && RootVisual is { } root)
         {
-            _inputMethodOffIn = window;
-            window.SetInputMethodEnabled(false);
+            _inputMethodOffIn = root;
+            root.EnableInputMethod(false);
         }
 
         if (_active < 0 && _segments.Count > 0)
@@ -644,7 +644,7 @@ public class DurationField : Control, ISegmentHost
 
         var top = Top();
         var basis = _basis is { } b ? Magnitude(b.Ticks) : 0;
-        var kept = (decimal)(basis % Units[top]);
+        var unshown = (decimal)(basis % Units[top]);
         decimal total = 0;
         foreach (var segment in _segments)
         {
@@ -652,11 +652,11 @@ public class DurationField : Control, ISegmentHost
             total += (decimal)_values[part].Value * Units[part];
             if (part != top)
             {
-                kept -= basis / Units[part] % PerAbove[part] * Units[part];
+                unshown -= basis / Units[part] % PerAbove[part] * Units[part];
             }
         }
 
-        total += kept;
+        total += unshown;
         var signed = _negative ? -total : total;
         var held = Math.Clamp(signed, Minimum.Ticks, Math.Max(Minimum.Ticks, Maximum.Ticks));
         return new TimeSpan((long)held);
@@ -699,7 +699,7 @@ public class DurationField : Control, ISegmentHost
 
     private void TurnInputMethodBackOn()
     {
-        _inputMethodOffIn?.SetInputMethodEnabled(true);
+        _inputMethodOffIn?.EnableInputMethod(true);
         _inputMethodOffIn = null;
     }
 }

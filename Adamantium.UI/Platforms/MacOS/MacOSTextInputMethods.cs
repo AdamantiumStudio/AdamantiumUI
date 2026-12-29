@@ -1,9 +1,10 @@
 using System;
 using System.Runtime.InteropServices;
+using Adamantium.Apple.CoreGraphics;
+using Adamantium.Apple.Foundation;
+using Adamantium.Apple.ObjectiveC;
 using Adamantium.MacOS.AppKit;
-using Adamantium.MacOS.CoreGraphics;
-using Adamantium.MacOS.Foundation;
-using Adamantium.MacOS.ObjectiveC;
+using Adamantium.UI.Platforms.Apple;
 
 namespace Adamantium.UI.Platforms.MacOS;
 
@@ -34,7 +35,7 @@ internal static unsafe class MacOSTextInputMethods
 
     private static MacOSWindowWorker Worker(IntPtr self) => ObjCManagedObject.Get<MacOSWindowWorker>(self);
 
-    private static MacOSTextInput Input(IntPtr self) => Worker(self)?.TextInput;
+    private static AppleTextInput Input(IntPtr self) => Worker(self)?.TextInput;
 
     [UnmanagedCallersOnly]
     private static void Insert(IntPtr self, IntPtr selector, IntPtr text, NSRange replaced) =>

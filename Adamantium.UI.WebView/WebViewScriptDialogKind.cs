@@ -12,7 +12,7 @@ public enum WebViewScriptDialogKind
     /// <summary><c>confirm</c>: a question, answered OK or Cancel.</summary>
     Confirm,
 
-    /// <summary><c>prompt</c>: a question answered with text, or cancelled.</summary>
+    /// <summary><c>prompt</c>: a question answered with text, or canceled.</summary>
     Prompt,
 
     /// <summary>The page asks before it is left: leave it, or stay.</summary>

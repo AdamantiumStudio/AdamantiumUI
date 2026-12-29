@@ -7,6 +7,7 @@ using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Templates;
 using Adamantium.UI.Extensions;
+using Adamantium.UI.Input;
 using NUnit.Framework;
 using Adamantium.UI.Core;
 
@@ -63,7 +64,7 @@ public class RibbonApplicationMenuDeferredPageTests
 
         var window = new Window
         {
-            Width = 800, Height = 600, Content = menu, UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null)
+            Width = 800, Height = 600, Content = menu, UIContext = IUIContext.Create(new Adamantium.UI.Core.Dispatcher.UIDispatcher(), null, null, new DragSession())
         };
         for (var i = 0; i < 5; i++) WindowExtension.UpdateTree(window);
 

@@ -52,7 +52,7 @@ public class KeyboardNavigationTests
         Assert.Multiple(() =>
         {
             Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(button));
-            Assert.That(TreeLoop.Context.Focus.IsFocusVisible, Is.True, "the ring it had is kept");
+            Assert.That(TreeLoop.Context.Focus.IsFocusVisible, Is.True, "the ring it had is still there");
             Assert.That(button.ReturningWhenFocused, Is.True, "the element was told it is a return, so it does not scroll");
             Assert.That(TreeLoop.Context.Focus.IsReturning, Is.False, "and only for that call");
         });
@@ -789,7 +789,7 @@ public class KeyboardNavigationTests
         Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(b));
     }
 
-    /// <summary>The ListBox opts into exactly that: not a stop itself, entered once. Stopping ON the list is what kept
+    /// <summary>The ListBox opts into exactly that: not a stop itself, entered once. Stopping ON the list is what shut
     /// the keyboard out of it - Tab landed on the list and the next Tab left again, without ever reaching a row.</summary>
     [Test]
     public void AListIsADoorwayNotAStop()
@@ -1591,6 +1591,28 @@ public class KeyboardNavigationTests
         {
             Assert.That(KeyboardNavigation.MoveToArea(TreeLoop.Context.Focus, backwards: false), Is.False);
             Assert.That(TreeLoop.Context.Focus.Focused, Is.SameAs(inside), "the keyboard stays in the modal");
+        });
+    }
+
+    [Test]
+    public void TabOffTheEndOfAContainerThatHoldsIt_IsLeftToWhoeverHoldsTheContainer()
+    {
+        var first = NewButton("first");
+        var last = NewButton("last");
+        var page = new StackPanel();
+        page.Children.Add(first);
+        page.Children.Add(last);
+        KeyboardNavigation.SetTabNavigation(Root(page), KeyboardNavigationMode.Contained);
+        var focus = TreeLoop.Context.Focus;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(KeyboardNavigation.MoveInto(page, direction: FocusNavigationDirection.Previous), Is.True);
+            Assert.That(focus.Focused, Is.SameAs(last), "backwards it is entered at its end");
+            Assert.That(KeyboardNavigation.Move(focus, FocusNavigationDirection.Next), Is.False);
+            Assert.That(KeyboardNavigation.Move(focus, FocusNavigationDirection.Previous), Is.True);
+            Assert.That(KeyboardNavigation.Move(focus, FocusNavigationDirection.Previous), Is.False);
+            Assert.That(focus.Focused, Is.SameAs(first));
         });
     }
 }

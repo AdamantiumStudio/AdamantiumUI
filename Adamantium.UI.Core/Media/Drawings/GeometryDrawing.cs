@@ -87,7 +87,7 @@ public class GeometryDrawing : Drawing
     // The stroke brush is watched exactly as the fill brush is below, and for the same reason: half an icon set IS a
     // stroke - a cross, a checkmark, an arrow - and recoloring one changes the picture just as much. Only Brush was
     // hooked, so a recolored stroke told nobody, and whoever holds PIXELS of the drawing (a baked tile brush, a
-    // nine-slice) kept the old ones for good - a bake is only ever thrown away on this event.
+    // nine-slice) held the old ones for good - a bake is only ever thrown away on this event.
     private static void StrokeBrushChangedCallback(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
     {
         if (a is not GeometryDrawing drawing) return;

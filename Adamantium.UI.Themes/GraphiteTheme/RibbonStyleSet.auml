@@ -180,6 +180,10 @@
         <PropertyTrigger Property="IsMinimized" Value="true">
             <Setter TargetName="Band" Property="Visibility" Value="Collapsed"/>
         </PropertyTrigger>
+        <!-- None given, its margins would stand before the first tab. -->
+        <PropertyTrigger Property="StripContent" Value="{x:Null}">
+            <Setter TargetName="PART_StripContentHost" Property="Visibility" Value="Collapsed"/>
+        </PropertyTrigger>
     </Style>
 
     <Style Selector="ToggleButton.RibbonMinimizeButton">
@@ -1374,7 +1378,7 @@
                                     ContentTemplate="{TemplateBinding ContentTemplate}"
                                     ContentTemplateSelector="{TemplateBinding ContentTemplateSelector}"/>
                             <!-- Large stacks the arrow UNDER the label, the smaller sizes put it after - and the glyph
-                                 MOVES CELL rather than there being two of them, which is what kept the split button
+                                 MOVES CELL rather than there being two of them, which is what left the split button
                                  next door in a mixed state when the sizes stepped through each other. -->
                             <Path x:Name="DropDownGlyph" Grid.Row="2" Grid.Column="0"
                                     Data="M0,0 L4,4 L8,0"
@@ -1406,6 +1410,27 @@
         <PropertyTrigger Property="IsEnabled" Value="false">
             <Setter TargetName="DropDownGlyph" Property="Stroke" Value="{TemplateBinding ForegroundDisabled}"/>
         </PropertyTrigger>
+        <!-- What it stands for is in effect - the tool picked from it is in use: lit as a toggle that is on. -->
+        <PropertyTrigger Property="IsChecked" Value="true">
+            <Setter TargetName="Chrome" Property="Background" Value="{ResourceReference ControlFillColorSecondary}"/>
+            <Setter TargetName="PART_ContentPresenter" Property="Foreground" Value="{ThemeResource AccentFillColorDefault}"/>
+            <Setter TargetName="PART_Icon" Property="Foreground" Value="{ThemeResource AccentFillColorDefault}"/>
+        </PropertyTrigger>
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsChecked" Value="true"/>
+                <Condition Property="IsPointerOver" Value="true"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="Chrome" Property="Background" Value="{ResourceReference ControlFillColorSecondary}"/>
+        </MultiTrigger>
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsChecked" Value="true"/>
+                <Condition Property="IsEnabled" Value="false"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="PART_ContentPresenter" Property="Foreground" Value="{TemplateBinding ForegroundDisabled}"/>
+            <Setter TargetName="PART_Icon" Property="Foreground" Value="{TemplateBinding ForegroundDisabled}"/>
+        </MultiTrigger>
         <!-- The command stays lit for as long as its flyout is down. Same standing plate as the toggle, for the same
              reason. -->
         <PropertyTrigger Property="IsDropDownOpen" Value="true">
@@ -1735,6 +1760,7 @@
                     <Button Classes="QuickAccessButton"
                             Ribbon.IsInQuickAccess="True"
                             ToolTip="{Binding ToolTip}"
+                            AutomationProperties.AutomationId="{Binding AutomationId}"
                             Command="{Binding Command}"
                             CommandParameter="{Binding CommandParameter}">
                         <Button.ContextMenu>
@@ -1782,6 +1808,7 @@
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BackgroundPointerOver" Value="{ResourceReference SubtleFillColorSecondary}"/>
         <Setter Property="BackgroundPressed" Value="{ResourceReference SubtleFillColorTertiary}"/>
+        <Setter Property="BackgroundDisabled" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="CornerRadius" Value="0"/>
         <Setter Property="MinWidth" Value="{ResourceReference RibbonChipWidth}"/>

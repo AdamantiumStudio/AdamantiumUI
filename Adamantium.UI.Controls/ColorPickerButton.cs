@@ -50,7 +50,7 @@ public class ColorPickerButton : Control
         set => SetValue(SelectedColorProperty, value);
     }
 
-    /// <summary>The swatch fill, kept in step with <see cref="SelectedColor"/>. TemplateBind the swatch's Background to it.</summary>
+    /// <summary>The swatch fill, in step with <see cref="SelectedColor"/>. TemplateBind the swatch's Background to it.</summary>
     public Brush SelectedBrush
     {
         get => GetValue<Brush>(SelectedBrushProperty);

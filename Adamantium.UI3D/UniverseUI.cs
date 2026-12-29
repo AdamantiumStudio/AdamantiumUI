@@ -3,8 +3,10 @@ using System.Diagnostics;
 using Adamantium.ECS;
 using Adamantium.Multiverse;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Data;
 using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Resources;
+using Adamantium.UI.Input;
 using Adamantium.UI.Themes.FluentTheme;
 using Adamantium.UI.Themes.GraphiteTheme;
 using Adamantium.UI.Themes.MacOsTheme;
@@ -50,9 +52,10 @@ public class UniverseUI : IUniverseUI
     {
         _tickerWake = new Timer(_ => WakeForTickers());
         _dispatcher = new UIDispatcher(AskForAFrame);
+        SourceThread = new ControlsSourceThread(_dispatcher);
         var resources = new ResourceManager();
         _themes = new ThemeManager(resources, Roots);
-        UIContext = IUIContext.Create(_dispatcher, _themes, resources, _services);
+        UIContext = IUIContext.Create(_dispatcher, _themes, resources, new DragSession(), _services);
         foreach (Theme theme in new Theme[] { new Fluent(), new Graphite(), new MacOs() })
         {
             _themes.AddTheme(theme.Name, theme);
@@ -69,7 +72,7 @@ public class UniverseUI : IUniverseUI
     public void RunIn(IUniverse universe)
     {
         ArgumentNullException.ThrowIfNull(universe);
-        _services.ResolveFrom(universe.Container);
+        _services.ResolveFrom(universe);
         universe.Satellites.TryGet(out IUniverseWatcher watcher);
         _frames = watcher;
     }
@@ -132,6 +135,9 @@ public class UniverseUI : IUniverseUI
     public IDispatcher Dispatcher => _dispatcher;
 
     /// <inheritdoc />
+    public ISourceThread SourceThread { get; }
+
+    /// <inheritdoc />
     /// <remarks>As the application begins a frame of its loop: the universe's thread takes the loop on the first one, then,
     /// working as the loop's - what is made there answers there -, runs what was posted to it, plays its animations and
     /// lets go of what was discarded.</remarks>
@@ -146,7 +152,7 @@ public class UniverseUI : IUniverseUI
         }
 
         _inFrame = true;
-        RunAsTheLoop(() =>
+        UIContext.RunAsTheLoop(() =>
         {
             var step = _clock.Elapsed.TotalSeconds;
             _clock.Restart();
@@ -174,7 +180,7 @@ public class UniverseUI : IUniverseUI
         UIContext.RenderMarks.EndFrame();
         compositor.FrameRecorded();
         _inFrame = false;
-        RunAsTheLoop(() => _dispatcher.RunBetweenFrames());
+        UIContext.RunAsTheLoop(() => _dispatcher.RunBetweenFrames());
         // Posted after this frame took its work - by its layout, its drawing: the next frame runs it.
         if (_dispatcher.HasPostedWork)
         {
@@ -214,21 +220,6 @@ public class UniverseUI : IUniverseUI
     {
         Interlocked.Exchange(ref _wokeForTickers, 1);
         _frames?.Watch();
-    }
-
-    // Working as the instance's loop: what is made there answers there.
-    private void RunAsTheLoop(Action work)
-    {
-        var before = SynchronizationContext.Current;
-        SynchronizationContext.SetSynchronizationContext(UIContext.SynchronizationContext);
-        try
-        {
-            work();
-        }
-        finally
-        {
-            SynchronizationContext.SetSynchronizationContext(before);
-        }
     }
 
     /// <inheritdoc />
@@ -311,6 +302,8 @@ public class UniverseUI : IUniverseUI
             return same;
         }
 
-        return OperatingSystem.IsMacOS() ? _themes.Themes.First(theme => theme is MacOs) : _themes.Themes.First(theme => theme is Fluent);
+        return Configuration.IsApple
+            ? _themes.Themes.First(theme => theme is MacOs)
+            : _themes.Themes.First(theme => theme is Fluent);
     }
 }

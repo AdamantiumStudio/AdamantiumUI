@@ -22,6 +22,7 @@ internal sealed class UniverseInputListener : IDisposable
 
     // Whether the mouse is in the universe now: over the element itself or held by it - not over an element laid on it.
     private bool _isMouseIn;
+    private readonly HashSet<UniverseMouseButton> _pressed = [];
 
     static UniverseInputListener()
     {
@@ -43,8 +44,13 @@ internal sealed class UniverseInputListener : IDisposable
         component.AddHandler(Keyboard.KeyDownEvent, new KeyEventHandler(OnKeyDown), handledEventsToo: true);
         component.AddHandler(Keyboard.KeyUpEvent, new KeyEventHandler(OnKeyUp), handledEventsToo: true);
         component.TextInput += OnTextInput;
+        component.AddHandler(Keyboard.TextCompositionStartedEvent, new TextCompositionEventHandler(OnCompositionStarted));
+        component.AddHandler(Keyboard.TextCompositionChangedEvent, new TextCompositionEventHandler(OnCompositionChanged));
+        component.AddHandler(Keyboard.TextCompositionEndedEvent, new TextCompositionEventHandler(OnCompositionEnded));
         component.PointerPressed += OnPointerPressed;
-        component.PointerReleased += OnPointerReleased;
+        // Handled ones too: a button the universe saw go down has to come up there, whatever else took its release.
+        component.AddHandler(PointerEvents.PointerReleasedEvent, new PointerReleasedEventHandler(OnPointerReleased),
+            handledEventsToo: true);
         component.PointerWheelChanged += OnPointerWheelChanged;
         component.PointerMoved += OnPointerMoved;
         component.PointerExited += OnPointerExited;
@@ -62,8 +68,11 @@ internal sealed class UniverseInputListener : IDisposable
         _component.RemoveHandler(Keyboard.KeyDownEvent, new KeyEventHandler(OnKeyDown));
         _component.RemoveHandler(Keyboard.KeyUpEvent, new KeyEventHandler(OnKeyUp));
         _component.TextInput -= OnTextInput;
+        _component.RemoveHandler(Keyboard.TextCompositionStartedEvent, new TextCompositionEventHandler(OnCompositionStarted));
+        _component.RemoveHandler(Keyboard.TextCompositionChangedEvent, new TextCompositionEventHandler(OnCompositionChanged));
+        _component.RemoveHandler(Keyboard.TextCompositionEndedEvent, new TextCompositionEventHandler(OnCompositionEnded));
         _component.PointerPressed -= OnPointerPressed;
-        _component.PointerReleased -= OnPointerReleased;
+        _component.RemoveHandler(PointerEvents.PointerReleasedEvent, new PointerReleasedEventHandler(OnPointerReleased));
         _component.PointerWheelChanged -= OnPointerWheelChanged;
         _component.PointerMoved -= OnPointerMoved;
         _component.PointerExited -= OnPointerExited;
@@ -77,6 +86,7 @@ internal sealed class UniverseInputListener : IDisposable
 
     private void OnPointerCanceled(object sender, PointerEventArgs e)
     {
+        _pressed.Clear();
         if (e.Properties.IsLeftButtonPressed)
         {
             _target.TakeMouseInput(Event(e, InputType.Up, UniverseMouseButton.Left));
@@ -90,14 +100,25 @@ internal sealed class UniverseInputListener : IDisposable
 
     private void OnManipulation(object sender, ManipulationEventArgs e)
     {
-        if (!ReferenceEquals(e.OriginalSource, _component) || e.State != ManipulationState.Delta)
+        if (!ReferenceEquals(e.OriginalSource, _component))
         {
+            return;
+        }
+
+        if (e.State != ManipulationState.Delta)
+        {
+            // Its last steps may have named a key let go meanwhile: nothing else would let it go now.
+            if (e.State == ManipulationState.Completed)
+            {
+                LetGoModifiersBut(HeldOnTheKeyboard);
+            }
+
             return;
         }
 
         if (e.Translation != Vector2<double>.Zero)
         {
-            HoldAlt(e.Modifiers);
+            FollowModifiersOfAPan(e.Modifiers);
         }
 
         _target.TakeGestureInput(new GestureInput
@@ -109,18 +130,22 @@ internal sealed class UniverseInputListener : IDisposable
         e.Handled = true;
     }
 
-    // Alt with a pan orbits too. A gesture does not press the view, so it is focused here, for Alt's release to come to it;
-    // in a window that is not active the keyboard is not its.
-    private void HoldAlt(InputModifiers modifiers)
+    // Alt with a pan orbits too, and Shift slides. A gesture does not press the view, so it is focused here, for their
+    // release to come to it; in a window that is not active the keyboard is not its.
+    private void FollowModifiersOfAPan(InputModifiers modifiers)
     {
-        if ((modifiers & (InputModifiers.LeftAlt | InputModifiers.RightAlt)) != 0 &&
-            _component.RootVisual?.Window is { IsActive: true } &&
+        const InputModifiers steering = InputModifiers.LeftAlt | InputModifiers.RightAlt |
+                                        InputModifiers.LeftShift | InputModifiers.RightShift;
+        if ((modifiers & steering) != 0 && _component.RootVisual?.Window is { IsActive: true } &&
             (_component.IsKeyboardFocused || _component.Focus()))
         {
-            HoldModifier(modifiers, InputModifiers.LeftAlt, Keys.LeftAlt);
-            HoldModifier(modifiers, InputModifiers.RightAlt, Keys.RightAlt);
+            HoldModifiers(modifiers);
         }
+
+        LetGoModifiersBut(modifiers | HeldOnTheKeyboard);
     }
+
+    private InputModifiers HeldOnTheKeyboard => _component.UIContext?.Keyboard.Modifiers ?? InputModifiers.None;
 
     private void OnRawMouseMove(object sender, UnboundMouseEventArgs e)
     {
@@ -203,6 +228,12 @@ internal sealed class UniverseInputListener : IDisposable
             return;
         }
 
+        // One taken elsewhere comes only for a button the universe saw go down: a click on a button laid on it is not its.
+        if (!_pressed.Remove(button) && e.Handled)
+        {
+            return;
+        }
+
         _target.TakeMouseInput(Event(e, InputType.Up, button));
     }
 
@@ -235,7 +266,9 @@ internal sealed class UniverseInputListener : IDisposable
         }
 
         HoldModifiers(e.Modifiers);
+        LetGoModifiersBut(e.Modifiers | HeldOnTheKeyboard);
         _isMouseIn |= e.Pointer?.Type == PointerType.Mouse;
+        _pressed.Add(button);
         _target.TakeMouseInput(Event(e, InputType.Down, button) with { ClickCount = e.ClickCount });
     }
 
@@ -260,6 +293,26 @@ internal sealed class UniverseInputListener : IDisposable
         }
     }
 
+    // A modifier the universe still holds that is up - its release went to another window, or the other side's key came
+    // up for it - is let go: Alt left down would turn every pan into an orbit.
+    private void LetGoModifiersBut(InputModifiers held)
+    {
+        LetGoModifier(held, InputModifiers.LeftAlt, Keys.LeftAlt);
+        LetGoModifier(held, InputModifiers.RightAlt, Keys.RightAlt);
+        LetGoModifier(held, InputModifiers.LeftControl, Keys.LeftControl);
+        LetGoModifier(held, InputModifiers.RightControl, Keys.RightControl);
+        LetGoModifier(held, InputModifiers.LeftShift, Keys.LeftShift);
+        LetGoModifier(held, InputModifiers.RightShift, Keys.RightShift);
+    }
+
+    private void LetGoModifier(InputModifiers held, InputModifiers modifier, Keys key)
+    {
+        if ((held & modifier) == 0 && _target.IsKeyDown(key))
+        {
+            _target.TakeKeyboardInput(new KeyboardInput { Key = key, InputType = InputType.Up });
+        }
+    }
+
     // A key as the universe's input carries it: its place and what the layout makes of it, the modifiers held, whether
     // the system repeats it, and when.
     private static KeyboardInput KeyEvent(KeyEventArgs e, Keys key, InputType type) => new()
@@ -281,7 +334,23 @@ internal sealed class UniverseInputListener : IDisposable
         }
 
         _target.TakeKeyboardInput(KeyEvent(e, key, InputType.Up));
+        if (e.Key.IsModifier())
+        {
+            // Not this one again: the universe takes its release on its next frame, and says till then it is down.
+            LetGoModifiersBut(e.Modifiers | HeldOnTheKeyboard | ModifierOf(key));
+        }
     }
+
+    private static InputModifiers ModifierOf(Keys key) => key switch
+    {
+        Keys.LeftAlt => InputModifiers.LeftAlt,
+        Keys.RightAlt => InputModifiers.RightAlt,
+        Keys.LeftControl => InputModifiers.LeftControl,
+        Keys.RightControl => InputModifiers.RightControl,
+        Keys.LeftShift => InputModifiers.LeftShift,
+        Keys.RightShift => InputModifiers.RightShift,
+        _ => InputModifiers.None
+    };
 
     private void OnTextInput(object sender, TextInputEventArgs e)
     {
@@ -291,6 +360,29 @@ internal sealed class UniverseInputListener : IDisposable
         }
 
         _target.TakeText(e.Text);
+    }
+
+    private void OnCompositionStarted(object sender, TextCompositionEventArgs e) =>
+        TakeComposition(e, InputType.CompositionStarted);
+
+    private void OnCompositionChanged(object sender, TextCompositionEventArgs e) =>
+        TakeComposition(e, InputType.CompositionChanged);
+
+    private void OnCompositionEnded(object sender, TextCompositionEventArgs e) =>
+        TakeComposition(e, InputType.CompositionEnded);
+
+    // What an input method composes goes in with the keys, in order, for a field of the universe to show.
+    private void TakeComposition(TextCompositionEventArgs e, InputType type)
+    {
+        if (!_target.IsUniverseInput(e))
+        {
+            return;
+        }
+
+        _target.TakeKeyboardInput(new KeyboardInput
+        {
+            InputType = type, Text = e.Text, CursorPosition = e.CursorPosition, IsShownBySystem = e.IsShownBySystem
+        });
     }
 
     private void OnKeyDown(object sender, KeyEventArgs e)

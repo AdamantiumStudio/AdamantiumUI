@@ -7,6 +7,7 @@ using Adamantium.UI.Controls.Primitives;
 using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core;
+using Adamantium.UI.Core.Media;
 using Adamantium.UI.Core.Resources;
 using Adamantium.UI.Themes.MacOsTheme;
 using NUnit.Framework;
@@ -85,6 +86,24 @@ public class MacOsHoverStatesTests
     public void AQuickAccessCommandLightsUpUnderThePointer()
     {
         Lights(new Button(), "QuickAccessButton");
+    }
+
+    // Beside the ones that open a list, which have none: a plate under one that cannot be pressed reads as chosen.
+    [Test]
+    public void ADisabledQuickAccessCommandHasNoPlate()
+    {
+        var chip = new Button { IsEnabled = false };
+        chip.ClassNames.Add("QuickAccessButton");
+        TreeLoop.Of(chip);
+        chip.ApplyCurrentTheme();
+        TreeLoop.Of(chip);
+        Adamantium.UI.Extensions.WindowExtension.UpdateTree(chip);
+        TreeLoop.Flush(chip);
+        chip.Measure(new Size<double>(40, 30));
+        chip.Arrange(new Rect(0, 0, 40, 30));
+
+        var plate = (Border)chip.GetTemplateChild("InnerBorder");
+        Assert.That(((SolidColorBrush)plate.Background).Color.A, Is.Zero);
     }
 
     [Test]

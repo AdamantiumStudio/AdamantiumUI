@@ -83,7 +83,7 @@ public partial class WebView
     private static string SiteOf(string origin) =>
         Uri.TryCreate(origin, UriKind.Absolute, out var address) && address.Host.Length > 0 ? address.Host : null;
 
-    // Answers what the page asks - agreed, with the text typed for a prompt, or cancelled - and puts the dialog away;
+    // Answers what the page asks - agreed, with the text typed for a prompt, or canceled - and puts the dialog away;
     // the keyboard goes back to the page.
     private void AnswerScriptDialog(bool accepted)
     {

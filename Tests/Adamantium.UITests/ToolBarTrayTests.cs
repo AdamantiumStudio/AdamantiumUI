@@ -678,13 +678,13 @@ public class ToolBarTrayTests
             Assert.That(third.Items.Cast<IUIComponent>().Select(command => At(command, root).Y).Distinct().Count(), Is.EqualTo(1),
                 "its commands on one line");
             Assert.That(new[] { RuleOf(second).Visibility, RuleOf(third).Visibility },
-                Is.EqualTo(new[] { Visibility.Visible, Visibility.Hidden }), "hidden, its room kept");
+                Is.EqualTo(new[] { Visibility.Visible, Visibility.Hidden }), "hidden, its room reserved");
             Assert.That(third.BeginsLine, Is.True);
             Assert.That(bar.RenderSize.Width, Is.LessThanOrEqualTo(root.Width + 0.5), "within the room");
         });
     }
 
-    // A command that began a line, taken off a bar no longer wrapping, is not kept alive by the bar. Unstyled commands:
+    // A command that began a line, taken off a bar no longer wrapping, is not left alive by the bar. Unstyled commands:
     // a style attached to one holds it itself.
     [TestCaseSource(nameof(StyleSets))]
     public void ACommandThatBeganALine_TakenOff_IsLetGo(System.Type styleSet)
@@ -1240,6 +1240,34 @@ public class ToolBarTrayTests
         });
     }
 
+    // The commands of such a bar are its source's, which the bar can not clear.
+    [TestCaseSource(nameof(StyleSets))]
+    public void AModelTakenOff_WhoseBarShowsCommandsFromASource_TakesItsBarWithIt(System.Type styleSet)
+    {
+        Use(styleSet);
+        var models = new TrackingCollection<object> { new BarModel("One"), new BarModel("Two") };
+        var commands = new TrackingCollection<string> { "Cut", "Copy" };
+        var tray = new ToolBarTray
+        {
+            ItemsSource = models,
+            ItemTemplate = new DataTemplate(() =>
+            {
+                var bar = new ToolBar { ItemsSource = commands };
+                Style(bar);
+                return new TemplateResult { RootComponent = bar };
+            })
+        };
+        Style(tray);
+        Shown(tray, 1000);
+
+        Assert.That(() => models.RemoveAt(0), Throws.Nothing);
+        Assert.Multiple(() =>
+        {
+            Assert.That(tray.Bars.Count(), Is.EqualTo(1));
+            Assert.That(commands, Has.Count.EqualTo(2), "the source is not the bar's to empty");
+        });
+    }
+
     // The menu stays open while it is worked in: a command run from it leaves it open.
     [TestCaseSource(nameof(StyleSets))]
     public void ACommandRunFromTheOverflowMenu_LeavesTheMenuOpen(System.Type styleSet)
@@ -1259,8 +1287,8 @@ public class ToolBarTrayTests
         Assert.That(bar.IsOverflowOpen, Is.True);
     }
 
-    // The room between bars is the tray's, only between neighbours: a bar alone down the side stands in the middle of
-    // its tray, and along a row the last bar ends where the tray's padding begins.
+    // The room between bars is the tray's, only between neighbors: a bar alone down the side stands in the middle of
+    // its tray, the line at the tray's side apart, and along a row the last bar ends where the tray's padding begins.
     [TestCaseSource(nameof(StyleSets))]
     public void TheRoomBetweenBars_IsOnlyBetweenThem(System.Type styleSet)
     {
@@ -1272,7 +1300,7 @@ public class ToolBarTrayTests
         var column = new Border { Width = 400, Height = 800, Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { side } } };
         Show(column);
         var leftRoom = At(down, side).X;
-        var rightRoom = side.RenderSize.Width - leftRoom - down.RenderSize.Width;
+        var rightRoom = side.RenderSize.Width - side.BorderThickness.Right - leftRoom - down.RenderSize.Width;
 
         var first = Bar("First", 0, 0);
         var second = Bar("Second", 0, 1);

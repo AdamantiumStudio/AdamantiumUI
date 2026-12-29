@@ -117,6 +117,15 @@ public class TemplateBindingExpression : BindingExpressionBase
         try
         {
             UpdateTarget();
+
+            // What the target chose for itself before it was fed - a tab control selecting its first tab as its tabs
+            // arrive - was lifted to Binding with no binding behind it, and would mask the template's slot for good. With
+            // the slot written, it goes; an answer the target gives to the slot's value lands in the slot, being fed.
+            if (Target.GetValueSource(TargetProperty) == ValuePriority.Binding &&
+                BindingEngine.GetBindingExpression(Target, TargetProperty) == null)
+            {
+                Target.ClearValue(TargetProperty, ValuePriority.Binding);
+            }
         }
         catch
         {

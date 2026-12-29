@@ -215,6 +215,16 @@ public class UniformGridVirtualizationTests
         });
     }
 
+    // A row of a list that does not scroll sideways is shared out, as it is among explicit children.
+    [Test]
+    public void OneRow_WithNowhereToScroll_IsSharedOut()
+    {
+        var ic = GridOfRows(columns: 0, rows: 4);
+
+        var first = (IMeasurableComponent)ic.ItemContainerGenerator.ContainerFromIndex(0);
+        Assert.That(first.Bounds.Width, Is.EqualTo((ViewWidth - 49 * ColumnGap) / 50).Within(0.01));
+    }
+
     // A list of cards in a pane that changes width: as many columns as are at least that wide, the width shared between
     // them - one column in a narrow pane rather than two cards too narrow for their contents.
     [TestCase(150, 2)]

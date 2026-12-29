@@ -36,7 +36,7 @@ public class WindowsUserLanguagesTests
     }
 
     [Test]
-    public void Unchanged_TheListIsKept_AndAChangeReadsItAgain()
+    public void Unchanged_TheListIsReused_AndAChangeReadsItAgain()
     {
         using var languages = new WindowsUserLanguages(_key);
         var first = languages.Current;

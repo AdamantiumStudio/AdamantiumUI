@@ -160,7 +160,7 @@ public class ContentPresenter : InputUIComponent
         _isContentChanged = false;
 
         // Same template as the current visual (a recycled container): keep the visual and its GPU buffers - rebuilding
-        // per scroll frame ran the device out of memory. Not a visual kept between visits (x:KeepAlive): it belongs to
+        // per scroll frame ran the device out of memory. Not a visual held between visits (x:KeepAlive): it belongs to
         // the content it was built for, which comes back to it, and handed another it would show that one in its place.
         // Only where an owner of items lets it go with its item; anywhere else nothing would ever let it go.
         // Content going to null keeps it too, as WPF does: the template alone is built for no content.
@@ -332,7 +332,7 @@ public class ContentPresenter : InputUIComponent
         }
 
         Host(_currentRoot);
-        // Re-measured only in a host of another size: the layout it kept is still right otherwise.
+        // Re-measured only in a host of another size: the layout it came with is still right otherwise.
         ParkedSubtree.Unpark(_currentRoot, remeasure: hostSize != _lastArrangeSize);
 
         SetContentContext(content);
@@ -458,8 +458,8 @@ public class ContentPresenter : InputUIComponent
 
         if (token != _deferToken)
         {
-            // Left before it was ready: a view that asked to be kept is parked like one that was on screen - unless its
-            // template went (the next one builds its own), or a view for that content is already kept or shown, which
+            // Left before it was ready: a view that asked to stay is parked like one that was on screen - unless its
+            // template went (the next one builds its own), or a view for that content is already parked or shown, which
             // it must not replace.
             if (built?.RootComponent is { } finished && ParkedVisuals.ShouldKeep(finished) && token > _abandonedThrough &&
                 Parked is { } parked && owner is not FundamentalUIComponent { IsDiscarded: true } &&
@@ -500,7 +500,7 @@ public class ContentPresenter : InputUIComponent
 
         // Built while an earlier build for the same content was finishing - its tab left and entered again - and parked
         // when it landed: that one is shown, not a second copy.
-        if (Parked is { } kept && kept.TryTake(owner, content, Part, this, out var waiting, out var waitingBuilt,
+        if (Parked is { } store && store.TryTake(owner, content, Part, this, out var waiting, out var waitingBuilt,
                 out var waitingTemplate, out var waitingHostSize))
         {
             DiscardUnshown(built);
@@ -577,7 +577,7 @@ public class ContentPresenter : InputUIComponent
         _transitionWaitsForContent = false;
         _deferInFlight = false;
         // A copy built for that content before and parked as it landed: that one comes in, not a second.
-        if (Parked is { } kept && kept.TryTake(owner, content, Part, this, out var waiting, out var waitingBuilt,
+        if (Parked is { } store && store.TryTake(owner, content, Part, this, out var waiting, out var waitingBuilt,
                 out var waitingTemplate, out var waitingHostSize))
         {
             DiscardUnshown(built);
@@ -656,7 +656,7 @@ public class ContentPresenter : InputUIComponent
         return false;
     }
 
-    /// <summary>Parks the content it shows when that is kept between visits (<c>x:KeepAlive</c>), for the next template's
+    /// <summary>Parks the content it shows when that is cached between visits (<c>x:KeepAlive</c>), for the next template's
     /// presenter to take up. A control whose template holds this presenter calls it from its <c>OnTemplateRemoving</c>
     /// when another template follows. A slide or a background build under way ends here.</summary>
     public void ParkShown()
@@ -1027,7 +1027,7 @@ public class ContentPresenter : InputUIComponent
 
     protected override Size<double> ArrangeOverride(Size<double> finalSize)
     {
-        // A pending transition is not "nothing changed": a kept view comes back arrange-valid at the same size, and
+        // A pending transition is not "nothing changed": a parked view comes back arrange-valid at the same size, and
         // skipping swallowed its entrance. Nor is a root arranged into another slot - one adopted after a deferred build
         // was arranged on its own, into its desired size.
         if (!_transitionPending && !_lastContentRebuilt

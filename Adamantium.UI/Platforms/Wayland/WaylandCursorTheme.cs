@@ -133,6 +133,8 @@ internal static class WaylandCursorTheme
         WpCursorShapeDeviceV1.Shape.NwseResize => ["nwse-resize", "bd_double_arrow"],
         WpCursorShapeDeviceV1.Shape.Copy => ["copy", "dnd-copy"],
         WpCursorShapeDeviceV1.Shape.Alias => ["alias", "dnd-link"],
+        WpCursorShapeDeviceV1.Shape.Grab => ["grab", "openhand", "hand1"],
+        WpCursorShapeDeviceV1.Shape.Grabbing => ["grabbing", "closedhand", "dnd-move"],
         _ => ["default", "left_ptr"]
     };
 }

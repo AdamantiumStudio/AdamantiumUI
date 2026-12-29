@@ -17,9 +17,6 @@ public class Path : Shape
         AdamantiumProperty.Register(nameof(FillRule), typeof(FillRule), typeof(Path),
             new PropertyMetadata(FillRule.EvenOdd, PropertyMetadataOptions.AffectsRender, FillRuleChangedCallback));
 
-    // Whether FillRule was set explicitly (via the CLR setter); only then does it override the geometry's own rule.
-    private bool _fillRuleSet;
-
     private static void DataChangedCallback(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
     {
         if (a is Path path)
@@ -27,7 +24,12 @@ public class Path : Shape
             if (e.NewValue is Geometry geometry)
             {
                 geometry.ComponentUpdated += path.OnGeometryUpdated;
-                path.Follow(DataProperty, () => geometry.ComponentUpdated -= path.OnGeometryUpdated);
+                var letGo = path.HangGeometry(geometry);
+                path.Follow(DataProperty, () =>
+                {
+                    geometry.ComponentUpdated -= path.OnGeometryUpdated;
+                    letGo?.Invoke();
+                });
             }
             else
             {
@@ -38,16 +40,27 @@ public class Path : Shape
         }
     }
 
+    private Action HangGeometry(Geometry geometry)
+    {
+        var letGo = HangPart(geometry);
+        foreach (var operand in geometry.Operands)
+        {
+            letGo += HangGeometry(operand);
+        }
+
+        return letGo;
+    }
+
     private static void FillRuleChangedCallback(AdamantiumComponent a, AdamantiumPropertyChangedEventArgs e)
     {
         if (a is Path path) path.ApplyFillRule(path.Data);
     }
 
-    // Push an explicitly-set FillRule into the geometry that actually carries it (StreamGeometry from SVG Data, or
-    // a GeometryGroup). Other geometry types have no fill rule, so they're left untouched.
+    // Push a FillRule given anyhow - code, markup, a style, a binding - into the geometry that actually carries it
+    // (StreamGeometry from SVG Data, or a GeometryGroup); left at its default, the geometry's own rule stands.
     private void ApplyFillRule(Geometry geometry)
     {
-        if (!_fillRuleSet || geometry == null) return;
+        if (GetValueSource(FillRuleProperty) == ValuePriority.Default || geometry == null) return;
 
         switch (geometry)
         {
@@ -79,12 +92,12 @@ public class Path : Shape
     public FillRule FillRule
     {
         get => GetValue<FillRule>(FillRuleProperty);
-        set { _fillRuleSet = true; SetValue(FillRuleProperty, value); }
+        set => SetValue(FillRuleProperty, value);
     }
 
     protected override Size<double> MeasureOverride(Size<double> availableSize)
     {
-        // No geometry: nothing taken - and no fit kept of the one before.
+        // No geometry: nothing taken - and no fit left of the one before.
         if (Data == null) return MeasureStrokedGeometry(default, availableSize);
         Data.RecalculateBounds();
         // Use the mesh contours for the exact miter extent only if the geometry is already tessellated (e.g. by a
@@ -98,7 +111,7 @@ public class Path : Shape
     protected override void OnRender(IDrawingContext context)
     {
         // No geometry -> nothing drawn (the geometry render unit dereferences the payload geometry, so none is given it -
-        // a Path mid-edit in the live designer), and no clone kept of the one before.
+        // a Path mid-edit in the live designer), and no clone left of the one before.
         DrawStretched(context.ForControl(this), Fill, Data, GetPen());
     }
 

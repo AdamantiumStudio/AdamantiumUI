@@ -32,6 +32,7 @@ public abstract class VirtualizingPanel : Panel, IScrollableContent, IDropGapPan
     // The panel's size does not depend on its children, so child invalidations raised while it rebinds its own window
     // are muted; otherwise every pass would measure the window twice.
     private bool _inLayout;
+    private volatile bool _itemChangedInArrange;
 
     private Size<double> _assumedWindow;
     private Size<double> _arrangedUnbounded;
@@ -44,6 +45,18 @@ public abstract class VirtualizingPanel : Panel, IScrollableContent, IDropGapPan
     {
         if (_inLayout) return;
         base.InvalidateMeasure();
+    }
+
+    private protected void MeasureForChangedItem()
+    {
+        // Told in the midst of its own arrange, maybe on a worker, it is measured on the pass after it.
+        if (_inLayout)
+        {
+            _itemChangedInArrange = true;
+            return;
+        }
+
+        InvalidateMeasure();
     }
 
     /// <summary>Whether to virtualize when hosting items (default true). Set false for a small, mixed-height host (a menu)
@@ -408,8 +421,9 @@ public abstract class VirtualizingPanel : Panel, IScrollableContent, IDropGapPan
             var grew = Arranged(_assumedWindow.Width, finalSize.Width, out var width)
                        | Arranged(_assumedWindow.Height, finalSize.Height, out var height);
             _arrangedUnbounded = new Size<double>(width ?? _arrangedUnbounded.Width, height ?? _arrangedUnbounded.Height);
-            if (grew)
+            if (grew || _itemChangedInArrange)
             {
+                _itemChangedInArrange = false;
                 LayoutManager.For(this).InvalidateMeasureNextPass(this);
             }
         }
@@ -720,7 +734,7 @@ public abstract class VirtualizingPanel : Panel, IScrollableContent, IDropGapPan
 
             // The recorder walks the geometry-dirty QUEUE, not the IsGeometryValid flag: InvalidateRender only clears the
             // flag, so without the mark the prototype was recorded once at birth (clones still null) and never again -
-            // the group kept an empty set for good and the card drew once at the origin.
+            // the group was left with an empty set for good and the card drew once at the origin.
             prototype.InvalidateRender(false);
             RenderDirty.MarkGeometry(prototype);
         }
@@ -789,7 +803,7 @@ public abstract class VirtualizingPanel : Panel, IScrollableContent, IDropGapPan
     }
 
     // Where each item last sat, keyed by the data item: containers are recycled onto other items. Only the items shown
-    // in the last pass: an item that left - or scrolled away, which animates nothing anyway - is let go, not kept alive
+    // in the last pass: an item that left - or scrolled away, which animates nothing anyway - is let go, not held alive
     // by the panel for good.
     private readonly Dictionary<object, Vector2<double>> _lastItemPos = new();
     private readonly HashSet<object> _shownItems = new();
@@ -937,6 +951,9 @@ public abstract class VirtualizingPanel : Panel, IScrollableContent, IDropGapPan
             if (_gapCard == null) return;
             _skeletonSet.Add(_gapCard);   // same "not a container" exemption the skeleton prototype gets
             AddVisualChild(_gapCard);
+            // A logical child as the skeleton card is: the theme's {ThemeResource} and {ResourceReference} in it find
+            // their theme and resources.
+            AddLogicalChild(_gapCard);
         }
 
         _gapCard.Visibility = Visibility.Visible;
@@ -963,6 +980,7 @@ public abstract class VirtualizingPanel : Panel, IScrollableContent, IDropGapPan
 
         if (_gapCard is { VisualParent: null })
         {
+            RemoveLogicalChild(_gapCard);
             DiscardedVisuals.PublishSubtree(_gapCard);
             _gapCard = null;
         }

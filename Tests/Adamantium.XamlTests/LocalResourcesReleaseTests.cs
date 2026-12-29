@@ -61,7 +61,7 @@ public class LocalResourcesReleaseTests
     }
 
     [Test]
-    public void ADiscardedOwnerIsNotKeptByTheResourceManager()
+    public void ADiscardedOwnerIsNotHeldByTheResourceManager()
     {
         var gone = Discarded();
         TreeLoop.Discards.Drain(int.MaxValue);

@@ -43,7 +43,22 @@ internal class StyleTriggerExecutionContext : ITriggerExecutionContext
         // template: a state trigger only needs the part when it fires, by which point the template (applied by another
         // style's Template setter) exists, regardless of the order the styles were attached.
         return (HostComponent as ITemplatedUIComponent)?.GetTemplateChild(targetName)
-               ?? this.FindKeyedTarget(targetName);
+               ?? this.FindKeyedTarget(targetName)
+               ?? FindDeclaredTarget(targetName);
+    }
+
+    // An element the host's markup names, as {Binding ElementName} finds one: a trigger on a button reaching its sibling.
+    private IAdamantiumComponent FindDeclaredTarget(string targetName)
+    {
+        for (var node = HostComponent; node != null; node = (node as IUIComponent)?.VisualParent ?? node.LogicalParent)
+        {
+            if (Templates.NameScope.Find(node, targetName) is IAdamantiumComponent declared)
+            {
+                return declared;
+            }
+        }
+
+        return null;
     }
 }
 

@@ -4,6 +4,7 @@ using System.Text;
 using Adamantium.Fonts;
 using Adamantium.Graphics.Fonts;
 using Adamantium.Mathematics;
+using Adamantium.UI.Core.Media;
 
 namespace Adamantium.UI.Core.Graphics.Vector;
 
@@ -16,8 +17,10 @@ namespace Adamantium.UI.Core.Graphics.Vector;
 /// <param name="Color">The color of its own stretch of text; null for the text's brush.</param>
 /// <param name="Thickening">How far a synthesized bold thickens each side of its outline, where it is drawn; 0 for
 /// none.</param>
+/// <param name="Paint">The brush of its own stretch of text, over <paramref name="Color"/>; null for none.</param>
+/// <param name="Word">The layout's own data of it; null for a glyph the caller placed.</param>
 internal readonly record struct TextGlyph(IFont Font, uint Index, Matrix3x2<double> Place, string Text, Color? Color,
-    double Thickening)
+    double Thickening, Brush Paint = null, GlyphWordData Word = null)
 {
     /// <summary>A glyph placed upright by its pen on the baseline, at its size.</summary>
     public static TextGlyph At(IFont font, double size, uint index, double x, double y, string text,
@@ -26,6 +29,8 @@ internal readonly record struct TextGlyph(IFont Font, uint Index, Matrix3x2<doub
         var scale = size / font.UnitsPerEm;
         return new TextGlyph(font, index, new Matrix3x2<double>(scale, 0, 0, -scale, x, y), text, color, thickening);
     }
+
+    public double Size => Math.Sqrt(Math.Abs(Place.M11 * Place.M22 - Place.M12 * Place.M21)) * Font.UnitsPerEm;
 
     /// <summary>Where its outline lies drawn, as the box of its outline's box carried there, before any thickening; null
     /// for a glyph with none.</summary>
@@ -112,7 +117,8 @@ internal readonly record struct TextGlyph(IFont Font, uint Index, Matrix3x2<doub
                     };
             }
 
-            var color = word.Attributes?.Foreground;
+            var paint = word.Attributes?.Paint as Brush;
+            var color = paint == null ? word.Attributes?.Foreground : null;
             var thickening = word.Attributes?.Synthesis is { } synthesis && (synthesis & FontSynthesis.Weight) != 0
                 ? FontSynthesisRules.EmboldenPerSide(word.FontSize) * word.FontSize
                 : 0;
@@ -120,14 +126,14 @@ internal readonly record struct TextGlyph(IFont Font, uint Index, Matrix3x2<doub
             {
                 // A blank's box stands on the baseline at the pen; it keeps its stretch's look, so the stretch stays one.
                 glyphs.Add(At(word.Font, word.FontSize, glyph.Index, word.Rect.X + area.X, word.Rect.Y + area.Y, text,
-                    color, thickening));
+                    color, thickening) with { Paint = paint, Word = word });
                 continue;
             }
 
             var place = word.OutlineTransform;
             place.M31 += area.X;
             place.M32 += area.Y;
-            glyphs.Add(new TextGlyph(word.Font, glyph.Index, place, text, color, thickening));
+            glyphs.Add(new TextGlyph(word.Font, glyph.Index, place, text, color, thickening, paint, word));
         }
 
         return glyphs;

@@ -12,5 +12,9 @@ public enum CanvasPaneKind
     Rail,
 
     /// <summary>A short horizontal row that is all content and no chrome - a context or view bar.</summary>
-    Bar
+    Bar,
+
+    /// <summary>The content alone, with no plate, shadow or handles under it: something that brings its own look, an
+    /// <c>InfoBar</c> telling what is wrong.</summary>
+    Plain
 }

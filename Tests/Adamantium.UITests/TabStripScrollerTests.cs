@@ -436,7 +436,7 @@ public class TabStripScrollerTests
         });
     }
 
-    // A bound collection arrives ALL AT ONCE, which reports as a Reset and names nothing that was added. Journalling the
+    // A bound collection arrives ALL AT ONCE, which reports as a Reset and names nothing that was added. Journaling the
     // open order from the change args alone left it empty, the cap could not name an oldest tab, and a strip bound to
     // twelve items sat at twelve with a limit of five.
     [Test]
@@ -589,6 +589,25 @@ public class TabStripScrollerTests
 
         Assert.That(ic.ItemContainerGenerator.RealizedCount, Is.LessThan(500),
             "not knowing the slot is not the same as knowing there is none");
+    }
+
+    // A pinned tab stands in a row beside the strip: asked to show it, the strip panned after it on every settled pass.
+    [Test]
+    public void ATabNotOnTheStrip_IsNotPannedTo()
+    {
+        var onStrip = new Border { Width = 80, Height = 30 };
+        var strip = new TabStripScroller { Child = onStrip };
+        var pinned = new Border { Width = 80, Height = 30, Margin = new Thickness(400, 0, 0, 0) };
+        var rows = new Grid { Children = { pinned, strip } };
+        rows.Measure(new Size<double>(600, 100));
+        rows.Arrange(new Rect(0, 0, 600, 100));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(strip.ScrollIntoView(pinned), Is.True, "there is nothing to pan to");
+            Assert.That(strip.IsArrangeValid, Is.True, "the strip asked to be arranged again");
+            Assert.That(strip.ScrollIntoView(onStrip), Is.True);
+        });
     }
 
     [Test]

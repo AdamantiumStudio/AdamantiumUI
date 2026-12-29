@@ -3,8 +3,11 @@ using System.Linq;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
+using Adamantium.UI.Controls.Buttons;
+using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Resources;
+using Adamantium.UI.Core.Templates;
 using NUnit.Framework;
 
 namespace Adamantium.XamlTests;
@@ -54,14 +57,19 @@ public class PropertyGridThemeTests
     {
         var target = new Target();
         var section = new PropertySection { Header = "Transform", Target = target, IsExpanded = true };
-        section.Properties.Add(new StringProperty { Header = "Name", Binding = Bind("Name") });
-        section.Properties.Add(new NumericProperty { Header = "Scale", Binding = Bind("Scale") });
-        section.Properties.Add(new BooleanProperty { Header = "Enabled", Binding = Bind("IsEnabled") });
+        section.Properties.Add(new StringDefinition { Header = "Name", Binding = Bind("Name") });
+        section.Properties.Add(new NumericDefinition { Header = "Scale", Binding = Bind("Scale") });
+        section.Properties.Add(new BooleanDefinition { Header = "Enabled", Binding = Bind("IsEnabled") });
 
         // A list nobody filled: it must stand as tall as everything else. Collapsing to nothing when it happens to be
         // empty is what makes an inspector look broken.
-        if (withEmptyChoice) section.Properties.Add(new SelectorProperty { Header = "Material", Binding = Bind("Name") });
+        if (withEmptyChoice) section.Properties.Add(new SelectorDefinition { Header = "Material", Binding = Bind("Name") });
 
+        return Built(section);
+    }
+
+    private static PropertyGrid Built(PropertySection section)
+    {
         var grid = new PropertyGrid();
         grid.Sections.Add(section);
 
@@ -77,6 +85,41 @@ public class PropertyGridThemeTests
     }
 
     private static Adamantium.UI.Core.Data.Binding Bind(string path) => new(path);
+
+    /// <summary>A line with the whole row holds what is taller than a line of text, as pictures to choose from. The
+    /// first was taken for the line's editor and cut to its height: drawn whole, it was pressed by its top only.
+    /// </summary>
+    [Test]
+    public void AButtonOfALineWithTheWholeRow_IsAsTallAsWhatItHolds()
+    {
+        Use(Fluent());
+        var section = new PropertySection { Header = "Ground", Target = new Target(), IsExpanded = true };
+        section.Properties.Add(new StringDefinition
+        {
+            Header = "Kind",
+            Binding = Bind("Name"),
+            SpansRow = true,
+            EditorTemplate = new DataTemplate(() => new TemplateResult
+            {
+                RootComponent = new Button { Content = new Border { Width = 60, Height = 80 } }
+            })
+        });
+
+        var grid = Built(section);
+
+        Assert.That(ButtonIn(FirstRow(grid)).Bounds.Height, Is.GreaterThanOrEqualTo(80));
+    }
+
+    private static Button ButtonIn(IUIComponent from)
+    {
+        foreach (var child in from.VisualChildren)
+        {
+            if (child is Button { Content: Border } button) return button;
+            if (ButtonIn(child) is { } nested) return nested;
+        }
+
+        return null;
+    }
 
     private static PropertyRow FirstRow(PropertyGrid grid)
     {
@@ -287,6 +330,38 @@ public class PropertyGridThemeTests
         }
     }
 
+    // The width written in the markup stands before there is a row, and later lines come to a grid already laid out.
+    [TestCase("MacOs")]
+    [TestCase("Fluent")]
+    [TestCase("Graphite")]
+    public void ARowComingLater_TakesTheWidthTheGridHasAlready(string named)
+    {
+        Use(named switch { "MacOs" => MacOs(), "Fluent" => Fluent(), _ => Graphite() });
+        var grid = Built();
+        grid.NameColumnWidth = 180;
+        grid.Measure(new Size<double>(420, 400), force: true);
+        grid.Arrange(new Rect(0, 0, 420, 400));
+
+        var later = new PropertySection { Header = "Spin", Target = new Target(), IsExpanded = true };
+        later.Properties.Add(new NumericDefinition { Header = "Axial tilt", Binding = Bind("Scale") });
+        grid.Sections.Add(later);
+        for (var pass = 0; pass < 3; pass++)
+        {
+            TreeLoop.Of(grid);
+            Adamantium.UI.Extensions.WindowExtension.UpdateTree(grid);
+            TreeLoop.Flush(grid);
+            grid.Measure(new Size<double>(420, 400), force: true);
+            grid.Arrange(new Rect(0, 0, 420, 400));
+        }
+
+        var grips = grid.Sections
+            .SelectMany(section => ((IUIComponent)section.Content).VisualChildren.OfType<PropertyRow>())
+            .Select(row => ((IUIComponent)row.GetTemplateChild("PART_Grip")).Bounds.X)
+            .ToList();
+        Assert.That(grips, Has.Count.EqualTo(4));
+        Assert.That(grips, Is.All.EqualTo(180).Within(1));
+    }
+
     // A docked inspector narrower than its names were given: every row narrows its name by the same amount - the row
     // with the most buttons decides - and the value keeps its minimum. Taken per row, the grip zig-zagged.
     [Test]
@@ -322,7 +397,7 @@ public class PropertyGridThemeTests
             Assert.That(widths, Is.Not.Empty);
             Assert.That(widths.Distinct().Count(), Is.EqualTo(1), "one width for every row");
             Assert.That(widths[0], Is.LessThan(160), "narrowed");
-            Assert.That(grid.NameColumnWidth, Is.EqualTo(160), "and the width given is kept for a wider grid");
+            Assert.That(grid.NameColumnWidth, Is.EqualTo(160), "and the width given stays for a wider grid");
         });
     }
 
@@ -372,7 +447,7 @@ public class PropertyGridThemeTests
         Use(named switch { "MacOs" => MacOs(), "Fluent" => Fluent(), _ => Graphite() });
 
         var target = new Target();
-        var choice = new SelectorProperty
+        var choice = new SelectorDefinition
         {
             Header = "Kind",
             Binding = Bind("Name"),

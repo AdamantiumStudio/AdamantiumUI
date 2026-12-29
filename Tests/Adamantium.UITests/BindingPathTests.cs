@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using Adamantium.Mathematics;
+using Adamantium.UI.Controls;
 using Adamantium.UI.Controls.Decorators;
+using Adamantium.UI.Controls.Panels;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Data;
@@ -234,6 +236,65 @@ public class BindingPathTests
         });
     }
 
+    [Test]
+    public void AnAttachedProperty_IsReadFollowedAndWritten([Values] Kind kind, [Values(true, false)] bool isFirst)
+    {
+        var inner = new Border();
+        var holder = new Holder { Item = inner };
+        var owner = isFirst ? holder : inner;
+        Canvas.SetLeft(owner, 10);
+        var target = Bound(kind, holder, isFirst ? "(Canvas.Left)" : "Item.(Canvas.Left)", BindingMode.TwoWay);
+        Assert.That(target.Width, Is.EqualTo(10));
+
+        Canvas.SetLeft(owner, 20);
+        TreeLoop.Flush(target);
+        Assert.That(target.Width, Is.EqualTo(20), "the change was not noticed");
+
+        target.Width = 30;
+        TreeLoop.Flush(target);
+        Assert.That(Canvas.GetLeft(owner), Is.EqualTo(30), "the write went nowhere");
+    }
+
+    [Test]
+    public void AnAttachedMiddle_MovesTheBindingToTheNewLeaf([Values] Kind kind, [Values] Link link)
+    {
+        var holder = new Holder();
+        ToolTipService.SetToolTip(holder, Node(link, 10));
+        var target = Bound(kind, holder, "(ToolTipService.ToolTip).Value");
+        Assert.That(target.Width, Is.EqualTo(10));
+
+        ToolTipService.SetToolTip(holder, Node(link, 40));
+        TreeLoop.Flush(target);
+
+        Assert.That(target.Width, Is.EqualTo(40));
+    }
+
+    // Left open, of a name its owner does not have, or on an object the property is not for: Canvas.Left is for elements.
+    [TestCase(Link.Component, "Item.(ToolTipService.ToolTip", "(ToolTipService.ToolTip")]
+    [TestCase(Link.Component, "Item.(ToolTipService.ToolTp)", "(ToolTipService.ToolTp)")]
+    [TestCase(Link.Component, "Item.(ToolTipService.ToolTip)Value", "(ToolTipService.ToolTip)Value")]
+    [TestCase(Link.Component, "Item.(Canvas.Left)", "(Canvas.Left)")]
+    [TestCase(Link.Notifying, "Item.(Canvas.Left)", "(Canvas.Left)")]
+    public void ABrokenAttachedStep_IsReported(Link link, string path, string broken)
+    {
+        var messages = new List<string>();
+        BindingTrace.Sink = messages.Add;
+        try
+        {
+            var target = Bound(Kind.Binding, new Holder { Item = Node(link) }, path);
+
+            Assert.Multiple(() =>
+            {
+                Assert.That(messages, Has.Some.Contains($"'{broken}'"), "nothing said where the path broke");
+                Assert.That(Expression(target).Status, Is.EqualTo(BindingStatus.PathError));
+            });
+        }
+        finally
+        {
+            BindingTrace.Sink = null;
+        }
+    }
+
     // A name the object does not have is a broken path, not an empty one: it says where it broke and in what.
     [Test]
     public void AMisspelledLink_IsReported([Values] Kind kind, [Values] Link link,
@@ -301,7 +362,7 @@ public class BindingPathTests
 
     // A target taken out from under its ancestor lets the ancestor go, even while the target itself lives on.
     [Test]
-    public void AnAncestorLeftBehind_IsNotKeptByTheTarget([Values] Link link)
+    public void AnAncestorLeftBehind_IsNotHeldByTheTarget([Values] Link link)
     {
         var (ancestor, target) = MovedAway(link);
 

@@ -11,7 +11,7 @@ internal sealed class FramePacer
     /// <summary>No frame is due.</summary>
     public const long Never = long.MaxValue;
 
-    private const int LatenessKept = 4;
+    private const int LateShare = 4;
     private static readonly long LongestPeriod = Stopwatch.Frequency * 3600;
 
     private volatile Rates _rates = new(0, 0, 0);
@@ -70,7 +70,7 @@ internal sealed class FramePacer
         }
 
         var shortest = Shortest(rates);
-        _last = _last != long.MinValue && shortest > 0 && due <= now && now - due < shortest / LatenessKept ? due : now;
+        _last = _last != long.MinValue && shortest > 0 && due <= now && now - due < shortest / LateShare ? due : now;
     }
 
     private static long Shortest(Rates rates) =>

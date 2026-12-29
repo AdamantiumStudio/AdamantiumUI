@@ -50,6 +50,8 @@ public class ScrollBar : RangeBase
         // turns it into a proportional, draggable thumb. The default 0 is a metadata default (NOT a constructor set,
         // which writes Local priority and masks the {Binding}/direct Maximum a ScrollViewer applies).
         MaximumProperty.OverrideMetadata(typeof(ScrollBar), new PropertyMetadata(0.0));
+        ValueProperty.OverrideMetadata(typeof(ScrollBar),
+            new PropertyMetadata(0.0, PropertyMetadataOptions.BindsTwoWayByDefault));
     }
 
     public ScrollBar()

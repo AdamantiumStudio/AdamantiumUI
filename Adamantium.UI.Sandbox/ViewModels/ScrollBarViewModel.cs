@@ -2,7 +2,7 @@ using Adamantium.MVVM;
 
 namespace Adamantium.UI.Sandbox.ViewModels;
 
-/// <summary>ScrollBar tab (kept on its own so the bars don't pull focus from the other controls): a horizontal and a
+/// <summary>ScrollBar tab (on its own so the bars don't pull focus from the other controls): a horizontal and a
 /// vertical ScrollBar are bound two-way to one <see cref="Offset"/>, so dragging either thumb moves the other and the
 /// live read-out.</summary>
 [ViewModel]

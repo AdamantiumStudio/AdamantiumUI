@@ -368,18 +368,18 @@ public partial class InfiniteCanvas
     private bool Scatter()
     {
         var freed = new List<ICanvasItem>();
-        var kept = new List<ICanvasItem>();
+        var selected = new List<ICanvasItem>();
 
         foreach (var item in _selection.ToArray())
         {
             if (item is GroupItem group && Scene.Replace(group, group.Children)) freed.AddRange(group.Children);
-            else kept.Add(item);
+            else selected.Add(item);
         }
 
         if (freed.Count == 0) return false;
 
-        kept.AddRange(freed);
-        SelectMany(kept, false);
+        selected.AddRange(freed);
+        SelectMany(selected, false);
         return true;
     }
 
@@ -623,7 +623,7 @@ public partial class InfiniteCanvas
         var wires = new List<(int, int, int, int)>();
         GatherWires(taken, wires);
 
-        Put(copies, wires);
+        Put(copies, wires, copiedAlready: true);
     }
 
     // The wires that run BETWEEN the things being copied, said by POSITION in that list: a wire whose far end is not
@@ -652,8 +652,10 @@ public partial class InfiniteCanvas
         }
     }
 
-    // Puts a set down, offset, wired the way it was, and selected.
-    private void Put(List<ICanvasItem> copies, List<(int From, int FromPin, int To, int ToPin)> wires)
+    // Puts a set down, offset, wired the way it was, and selected. Copies made for this alone - a duplicate's - are put
+    // down themselves.
+    private void Put(List<ICanvasItem> copies, List<(int From, int FromPin, int To, int ToPin)> wires,
+        bool copiedAlready = false)
     {
         if (copies.Count == 0 || Scene == null) return;
 
@@ -672,7 +674,7 @@ public partial class InfiniteCanvas
             {
                 // A copy OF THE COPY: the clipboard holds one set and may be pasted many times, and pasting the same
                 // objects twice would put one thing on the plane in two places.
-                if (item.Copy() is not { } fresh) continue;
+                if ((copiedAlready ? item : item.Copy()) is not { } fresh) continue;
 
                 fresh.Move(step);
                 items.Add(fresh);
@@ -1066,7 +1068,7 @@ public partial class InfiniteCanvas
     }
 
     /// <summary>What the plane is searched for: the inspector's list of what is on the plane keeps what is called so - by
-    /// its name, what a text says, a frame's title - ignoring case, a group kept when something in it is. Empty keeps
+    /// its name, what a text says, a frame's title - ignoring case, a group left when something in it is. Empty keeps
     /// everything.</summary>
     public static readonly AdamantiumProperty SearchTextProperty = AdamantiumProperty.Register(nameof(SearchText),
         typeof(String), typeof(InfiniteCanvas), new PropertyMetadata(string.Empty,
@@ -1219,10 +1221,7 @@ public partial class InfiniteCanvas
             }
         }
 
-        canvas.HasSelection = canvas._selection.Count > 0;
-        canvas._chromeLayer?.SyncSelection();
-        canvas.SelectionChanged?.Invoke(canvas, EventArgs.Empty);
-        canvas.Repaint();
+        canvas.TellSelected();
     }
 
     private void OnWheel(object sender, PointerWheelEventArgs e)
@@ -1863,10 +1862,14 @@ public partial class InfiniteCanvas
         return false;
     }
 
+    /// <summary>Whether <paramref name="source"/> is the plane or what is drawn on it - not a pane, the panel or a bar
+    /// standing over it, which would hide what is put down under it.</summary>
+    internal bool IsOnPlane(object source) => !FromGlass(source, elementsAreGlass: false);
+
     // Whether an event came from something the canvas CARRIES rather than from the plane. Their events bubble through
     // here and the ones that matter are not marked handled by whoever answered them, so where the event came from is
     // the only thing to go on.
-    private bool FromGlass(object source)
+    private bool FromGlass(object source, bool elementsAreGlass = true)
     {
         if (_overlayRoot == null && _layers == null && _chromeLayer == null) return false;
 
@@ -1882,7 +1885,7 @@ public partial class InfiniteCanvas
 
             // A LAYER THAT HOSTS CONTROLS, whichever of them it is: a press on any of them came from something standing
             // on the plane rather than from the plane.
-            if (ReferenceEquals(at, _overlayRoot) || at is CanvasElementLayer) return true;
+            if (ReferenceEquals(at, _overlayRoot) || (elementsAreGlass && at is CanvasElementLayer)) return true;
         }
 
         return false;

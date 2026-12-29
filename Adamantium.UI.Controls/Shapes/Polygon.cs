@@ -59,7 +59,7 @@ public class Polygon : Shape
 
     protected override Size<double> MeasureOverride(Size<double> availableSize)
     {
-        // Too few points: nothing taken - and no fit kept of the points before.
+        // Too few points: nothing taken - and no fit left of the points before.
         if (Points == null || Points.Count < 2) return MeasureStrokedGeometry(default, availableSize);
         return MeasureStrokedGeometry(Rect.FromPoints(Points), availableSize, [(Points.ToArray(), true)]);
     }

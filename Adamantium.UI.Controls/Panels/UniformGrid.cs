@@ -107,13 +107,13 @@ public class UniformGrid : VirtualizingPanel
 
    protected override Size<double> MeasurePlain(Size<double> availableSize)
    {
-      GetDimensions(Children.Count, availableSize.Width, out var rows, out var columns);
+      GetDimensions(ShownChildren(), availableSize.Width, out var rows, out var columns);
       if (rows == 0 || columns == 0) return new Size<double>();
 
       // The spacing eats into the space available for cells, so each cell is (available - total gaps) / count.
       var cell = new Size<double>(
-         (availableSize.Width - (columns - 1) * ColumnSpacing) / columns,
-         (availableSize.Height - (rows - 1) * RowSpacing) / rows);
+         Math.Max(0, (availableSize.Width - (columns - 1) * ColumnSpacing) / columns),
+         Math.Max(0, (availableSize.Height - (rows - 1) * RowSpacing) / rows));
       double maxWidth = 0, maxHeight = 0;
       foreach (var child in Children)
       {
@@ -126,19 +126,33 @@ public class UniformGrid : VirtualizingPanel
                       maxHeight * rows + (rows - 1) * RowSpacing);
    }
 
+   private bool ScrollsSideways()
+   {
+      for (var node = VisualParent; node != null && !ReferenceEquals(node, Owner); node = node.VisualParent)
+      {
+         if (node is ScrollContentPresenter presenter) return presenter.CanScrollHorizontally;
+      }
+
+      return false;
+   }
+
+   private int ShownChildren() => Children.Count(child => child.Visibility != Visibility.Collapsed);
+
    protected override Size<double> ArrangePlain(Size<double> finalSize)
    {
-      GetDimensions(Children.Count, finalSize.Width, out var rows, out var columns);
+      GetDimensions(ShownChildren(), finalSize.Width, out var rows, out var columns);
       if (rows == 0 || columns == 0) return finalSize;
 
-      var cellWidth = (finalSize.Width - (columns - 1) * ColumnSpacing) / columns;
-      var cellHeight = (finalSize.Height - (rows - 1) * RowSpacing) / rows;
+      var cellWidth = Math.Max(0, (finalSize.Width - (columns - 1) * ColumnSpacing) / columns);
+      var cellHeight = Math.Max(0, (finalSize.Height - (rows - 1) * RowSpacing) / rows);
       EffectiveColumns = columns;
       EffectiveRows = rows;
       CellSize = new Size<double>(cellWidth, cellHeight);
       var index = 0;
       foreach (var child in Children)
       {
+         if (child.Visibility == Visibility.Collapsed) continue;
+
          var column = index % columns;
          var row = index / columns;
          child.Arrange(new Rect(column * (cellWidth + ColumnSpacing), row * (cellHeight + RowSpacing), cellWidth, cellHeight));
@@ -160,7 +174,7 @@ public class UniformGrid : VirtualizingPanel
       }
 
       GetDimensions(count, availableSize.Width, out _rows, out _columns);
-      _sharesWidth = !double.IsInfinity(availableSize.Width) && (Columns > 0 || Rows <= 0);
+      _sharesWidth = !double.IsInfinity(availableSize.Width) && (Columns > 0 || Rows <= 0 || !ScrollsSideways());
       _sharesHeight = !double.IsInfinity(availableSize.Height) && Rows > 0;
       var sharedWidth = Math.Max(0, (availableSize.Width - (_columns - 1) * ColumnSpacing) / _columns);
       var sharedHeight = Math.Max(0, (availableSize.Height - (_rows - 1) * RowSpacing) / _rows);

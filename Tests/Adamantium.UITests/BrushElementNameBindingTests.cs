@@ -55,7 +55,7 @@ public class BrushElementNameBindingTests
 
     // A PATH binding needs a DataContext, and an INHERITED one is pushed down without announcing itself per descendant -
     // it also lands AFTER attach. So a brush that only refreshed on attach still read nothing, and every knob written on
-    // a brush in markup silently kept its default.
+    // a brush in markup silently stayed at its default.
     [Test]
     public void APathBindingOnABrushResolvesWhenTheDataContextArrives()
     {

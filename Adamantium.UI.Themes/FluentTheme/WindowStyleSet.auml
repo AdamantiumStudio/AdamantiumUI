@@ -42,6 +42,7 @@
                                  it reads one property instead of measuring a template part. -->
                             <TitleBar x:Name="PART_TitleBar" Grid.Row="0"
                                     Height="{TemplateBinding TitleBarHeight}"
+                                    Padding="{TemplateBinding SystemButtonsInset}"
                                     Background="{TemplateBinding InactiveTitleBarBackground}"
                                     Foreground="{TemplateBinding InactiveTitleBarForeground}"
                                     Title="{TemplateBinding Title}"
@@ -105,6 +106,9 @@
         <PropertyTrigger Property="UseCustomChrome" Value="false">
             <Setter TargetName="PART_TitleBar" Property="Visibility" Value="Collapsed"/>
             <Setter TargetName="PART_WindowBorder" Property="CornerRadius" Value="0"/>
+        </PropertyTrigger>
+        <PropertyTrigger Property="ShowWindowBorder" Value="false">
+            <Setter TargetName="PART_WindowBorder" Property="BorderThickness" Value="0"/>
         </PropertyTrigger>
         <!-- Grip-only resize mode: show the corner grip (the only sizing affordance; edge borders are off in this mode). -->
         <PropertyTrigger Property="ResizeMode" Value="CanResizeWithGrip">

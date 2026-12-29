@@ -281,7 +281,7 @@ public class DockingRegionTests
         {
             Assert.That(docking.Hidden, Is.EqualTo(new object[] { output }));
             Assert.That(docking.Tools, Is.Empty);
-            Assert.That(docking.ViewModels, Does.Contain(output), "kept, not gone");
+            Assert.That(docking.ViewModels, Does.Contain(output), "still there, not gone");
             Assert.That(docking.PlacementOf(output).State, Is.EqualTo(PaneState.Hidden));
             Assert.That(region.ActiveViewModels, Does.Contain(output), "the region keeps it too");
         });
@@ -407,6 +407,97 @@ public class DockingRegionTests
             Assert.That(docking.RecentDocuments, Is.EqualTo(new object[] { first, second, scene }));
             Assert.That(changes, Is.EqualTo(5), "each opened pane, then first, then output");
         });
+    }
+
+    [Test]
+    public void BroughtToTheFront_APaneIsSeen_AndTheActiveOneStaysActive()
+    {
+        var (area, region, docking, scene, _) = Docking();
+        var output = new Output();
+        var timeline = new Timeline();
+        region.Add(output);
+        region.Add(timeline);
+        area.Activate("scene");
+        var changes = 0;
+        void Count(object sender, EventArgs e) => changes++;
+        docking.ActivePaneChanged += Count;
+
+        Assert.That(docking.GroupOf(output), Is.Not.Null);
+        Assert.That(docking.GroupOf(output).ViewModels, Does.Contain(timeline), "tabs of one panel");
+        Assert.That(docking.BringToFront(output), Is.True);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(docking.PlacementOf(output).IsShown, Is.True);
+            Assert.That(docking.PlacementOf(timeline).IsShown, Is.False);
+            Assert.That(docking.ActivePane, Is.SameAs(scene));
+            Assert.That(changes, Is.Zero);
+        });
+    }
+
+    [Test]
+    public async Task BroughtToTheFront_OverTheActivePane_APaneIsActiveInItsPlace()
+    {
+        var (_, region, docking, _, _) = Docking();
+        var output = new Output();
+        var timeline = new Timeline();
+        region.Add(output);
+        region.Add(timeline);
+        Assert.That(docking.ActivePane, Is.SameAs(timeline));
+
+        docking.BringToFront(output);
+        Assert.That(docking.ActivePane, Is.SameAs(output));
+
+        await docking.CloseAsync(output);
+        Assert.Multiple(() =>
+        {
+            Assert.That(docking.BringToFront(output), Is.False, "a closed tool stays closed");
+            Assert.That(docking.PlacementOf(output).State, Is.EqualTo(PaneState.Hidden));
+        });
+    }
+
+    // Opened one after another, then arranged as they were left: the last one opened is behind, and saving or playing
+    // "the document" would take it and not the one on screen.
+    [Test]
+    public void ALayoutLoaded_TheDocumentInFrontIsTheActiveOne()
+    {
+        var (area, region, docking, _, _) = Docking();
+        var first = new Script("first");
+        var second = new Script("second");
+        region.Add(new Output());
+        region.Add(first);
+        region.Add(second);
+        area.Activate("first");
+        area.Activate("output");
+        var saved = area.SaveLayout();
+        area.Activate("second");
+        var told = new List<object>();
+        docking.ActivePaneChanged += (_, _) => told.Add(docking.ActiveDocument);
+
+        Assert.That(area.LoadLayout(saved), Is.True);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(docking.ActivePane, Is.InstanceOf<Output>(), "a tool is worked in, as it was left");
+            Assert.That(docking.ActiveDocument, Is.SameAs(first));
+            Assert.That(docking.RecentDocuments[0], Is.SameAs(first));
+            Assert.That(told, Is.Not.Empty);
+            Assert.That(told.Last(), Is.SameAs(first));
+        });
+    }
+
+    // Another panel's document worked in last stays the active one, whatever is in front elsewhere.
+    [Test]
+    public void ADocumentInFrontInAnotherPanel_DoesNotTakeThePlaceOfTheOneWorkedIn()
+    {
+        var (area, region, docking, scene, _) = Docking();
+        region.Add(new Output());
+        region.Add(new Script("first"));
+        area.DockBeside("first", "scene", DockZone.Right);
+        area.Activate("scene");
+        area.Activate("output");
+
+        Assert.That(docking.ActiveDocument, Is.SameAs(scene));
     }
 
     [Test]
@@ -566,6 +657,7 @@ public class DockingRegionTests
         public IReadOnlyList<DockedPane> Panes { get; }
         public IReadOnlyList<DockedGroup> Groups => [];
         public bool Activate(string paneId) => false;
+        public bool BringToFront(string paneId) => false;
         public Task<int> CloseAsync(IReadOnlyList<string> paneIds) => Task.FromResult(0);
         public bool DockBeside(string paneId, string targetPaneId, DockZone side) => false;
         public event EventHandler Changed { add { } remove { } }
