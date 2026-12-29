@@ -1,4 +1,5 @@
 using System.Linq;
+using Adamantium.UI.Controls.Decorators;
 using Adamantium.UI.Core.Markup;
 using NUnit.Framework;
 
@@ -22,13 +23,42 @@ public class ResourceKeyMissingTests
         Assert.That(messages, Has.None.Contains("AUML generation failed"), "a missing key is a mistake to report, not a crash");
     }
 
-    [Test]
-    public void AMarkerWithNoKey_IsReportedByThePreviewToo()
+    [TestCase("ResourceReference")]
+    [TestCase("ObservableResource")]
+    [TestCase("ThemeResource")]
+    public void AMarkerWithNoKey_IsReportedByThePreview_WhichShowsTheRest(string marker)
     {
         var result = AumlLoader.Load(
-            "<Border xmlns=\"http://adamantium/ui\" xmlns:x=\"http://adamantium/ui/xaml/extensions\" Background=\"{ObservableResource }\"/>");
+            "<Border xmlns=\"http://adamantium/ui\" xmlns:x=\"http://adamantium/ui/xaml/extensions\" " +
+            $"Background=\"{{{marker} }}\" Width=\"40\"/>");
 
-        Assert.That(result.Diagnostics, Has.Some.Contains("{ObservableResource} on Background names no key"),
+        Assert.That(result.Diagnostics, Has.Exactly(1).Items, string.Join(" | ", result.Diagnostics));
+        Assert.That(result.Diagnostics[0], Does.Contain($"{{{marker}}} on Background names no key"));
+        Assert.That(result.Root, Is.InstanceOf<Border>());
+        Assert.That(((Border)result.Root).Width, Is.EqualTo(40));
+    }
+
+    [Test]
+    public void AStyleSetterWithNoKey_IsReported_NotACrash()
+    {
+        var result = AumlLoader.Load(
+            "<Border xmlns=\"http://adamantium/ui\" xmlns:x=\"http://adamantium/ui/xaml/extensions\"><Border.Style>" +
+            "<Style Selector=\"Border\"><Setter Property=\"Background\" Value=\"{ThemeResource }\"/></Style></Border.Style></Border>");
+
+        Assert.That(result.Diagnostics, Has.Some.Contains("{ThemeResource} on Value names no key"),
             string.Join(" | ", result.Diagnostics));
+        Assert.That(result.Diagnostics, Has.None.Contains("Resolve error"));
+    }
+
+    [Test]
+    public void AnAssemblyNotReferenced_IsNamedByTheBuild_NotACrash()
+    {
+        AumlCodegenHarness.Generate(
+            AumlCodegenHarness.WindowHeader + " xmlns:web=\"clr-namespace:Not.Here;assembly=Not.Here\"><web:Page/></Window>",
+            out var errors);
+
+        var messages = errors.Select(e => e.GetMessage()).ToList();
+        Assert.That(messages, Has.Some.Contains("Assembly Not.Here could not be found"), string.Join(" | ", messages));
+        Assert.That(messages, Has.None.Contains("AUML generation failed"));
     }
 }

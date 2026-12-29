@@ -97,6 +97,12 @@ public static class AumlLoader
         try
         {
             var container = Transformer(asmList).Transform(doc, resolver, sink);
+            // A root of no known type is reported and leaves nothing to build.
+            if (container.RootNode == null)
+            {
+                return new LoweredDocument(doc.Root, EntityType.Unknown, null, resolver, asmList);
+            }
+
             var plan = AumlLowering.Lower(container, sink);
             return new LoweredDocument(doc.Root, container.RootEntityType, plan, resolver, asmList);
         }
