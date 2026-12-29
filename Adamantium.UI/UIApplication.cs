@@ -221,8 +221,11 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
             return;
         }
 
-        // On an iPad the application's own folder takes no files, and the console no colors.
-        var place = OperatingSystem.IsIOS() ? ApplicationData.Folder : AppContext.BaseDirectory;
+        // On an iPad the application's own folder takes no files, and the console no colors; an installed application's
+        // is signed or read-only.
+        var place = OperatingSystem.IsIOS() || ApplicationData.InstalledName != null
+            ? ApplicationData.Folder
+            : AppContext.BaseDirectory;
         var directory = Path.Combine(place, "logs");
         Directory.CreateDirectory(directory);
         SweepOldLogs(directory);
