@@ -16,10 +16,20 @@ public static class ApplicationData
     /// user for a password over everything: for tests and automated runs nobody watches.</summary>
     public const string SecretsInFolderVariable = "ADAMANTIUM_SECRETS_IN_FOLDER";
 
+    /// <summary>The runtime configuration's property (<c>configProperties</c> of the application's runtimeconfig.json)
+    /// naming an installed application: <see cref="Folder"/> takes this name, not the program's - one program runs many
+    /// games - and the logs go there too, as the application's own folder is signed or read-only.</summary>
+    public const string InstalledNameProperty = "Adamantium.InstalledApplicationName";
+
+    /// <summary>The name the installed application goes by (<see cref="InstalledNameProperty"/>); null for one run from
+    /// where it was built.</summary>
+    public static string InstalledName { get; } =
+        AppContext.GetData(InstalledNameProperty) as string is { Length: > 0 } name ? name : null;
+
     /// <summary>The user's local application data, in a folder named after the application, unless
     /// <see cref="FolderVariable"/> names another.</summary>
     public static string Folder { get; } = Environment.GetEnvironmentVariable(FolderVariable) is { Length: > 0 } folder
         ? folder
         : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            Assembly.GetEntryAssembly()?.GetName().Name ?? "Adamantium");
+            InstalledName ?? Assembly.GetEntryAssembly()?.GetName().Name ?? "Adamantium");
 }

@@ -85,9 +85,8 @@ public class VirtualWindowChromeTests
         var window = Attached(theme, customChrome: true);
         var titleBar = TitleBarOf(window);
 
-        // The macOS window draws its outline over the content, in a part of its own.
-        var border = (Adamantium.UI.Controls.Decorators.Border)window.GetTemplateChild(
-            theme == "MacOs" ? "PART_WindowOutline" : "PART_WindowBorder");
+        // The outline is drawn over the content, in a part of its own.
+        var border = (Adamantium.UI.Controls.Decorators.Border)window.GetTemplateChild("PART_WindowOutline");
 
         window.State = WindowState.FullScreen;
         var full = titleBar.Visibility;
@@ -118,6 +117,7 @@ public class VirtualWindowChromeTests
         Adamantium.UI.Extensions.WindowExtension.UpdateTree(window);
         TreeLoop.Flush(window);
         var written = border.CornerRadius;
+        var outline = ((Adamantium.UI.Controls.Decorators.Border)window.GetTemplateChild("PART_WindowOutline")).CornerRadius;
         window.State = WindowState.FullScreen;
         var overTheScreen = border.CornerRadius;
         window.State = WindowState.Normal;
@@ -126,6 +126,7 @@ public class VirtualWindowChromeTests
         {
             Assert.That(unwritten, Is.EqualTo(new CornerRadius(0)), "square where the platform says nothing");
             Assert.That(written, Is.EqualTo(new CornerRadius(12)), "rounded as the platform says");
+            Assert.That(outline, Is.EqualTo(written), "its outline, over the content, bends with it");
             Assert.That(overTheScreen, Is.EqualTo(new CornerRadius(0)), "square over the whole screen");
             Assert.That(border.CornerRadius, Is.EqualTo(new CornerRadius(12)), "and rounded again back from it");
         });
