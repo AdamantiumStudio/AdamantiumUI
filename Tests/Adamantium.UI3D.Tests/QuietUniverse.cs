@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Adamantium.Core;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.ECS;
+using Adamantium.Graphics.Core;
 using Adamantium.Graphics.Core.Assets;
 using Adamantium.Multiverse;
 
@@ -31,6 +32,10 @@ internal sealed class QuietUniverse : IUniverse
     public IReadOnlyList<UniverseOutput> Outputs => [];
 
     public UniverseOutput MainOutput => null;
+
+    public AssetService Assets => null;
+
+    public IGraphicsDeviceService GraphicsDeviceService => null;
 
     public IAssetService CreateAssetService() => new AssetService(Container, Satellites);
 
@@ -66,6 +71,8 @@ internal sealed class QuietUniverse : IUniverse
 
     public FrameMode FrameMode { get; set; }
 
+    public uint FrameLimit { get; set; }
+
     public void InitializeUniverse()
     {
     }
@@ -96,6 +103,12 @@ internal sealed class QuietUniverse : IUniverse
 
     public void Post(Action action) => action();
 
+    public UniverseOutput CreateOutputFromContext(object context) => throw new NotSupportedException();
+
+    public void RemoveWindowByContext(object context) => throw new NotSupportedException();
+
+    public bool DrawAtBreakpoint(bool atBreakpointOrStep) => false;
+
     public void Run()
     {
     }
@@ -125,6 +138,8 @@ internal sealed class QuietUniverse : IUniverse
     public event EventHandler Initialized { add { } remove { } }
 
     public event EventHandler FrameFinished { add { } remove { } }
+
+    public event EventHandler<Exception> FrameFailed { add { } remove { } }
 
     public event EventHandler<EventArgs> Started { add { } remove { } }
 
