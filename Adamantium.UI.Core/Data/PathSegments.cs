@@ -10,8 +10,9 @@ using Adamantium.MVVM;
 namespace Adamantium.UI.Core.Data;
 
 /// <summary>The steps of a binding path: a member's name, or an index into what the step before it read - <c>Hours[0]</c>
-/// is the step <c>Hours</c> and then the step <c>[0]</c>. Every reader of a path walks it through here, so a binding, a
-/// grid's column and a tree's children all understand the same paths.</summary>
+/// is the step <c>Hours</c> and then the step <c>[0]</c> - or an attached property under its owner's name, in parentheses:
+/// <c>(Validation.Error)</c>. Every reader of a path walks it through here, so a binding, a grid's column and a tree's
+/// children all understand the same paths.</summary>
 internal static class PathSegments
 {
     /// <summary>What a collection says in <c>PropertyChanged</c> when its items change, as WPF's collections name it.</summary>
@@ -24,18 +25,16 @@ internal static class PathSegments
     private const int FitsString = 2;
     private const int FitsObject = 1;
 
-    // By type, weakly, so a type of code loaded to be unloaded again is not held here: the accessor of each index written
-    // in a path - a grid reads its column's on every row - and the type's indexers, its own and its interfaces'.
-    private static readonly ConditionalWeakTable<Type, ConcurrentDictionary<string, PropertyAccessor>> _indexes = new();
+    private static readonly ConditionalWeakTable<Type, ConcurrentDictionary<string, PropertyAccessor>> _accessors = new();
     private static readonly ConditionalWeakTable<Type, PropertyInfo[]> _ownIndexers = new();
     private static readonly ConditionalWeakTable<Type, PropertyInfo[]> _interfaceIndexers = new();
 
-    /// <summary>The path's steps; an index stays a step of its own, brackets included. A name left empty - <c>A..B</c>,
-    /// <c>Parts[0].</c>, <c>Parts[0]Mass</c> - stays an empty step, which no type has, so the path is reported as broken
-    /// there.</summary>
+    /// <summary>The path's steps; an index stays a step of its own, brackets included, and so does an attached property,
+    /// with its parentheses. A name left empty - <c>A..B</c>, <c>Parts[0].</c>, <c>Parts[0]Mass</c> - stays an empty step,
+    /// which no type has, so the path is reported as broken there.</summary>
     public static string[] Split(string path)
     {
-        if (path.IndexOf('[') < 0)
+        if (path.AsSpan().IndexOfAny('[', '(') < 0)
         {
             return path.Split('.');
         }
@@ -55,6 +54,12 @@ internal static class PathSegments
 
                 start = i + 1;
                 afterIndex = false;
+            }
+            else if (path[i] == '(' && i == start)
+            {
+                // The dot inside parts the owner from the property, not two steps. Left open, the rest is one step.
+                var close = path.IndexOf(')', i);
+                i = close < 0 ? path.Length : close;
             }
             else if (path[i] == '[')
             {
@@ -92,29 +97,41 @@ internal static class PathSegments
     }
 
     /// <summary>The record's own member a path is, when it is nothing more (<c>HasKids</c>) - what a tree follows by the
-    /// record's PropertyChanged; null for an empty path, an index or a path that goes further.</summary>
+    /// record's PropertyChanged; null for an empty path, an index, an attached property or a path that goes
+    /// further.</summary>
     public static string RecordMember(string path) =>
-        !string.IsNullOrEmpty(path) && Split(path) is [var only] && only.Length > 0 && !IsIndex(only) ? only : null;
+        !string.IsNullOrEmpty(path) && Split(path) is [var only] && only.Length > 0 && !IsIndex(only) && !IsAttached(only)
+            ? only
+            : null;
 
     /// <summary>Whether the step is an index, <c>[0]</c> or <c>[key]</c>; a bracket left open is not one.</summary>
     public static bool IsIndex(string segment) => segment is ['[', _, .., ']'];
 
     /// <summary>Whether a change a source announced under <paramref name="propertyName"/> may have changed the step: its own
-    /// name, any change at all, or the items of a collection for an index.</summary>
+    /// name - an attached property's without its owner's - any change at all, or the items of a collection for an index.</summary>
     public static bool IsChangedBy(string segment, string propertyName) =>
-        string.IsNullOrEmpty(propertyName) || propertyName == segment || (propertyName == ItemsChanged && IsIndex(segment));
+        string.IsNullOrEmpty(propertyName) || propertyName == segment || (propertyName == ItemsChanged && IsIndex(segment))
+        || (IsAttached(segment) && segment.AsSpan(segment.LastIndexOf('.') + 1).TrimEnd(')').SequenceEqual(propertyName));
 
     /// <summary>How the step is read and written on a <paramref name="type"/>; null when it has no such member or index.</summary>
     public static PropertyAccessor Find(Type type, string segment) =>
-        IsIndex(segment)
-            ? _indexes.GetValue(type, static _ => new ConcurrentDictionary<string, PropertyAccessor>())
-                .GetOrAdd(segment, static (step, owner) => Indexer(owner, step), type)
+        IsIndex(segment) || IsAttached(segment)
+            ? _accessors.GetValue(type, static _ => new ConcurrentDictionary<string, PropertyAccessor>())
+                .GetOrAdd(segment, static (step, owner) => IsIndex(step) ? Indexer(owner, step) : Attached(owner, step), type)
             : PropertyAccessors.Find(type, segment);
 
     /// <summary>The step read off <paramref name="target"/>; null when the target is null, has no such step, or has one
     /// that cannot be read.</summary>
     public static object GetValue(object target, string segment) =>
         target != null && Find(target.GetType(), segment) is { CanRead: true } accessor ? accessor.GetValue(target) : null;
+
+    private static bool IsAttached(string segment) => segment is ['(', _, .., ')'] && segment.Contains('.');
+
+    private static PropertyAccessor Attached(Type type, string segment) =>
+        AdamantiumPropertyMap.ResolveProperty(type, segment) is { } property && AdamantiumPropertyMap.IsRegistered(type, property)
+            ? new PropertyAccessor(segment, property.PropertyType, target => ((AdamantiumComponent)target).GetValue(property),
+                property.ReadOnly ? null : (target, value) => ((AdamantiumComponent)target).SetCurrentValue(property, value))
+            : null;
 
     // The keys are parted by commas, as WPF parts them. An index past the end, or a key the dictionary does not hold,
     // reads as nothing - as a member that is not set yet does - rather than throwing out of a binding.

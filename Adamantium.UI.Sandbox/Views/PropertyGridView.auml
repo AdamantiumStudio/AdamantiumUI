@@ -49,6 +49,9 @@
                 <!-- A number picked by eye: a rail over the whole line, with words under it. -->
                 <SliderDefinition Header="{Localize PropertyPageStrings.Heading}" Binding="{Binding Heading}"
                                   Maximum="360" Step="5" Decimals="0" Marks="0 90 180 270 360"/>
+                <!-- Values along something, as a curve whose points are dragged up and down. -->
+                <CurveDefinition Header="{Localize PropertyPageStrings.Throttle}" Binding="{Binding Throttle}"
+                                 Step="0.05" Marks="0 25 50 75 100"/>
             </PropertySection>
 
             <PropertySection Header="{Localize PropertyPageStrings.Physics}" IsExpanded="True"

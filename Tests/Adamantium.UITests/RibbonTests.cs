@@ -673,4 +673,38 @@ public class RibbonTests
             Assert.That(wide.Bounds.Width, Is.EqualTo(120));
         });
     }
+
+    // Tabs given as data, one of them of a context: in the strip while it is active, and the open tab goes to an
+    // ordinary one as it leaves.
+    [Test]
+    public void ATabGivenAsData_IsInTheStripWhileItsContextIsActive()
+    {
+        var group = new RibbonContextualGroup { Key = "Plant" };
+        var ribbon = new Ribbon
+        {
+            Template = RibbonTemplate(),
+            ItemsPanel = new ItemsPanelTemplate(() => new TemplateResult { RootComponent = new RibbonTabPanel() })
+        };
+        ribbon.ContextualGroups.Add(group);
+        var plant = new ContextualTab("Plant");
+        ribbon.ItemsSource = new List<object> { "Home", "View", plant };
+        ribbon.Measure(new Size<double>(800, 200));
+        ribbon.Arrange(new Rect(0, 0, 800, 200));
+        var header = (RibbonTabHeader)ribbon.ItemContainerGenerator.ContainerFromIndex(2);
+        var before = header.Visibility;
+
+        group.IsActive = true;
+        var during = header.Visibility;
+        ribbon.SelectedIndex = 2;
+        group.IsActive = false;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That((before, during, header.Visibility),
+                Is.EqualTo((Visibility.Collapsed, Visibility.Visible, Visibility.Collapsed)));
+            Assert.That(ribbon.SelectedItem, Is.EqualTo("View"));
+        });
+    }
+
+    private sealed record ContextualTab(string ContextualGroupKey) : IRibbonContextualTab;
 }
