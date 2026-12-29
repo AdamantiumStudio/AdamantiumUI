@@ -42,6 +42,10 @@ public class PopupLayer
 
     public bool HasPopups { get { lock (_sync) return _popups.Count > 0; } }
 
+    /// <summary>A popup was laid out - one just opened too -, came to the front or went: the window's layout tells
+    /// nothing of them.</summary>
+    internal event EventHandler Changed;
+
     /// <summary>Its open popups a stray press takes away (not <see cref="Popup.KeepOpen"/>), in the order they opened.
     /// On the thread of the trees it shows.</summary>
     internal List<Popup> LightDismissable { get; } = [];
@@ -114,6 +118,8 @@ public class PopupLayer
             if (!_popups.Remove(popup)) return;
             _popups.Add(popup);
         }
+
+        Changed?.Invoke(this, EventArgs.Empty);
     }
 
     public void Remove(Popup popup)
@@ -137,6 +143,7 @@ public class PopupLayer
         (Owner as Adorners.IAdornerHost)?.AdornerLayer.ClearFocusWithin(overlayRoot);
         Popup.UnregisterOverlayRoot(overlayRoot);
         (overlayRoot as UIComponent)?.DetachFromRoot();
+        Changed?.Invoke(this, EventArgs.Empty);
     }
 
     // The root the content joins is the owning WINDOW's - the same one that already measures, arranges and draws it on
@@ -284,6 +291,7 @@ public class PopupLayer
         child.Arrange(rect, force: arrangeDirty);
         lock (_sync) _lastRect[child] = rect;
         LayoutManager.For(child).OverlayArranged();
+        Changed?.Invoke(this, EventArgs.Empty);
     }
 
     private static bool NeedsArrange(IUIComponent node)

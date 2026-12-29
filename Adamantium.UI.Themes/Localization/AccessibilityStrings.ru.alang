@@ -1,0 +1,6 @@
+<Language>
+    <Phrase Key="ShowMenu" Text="Показать меню"/>
+    <Phrase Key="Expand" Text="Развернуть"/>
+    <Phrase Key="Collapse" Text="Свернуть"/>
+    <Phrase Key="PageOfCount" Text="Страница {page} из {count}"/>
+</Language>

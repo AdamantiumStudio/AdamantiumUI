@@ -28,6 +28,7 @@
     <Phrase Key="ClearSorting" Text="Сбросить сортировку"/>
     <Phrase Key="SortKeyHint" Text="Нажмите, чтобы обратить порядок; перетащите, чтобы изменить старшинство ключа"/>
     <Phrase Key="RemoveFromSorting" Text="Убрать из сортировки"/>
+    <Phrase Key="RowDetails" Text="Подробности строки"/>
     <Phrase Key="AddRecord" Text="Добавить запись"/>
     <Phrase Key="NotExported" Text="Файл не записан"/>
     <Phrase Key="Searching" Text="поиск…"/>

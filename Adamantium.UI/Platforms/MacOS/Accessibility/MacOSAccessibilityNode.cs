@@ -7,6 +7,8 @@ using Adamantium.UI.Controls.Automation;
 using Adamantium.UI.Controls.Base;
 using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Controls;
+using Adamantium.UI.Platforms.Apple;
+using static Adamantium.UI.Platforms.Apple.AccessiblePeers;
 
 namespace Adamantium.UI.Platforms.MacOS.Accessibility;
 
@@ -72,14 +74,14 @@ internal sealed class MacOSAccessibilityNode(MacOSAccessibility owner, Automatio
     /// <summary>Whether what the element is lets the action or setter be offered at all.</summary>
     public bool Allows(string selector) => Read(peer => selector switch
     {
-        "accessibilityPerformPress" => Pressable(peer),
+        "accessibilityPerformPress" => CanPress(peer),
         "accessibilityPerformIncrement" or "accessibilityPerformDecrement" =>
             peer.GetPattern(PatternId.RangeValue) is IRangeValueProvider { IsReadOnly: false },
         "setAccessibilityValue:" => peer.GetPattern(PatternId.RangeValue) is IRangeValueProvider { IsReadOnly: false }
                                     || peer.GetPattern(PatternId.Value) is IValueProvider { IsReadOnly: false },
         "setAccessibilityExpanded:" => peer.GetPattern(PatternId.ExpandCollapse) != null,
         "setAccessibilityFocused:" => peer.IsKeyboardFocusable,
-        "accessibilityPerformShowMenu" => (peer as UIComponentAutomationPeer)?.Owner is InputUIComponent { ContextMenu: not null },
+        "accessibilityPerformShowMenu" => HasMenu(peer),
         _ => true
     }, false);
 
@@ -159,14 +161,6 @@ internal sealed class MacOSAccessibilityNode(MacOSAccessibility owner, Automatio
         (peer.ControlType == AutomationControlType.Tab ? Kinds.Tabs : Kinds.None) |
         (peer.ControlType == AutomationControlType.DataItem && !IsCell(peer) ? Kinds.Row : Kinds.None) |
         (IsChoice(peer) && peer.GetPattern(PatternId.SelectionItem) != null ? Kinds.Choice : Kinds.None);
-
-    /// <summary>Whether <paramref name="peer"/> is a row of a table: an item right in a grid - a cell, editable one
-    /// too, is an item of a row.</summary>
-    public static bool IsTableRow(AutomationPeer peer) =>
-        peer.ControlType == AutomationControlType.DataItem && peer.GetParent()?.GetPattern(PatternId.Grid) != null;
-
-    /// <summary>Whether <paramref name="peer"/> is a cell of a table: a grid's item that is not a row.</summary>
-    public static bool IsCell(AutomationPeer peer) => peer.GetPattern(PatternId.GridItem) != null && !IsTableRow(peer);
 
     /// <summary>Whether its value is an element: a tab group's is the tab open in it.</summary>
     public bool ValueIsElement => Has(Kinds.Tabs);
@@ -279,7 +273,7 @@ internal sealed class MacOSAccessibilityNode(MacOSAccessibility owner, Automatio
     public void SetDisclosed(bool disclosed) => Act("setAccessibilityDisclosed:", peer =>
     {
         if (peer.GetPattern(PatternId.ExpandCollapse) is IExpandCollapseProvider expander)
-            Expand(expander, disclosed);
+            AccessiblePeers.SetExpanded(expander, disclosed);
     });
 
     /// <summary>The rows of an outline right under this one.</summary>
@@ -387,37 +381,11 @@ internal sealed class MacOSAccessibilityNode(MacOSAccessibility owner, Automatio
     }
 
     /// <summary>A press: invoked, toggled, selected or opened and shut, by what the peer does; whether it can be.</summary>
-    public bool Press() => Act("accessibilityPerformPress", peer =>
-    {
-        if (peer.GetPattern(PatternId.Invoke) is IInvokeProvider invoke)
-        {
-            invoke.Invoke();
-        }
-        else if (peer.GetPattern(PatternId.Toggle) is IToggleProvider toggle)
-        {
-            toggle.Toggle();
-        }
-        else if (peer.GetPattern(PatternId.SelectionItem) is ISelectionItemProvider item)
-        {
-            item.Select();
-        }
-        else if (peer.GetPattern(PatternId.ExpandCollapse) is IExpandCollapseProvider expander)
-        {
-            Expand(expander, expander.ExpandCollapseState == ExpandCollapseState.Collapsed);
-        }
-    });
+    public bool Press() => Act("accessibilityPerformPress", AccessiblePeers.Press);
 
     /// <summary>A range moved a step up or down.</summary>
-    public bool Step(int direction) => Act("accessibilityPerformIncrement", peer =>
-    {
-        if (peer.GetPattern(PatternId.RangeValue) is not IRangeValueProvider { IsReadOnly: false } range)
-        {
-            return;
-        }
-
-        var step = range.SmallChange > 0 ? range.SmallChange : (range.Maximum - range.Minimum) / 10;
-        range.SetValue(Math.Clamp(range.Value + direction * step, range.Minimum, range.Maximum));
-    });
+    public bool Step(int direction) =>
+        Act("accessibilityPerformIncrement", peer => AccessiblePeers.Step(peer, direction));
 
     public void SetNumber(double value) =>
         Act("setAccessibilityValue:", peer => (peer.GetPattern(PatternId.RangeValue) as IRangeValueProvider)?.SetValue(value));
@@ -429,7 +397,7 @@ internal sealed class MacOSAccessibilityNode(MacOSAccessibility owner, Automatio
     {
         if (peer.GetPattern(PatternId.ExpandCollapse) is IExpandCollapseProvider expander)
         {
-            Expand(expander, expanded);
+            AccessiblePeers.SetExpanded(expander, expanded);
         }
     });
 
@@ -442,11 +410,11 @@ internal sealed class MacOSAccessibilityNode(MacOSAccessibility owner, Automatio
 
     public string SelectedText => ReadText(text =>
     {
-        var range = Selection(text);
+        var range = SelectionOf(text);
         return text.Text.Substring((int)range.Location, (int)range.Length);
     }, null);
 
-    public NSRange SelectedRange => ReadText(Selection, default);
+    public NSRange SelectedRange => ReadText(SelectionOf, default);
 
     /// <summary>What of the text is shown: from the character at the element's top left to the one at its bottom right.
     /// </summary>
@@ -572,18 +540,8 @@ internal sealed class MacOSAccessibilityNode(MacOSAccessibility owner, Automatio
             text.Select((int)part.Location, (int)part.Length);
     });
 
-    // The text of a peer that tells it - not a password's.
-    private static ITextProvider TextOf(AutomationPeer peer) =>
-        peer.IsPassword ? null : peer.GetPattern(PatternId.Text) as ITextProvider;
-
     private T ReadText<T>(Func<ITextProvider, T> read, T none) =>
         Read(peer => TextOf(peer) is { Text: not null } text ? read(text) : none, none);
-
-    private static NSRange Selection(ITextProvider text)
-    {
-        var start = Math.Clamp(Math.Min(text.SelectionStart, text.SelectionStart + text.SelectionLength), 0, text.Text.Length);
-        return new NSRange(start, Math.Min(Math.Abs(text.SelectionLength), text.Text.Length - start));
-    }
 
     private static NSRange Clamp(ITextProvider text, NSRange range)
     {
@@ -604,21 +562,5 @@ internal sealed class MacOSAccessibilityNode(MacOSAccessibility owner, Automatio
 
         owner.Post(() => act(peer));
         return true;
-    }
-
-    private static bool Pressable(AutomationPeer peer) =>
-        peer.GetPattern(PatternId.Invoke) != null || peer.GetPattern(PatternId.Toggle) != null ||
-        peer.GetPattern(PatternId.SelectionItem) != null || peer.GetPattern(PatternId.ExpandCollapse) != null;
-
-    private static void Expand(IExpandCollapseProvider expander, bool expanded)
-    {
-        if (expanded)
-        {
-            expander.Expand();
-        }
-        else
-        {
-            expander.Collapse();
-        }
     }
 }

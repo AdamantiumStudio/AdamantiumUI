@@ -5,6 +5,7 @@ using Adamantium.Apple.Foundation;
 using Adamantium.Apple.ObjectiveC;
 using Adamantium.IOS.UIKit;
 using Adamantium.UI.Core.Input.Raw;
+using Adamantium.UI.Platforms.IOS.Accessibility;
 
 namespace Adamantium.UI.Platforms.IOS;
 
@@ -19,6 +20,7 @@ internal static unsafe class IOSContentView
         .AddPresses()
         .AddGestures()
         .AddDrags()
+        .AddAccessibility()
         .AddMethod(UIPointerInteraction.StyleMethod,
             (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, IntPtr, IntPtr, IntPtr>)&GetPointerStyle, "@@:@@")
         .AddMethod("touchesBegan:withEvent:",

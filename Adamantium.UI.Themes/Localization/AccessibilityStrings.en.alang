@@ -1,0 +1,6 @@
+<Language>
+    <Phrase Key="ShowMenu" Text="Show menu"/>
+    <Phrase Key="Expand" Text="Expand"/>
+    <Phrase Key="Collapse" Text="Collapse"/>
+    <Phrase Key="PageOfCount" Text="Page {page} of {count}"/>
+</Language>

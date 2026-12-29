@@ -64,6 +64,9 @@ public class DropDown : Selector
 
     private Popup _popup;
     private TextBox _text;
+
+    /// <summary>Its template's box that a value is typed into; null for one that takes none.</summary>
+    internal TextBox TextPart => IsEditable ? _text : null;
     private bool _writingText;
     private bool _edited;
     private bool _awaitsFirstPress;

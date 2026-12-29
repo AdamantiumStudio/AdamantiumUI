@@ -28,7 +28,7 @@ public class DataGridCellAutomationPeer : ContentControlAutomationPeer, IValuePr
     public bool IsReadOnly => Grid()?.IsCellReadOnly(Row, Column) ?? true;
 
     public int Row => _cell.GetVisualAncestors().OfType<DataGridRow>().FirstOrDefault() is { } row
-        ? Grid()?.Items.IndexOf(row.Row) ?? -1
+        ? Grid()?.ItemContainerGenerator.IndexFromContainer(row) ?? -1
         : -1;
 
     public int Column => _cell.ColumnIndex;

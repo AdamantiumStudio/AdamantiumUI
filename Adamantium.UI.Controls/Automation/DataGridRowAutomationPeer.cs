@@ -51,7 +51,7 @@ public class DataGridRowAutomationPeer : UIComponentAutomationPeer, ISelectionIt
     public void Collapse() => _row.Owner?.CollapseRow(_row.Row);
 
     /// <summary>Where the row stands among the rows shown.</summary>
-    public int Index => _row.Owner?.Items.IndexOf(_row.Row) ?? -1;
+    public int Index => _row.Owner?.ItemContainerGenerator.IndexFromContainer(_row) ?? -1;
 
     public int Row => Index;
 

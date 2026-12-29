@@ -28,6 +28,7 @@
     <Phrase Key="ClearSorting" Text="Clear sorting"/>
     <Phrase Key="SortKeyHint" Text="Press to turn it around, drag to change which key decides"/>
     <Phrase Key="RemoveFromSorting" Text="Remove from the sorting"/>
+    <Phrase Key="RowDetails" Text="Details of the row"/>
     <Phrase Key="AddRecord" Text="Add a record"/>
     <Phrase Key="NotExported" Text="The file was not written"/>
     <Phrase Key="Searching" Text="searching…"/>
