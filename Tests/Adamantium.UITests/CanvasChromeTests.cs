@@ -212,6 +212,25 @@ public class CanvasChromeTests
         Assert.That(pane.Bounds.X, Is.EqualTo(Room - 10 - 120).Within(0.5), "opened, it takes its room again");
     }
 
+    // A corner is where a pane stands in it - lifted over the view bar, or so tall that its middle is near the edge's
+    // own: carried straight along the bottom, it goes from corner to corner.
+    [TestCase(200, 40, TestName = "Lifted over the view bar")]
+    [TestCase(300, 0, TestName = "Taller than two thirds of the canvas")]
+    public void APaneCarriedAcrossFromACorner_StandsInTheOther(double height, double bar)
+    {
+        var pane = Pane(CanvasPanePlacement.BottomRight, width: 160, height: height);
+        pane.SnapsToEdges = true;
+        var layer = Laid(bar > 0 ? [pane, Pane(CanvasPanePlacement.BottomCenter, width: 200, height: bar)] : [pane]);
+
+        pane.MoveBy(new Vector2<double>(-Room, 0));
+        Relaid(layer);
+        Assert.That(pane.Placement, Is.EqualTo(CanvasPanePlacement.BottomLeft));
+
+        pane.MoveBy(new Vector2<double>(Room, 0));
+        Relaid(layer);
+        Assert.That(pane.Placement, Is.EqualTo(CanvasPanePlacement.BottomRight));
+    }
+
     [Test]
     public void AFreePaneSitsWhereItWasPut()
     {

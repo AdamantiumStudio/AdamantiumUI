@@ -23,3 +23,7 @@
 - The build names the assembly a prefix of the markup points to when it is not found, where it failed with an exception.
 - Sandbox: a folder of the Trees page that cannot be read says so, where it seemed not to open. On an iPad the page
   shows the application's own folders, as iPadOS refuses it nearly all of the drive.
+- A number box with its buttons over or under the number (`ButtonsPlacement="Top"` or `"Bottom"`) stands on the column of
+  a tool bar down the side, as any other: it was a little wider than the column and folded into a button.
+- A pane of a canvas that sticks to edges, carried along the bottom from one corner, stands in the other also when it is
+  tall or lifted over the view bar; it used to jump to the middle of the side.

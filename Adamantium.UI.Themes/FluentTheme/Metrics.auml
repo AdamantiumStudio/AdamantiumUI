@@ -100,6 +100,8 @@
     <Thickness x:Key="NumericNarrowPadding">2,0</Thickness>
     <!-- A pair of buttons over the number or under it: the box is as high as both need, not one control's height. -->
     <Thickness x:Key="NumericStackedPadding">8 5 8 6</Thickness>
+    <!-- The same down the side, as narrow as the number. -->
+    <Thickness x:Key="NumericNarrowStackedPadding">2 5 2 6</Thickness>
     <sys:Double x:Key="NumericStackedButtonHeight">22</sys:Double>
     <sys:Double x:Key="TabStripHeight">26</sys:Double>
 

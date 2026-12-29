@@ -734,14 +734,12 @@ public class CanvasPane : ContentControl
         var nearest = Math.Min(Math.Min(left, right), Math.Min(top, bottom));
         if (nearest > SnapDistance) return;
 
-        var centerX = at.X + size.Width / 2;
-        var centerY = at.Y + size.Height / 2;
-
         CanvasPanePlacement wanted;
 
         if (nearest == left || nearest == right)
         {
-            var band = Band(centerY, room.Height);
+            var band = Band(Layer.GetWayDown(at.Y, size,
+                nearest == left ? CanvasPanePlacement.BottomLeft : CanvasPanePlacement.BottomRight));
             wanted = nearest == left
                 ? band switch
                 {
@@ -758,7 +756,7 @@ public class CanvasPane : ContentControl
         }
         else
         {
-            var band = Band(centerX, room.Width);
+            var band = Band((at.X + size.Width / 2) / room.Width);
             wanted = nearest == top
                 ? band switch
                 {
@@ -777,7 +775,7 @@ public class CanvasPane : ContentControl
         SetCurrentValue(PlacementProperty, wanted);
     }
 
-    private static int Band(double at, double of) => at < of / 3 ? -1 : at > of * 2 / 3 ? 1 : 0;
+    private static int Band(double way) => way < 1.0 / 3 ? -1 : way > 2.0 / 3 ? 1 : 0;
 
     private bool OnGrip(object source) => Within(source, _grip);
 
