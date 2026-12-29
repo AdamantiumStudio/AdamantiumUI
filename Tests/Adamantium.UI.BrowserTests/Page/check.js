@@ -2,6 +2,7 @@
 import { dotnet } from './_framework/dotnet.js';
 
 const still = 1500;
+// Of one wait, not of the whole page: a slow machine may need most of it for the start alone.
 const longest = 90_000;
 const started = performance.now();
 const place = document.getElementById('place');
@@ -81,8 +82,9 @@ if (request) {
 }
 
 async function settle() {
-    changed = performance.now();
-    while (performance.now() - started < longest && (!picture || performance.now() - changed < still)) {
+    const asked = performance.now();
+    changed = asked;
+    while (performance.now() - asked < longest && (!picture || performance.now() - changed < still)) {
         await wait(100);
     }
 }
