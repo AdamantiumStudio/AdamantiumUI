@@ -13,7 +13,7 @@ using NUnit.Framework;
 
 namespace Adamantium.UITests;
 
-/// <summary>An exact box: its number is a decimal held as text, every digit kept - a position far out to the nanometre,
+/// <summary>An exact box: its number is a decimal held as text, every digit held - a position far out to the nanometer,
 /// stepped, typed, snapped and clamped without a double's rounding.</summary>
 [TestFixture]
 public class NumericUpDownExactTests
@@ -80,7 +80,7 @@ public class NumericUpDownExactTests
         });
     }
 
-    // Typed in the box's culture, kept in the invariant one.
+    // Typed in the box's culture, stored in the invariant one.
     [Test]
     public void ATypedNumber_IsReadExactly_TheBoxsWay()
     {
@@ -95,7 +95,7 @@ public class NumericUpDownExactTests
         });
     }
 
-    // Nanometres a double cannot tell apart are a change all the same: what listens is told.
+    // Nanometers a double cannot tell apart are a change all the same: what listens is told.
     [Test]
     public void AChangeTooFineForADouble_IsToldAsAChange()
     {
@@ -133,7 +133,7 @@ public class NumericUpDownExactTests
         });
     }
 
-    // A double set from outside becomes the exact number; an empty box is empty, not nought; a bound text that is not a
+    // A double set from outside becomes the exact number; an empty box is empty, not zero; a bound text that is not a
     // number is taken as empty.
     [Test]
     public void ADoubleSet_AnEmptyBox_AndNotANumber()

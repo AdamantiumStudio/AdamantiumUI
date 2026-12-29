@@ -7,21 +7,22 @@ using Adamantium.UI.Core.RoutedEvents;
 
 namespace Adamantium.UI.Controls;
 
-// The exact number: a decimal held as text, every digit kept - a position far out to the nanometre.
+// The exact number: a decimal held as text, every digit held - a position far out to the nanometer.
 public partial class NumericUpDown
 {
-    /// <summary>Whether the number is <see cref="ExactValue"/>, every digit kept, rather than a double. Off by default.
-    /// Exact, the box shows every digit and steps, snaps and clamps without rounding; <see cref="Value"/> follows as the
-    /// nearest double, and <see cref="StringFormat"/> is not used.</summary>
+    /// <summary>Whether the number is <see cref="ExactValue"/>, every digit held, rather than a double. Off by default.
+    /// Exact, the box shows every digit and steps, snaps and clamps without rounding; <see cref="Value"/> follows as
+    /// the nearest double, and <see cref="StringFormat"/> is not used.</summary>
     public static readonly AdamantiumProperty IsExactProperty = AdamantiumProperty.Register(nameof(IsExact),
         typeof(bool), typeof(NumericUpDown), new PropertyMetadata(false, OnIsExactChanged));
 
-    /// <summary>The number while <see cref="IsExact"/>: a decimal in the invariant culture - "1000000000000.000000001" -
-    /// or null for an empty box. Clamped into [Minimum, Maximum] and written back without trailing zeros; what is not a
-    /// number is taken as empty.</summary>
+    /// <summary>The number while <see cref="IsExact"/>: a decimal in the invariant culture - "1000000000000.000000001"
+    /// - or null for an empty box. Clamped into [Minimum, Maximum] and written back without trailing zeros; what is not
+    /// a number is taken as empty.</summary>
     public static readonly AdamantiumProperty ExactValueProperty = AdamantiumProperty.Register(nameof(ExactValue),
         typeof(string), typeof(NumericUpDown),
-        new PropertyMetadata(null, PropertyMetadataOptions.BindsTwoWayByDefault, OnExactValueChanged, CoerceExactValue));
+        new PropertyMetadata(null, PropertyMetadataOptions.BindsTwoWayByDefault,
+            OnExactValueChanged, CoerceExactValue));
 
     private ExactDecimal _scrubFromExact;
     private bool _followingExact;   // the exact number is writing Value; its change is the exact one's

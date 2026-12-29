@@ -40,7 +40,8 @@ public class NumericDefinition : PropertyDefinition
         typeof(Boolean), typeof(NumericDefinition), new PropertyMetadata(false));
 
     /// <summary>Whether the property is an exact decimal written as invariant text - a position far out to the
-    /// nanometer - edited with every digit as written (<see cref="NumericUpDown.IsExact"/>) rather than as a double.</summary>
+    /// nanometer - edited with every digit as written (<see cref="NumericUpDown.IsExact"/>) rather than as a
+    /// double.</summary>
     public static readonly AdamantiumProperty IsExactProperty = AdamantiumProperty.Register(nameof(IsExact),
         typeof(Boolean), typeof(NumericDefinition), new PropertyMetadata(false));
 
@@ -121,7 +122,8 @@ public class NumericDefinition : PropertyDefinition
         IsExact && value is String text &&
         ExactDecimal.TryParse(text, System.Globalization.NumberFormatInfo.InvariantInfo, out var exact)
             ? WithUnit(exact.ToString(Languages.Culture.NumberFormat))
-            : value is IConvertible convertible && convertible.GetTypeCode() is >= TypeCode.SByte and <= TypeCode.Decimal
+            : value is IConvertible convertible
+                && convertible.GetTypeCode() is >= TypeCode.SByte and <= TypeCode.Decimal
             ? WithUnit(Convert.ToDouble(convertible, System.Globalization.CultureInfo.InvariantCulture).ToString(NumberFormat, Languages.Culture))
             : base.TextOf(value);
 
@@ -161,7 +163,8 @@ public class NumericDefinition : PropertyDefinition
         if (IsExact)
         {
             numeric.ExactValue = value as String ?? (value is IConvertible number and not String
-                ? ExactDecimal.FromDouble(Convert.ToDouble(number, System.Globalization.CultureInfo.InvariantCulture)).ToString()
+                ? ExactDecimal.FromDouble(Convert.ToDouble(number,
+                    System.Globalization.CultureInfo.InvariantCulture)).ToString()
                 : null);
             return;
         }

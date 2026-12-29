@@ -210,7 +210,7 @@ public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost, IAdornerHost
     // The offset is along the world's axes, whichever way its entity is turned and scaled.
     private void MovePlace()
     {
-        var toOwn = Matrix4x4<double>.Invert(_owner.Transform.GetWorldMatrix());
+        var toOwn = Matrix4x4<double>.Invert(_owner.Transform.GetWorldPose().Linear);
         _anchor.Transform.Position = new WorldPosition(Vector3<double>.TransformNormal(Offset.As<double>(), toOwn));
         var degrees = Rotation;
         _anchor.Transform.Rotation = Quaternion.CreateFromYawPitchRoll(double.DegreesToRadians(degrees.Y),

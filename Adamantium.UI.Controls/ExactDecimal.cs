@@ -4,8 +4,9 @@ using System.Numerics;
 
 namespace Adamantium.UI.Controls;
 
-/// <summary>A decimal number held exactly however many digits it has - a position far out to the nanometre, past what a
-/// double or a decimal holds: <see cref="units"/> over ten to the <see cref="scale"/>, with no trailing zeros.</summary>
+/// <summary>A decimal number held exactly however many digits it has - a position far out to the nanometer, past what a
+/// double or a decimal holds: <see cref="units"/> over ten to the <see cref="scale"/>, with no trailing
+/// zeros.</summary>
 internal readonly struct ExactDecimal : IComparable<ExactDecimal>, IEquatable<ExactDecimal>
 {
     private readonly BigInteger units;
@@ -27,7 +28,8 @@ internal readonly struct ExactDecimal : IComparable<ExactDecimal>, IEquatable<Ex
 
     public bool IsNegative => units.Sign < 0;
 
-    /// <summary>The double's shortest round-trip digits, exactly: 0.1 is 0.1, not the binary fraction beneath it.</summary>
+    /// <summary>The double's shortest round-trip digits, exactly: 0.1 is 0.1, not the binary fraction beneath
+    /// it.</summary>
     public static ExactDecimal FromDouble(double value) =>
         TryParse(value.ToString("R", CultureInfo.InvariantCulture), NumberFormatInfo.InvariantInfo, out var exact)
             ? exact
@@ -35,8 +37,8 @@ internal readonly struct ExactDecimal : IComparable<ExactDecimal>, IEquatable<Ex
 
     public double ToDouble() => double.Parse(ToString(NumberFormatInfo.InvariantInfo), CultureInfo.InvariantCulture);
 
-    /// <summary>Reads a number written with <paramref name="numbers"/>' sign and decimal separator, its group separators
-    /// skipped before the separator, an exponent allowed.</summary>
+    /// <summary>Reads a number written with <paramref name="numbers"/>' sign and decimal separator, its group
+    /// separators skipped before the separator, an exponent allowed.</summary>
     public static bool TryParse(string text, NumberFormatInfo numbers, out ExactDecimal value)
     {
         value = Zero;
@@ -78,7 +80,8 @@ internal readonly struct ExactDecimal : IComparable<ExactDecimal>, IEquatable<Ex
                 afterPoint = true;
                 span = span[separator.Length..];
             }
-            else if (!afterPoint && group.Length > 0 && digitCount > 0 && span.StartsWith(group, StringComparison.Ordinal))
+            else if (!afterPoint && group.Length > 0 && digitCount > 0
+                && span.StartsWith(group, StringComparison.Ordinal))
             {
                 span = span[group.Length..];
             }
@@ -111,7 +114,8 @@ internal readonly struct ExactDecimal : IComparable<ExactDecimal>, IEquatable<Ex
         }
 
         var shift = places - exponent;
-        var magnitude = shift >= 0 ? new ExactDecimal(digits, shift) : new ExactDecimal(digits * BigInteger.Pow(10, -shift), 0);
+        var magnitude = shift >= 0
+            ? new ExactDecimal(digits, shift) : new ExactDecimal(digits * BigInteger.Pow(10, -shift), 0);
         value = negative ? magnitude.Negate() : magnitude;
         return true;
     }
@@ -126,8 +130,8 @@ internal readonly struct ExactDecimal : IComparable<ExactDecimal>, IEquatable<Ex
 
     public static ExactDecimal operator -(ExactDecimal left, ExactDecimal right) => left + right.Negate();
 
-    /// <summary>The nearest whole number of <paramref name="step"/>s from nought, halves away from it; itself for a step
-    /// of nought or less.</summary>
+    /// <summary>The nearest whole number of <paramref name="step"/>s from zero, halves away from it; itself for a step
+    /// of zero or less.</summary>
     public ExactDecimal RoundToMultipleOf(ExactDecimal step)
     {
         if (step.units.Sign <= 0)

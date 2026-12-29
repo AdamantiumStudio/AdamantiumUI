@@ -519,7 +519,8 @@ public sealed partial class ControlProcessor
             return OwnTurn(root);
         }
 
-        return TurnOf(owner.Transform.GetWorldPose(camera).Linear) is { } entityTurn ? OwnTurn(root) * entityTurn : null;
+        return TurnOf(owner.Transform.GetWorldPose(camera).Linear) is { } entityTurn
+            ? OwnTurn(root) * entityTurn : null;
     }
 
     // A root's own Rotation: degrees about X, Y and Z, turned about Z first, then X, then Y.

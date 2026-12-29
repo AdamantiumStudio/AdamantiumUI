@@ -9,7 +9,8 @@ namespace Adamantium.UITests;
 public class ExactDecimalTests
 {
     private static ExactDecimal Read(string text) =>
-        ExactDecimal.TryParse(text, NumberFormatInfo.InvariantInfo, out var value) ? value : throw new AssertionException(text);
+        ExactDecimal.TryParse(text, NumberFormatInfo.InvariantInfo, out var value)
+            ? value : throw new AssertionException(text);
 
     [TestCase("1000000000000000000000.000000003", "1000000000000000000000.000000003")]
     [TestCase("-0.50", "-0.5")]
@@ -34,13 +35,13 @@ public class ExactDecimalTests
     public void ItAddsAndCompares_Exactly()
     {
         var far = Read("1000000000000000000000");
-        var nanometre = Read("0.000000001");
+        var nanometer = Read("0.000000001");
 
         Assert.Multiple(() =>
         {
-            Assert.That((far + nanometre).ToString(), Is.EqualTo("1000000000000000000000.000000001"));
-            Assert.That((nanometre - far).ToString(), Is.EqualTo("-999999999999999999999.999999999"));
-            Assert.That(far + nanometre > far, Is.True);
+            Assert.That((far + nanometer).ToString(), Is.EqualTo("1000000000000000000000.000000001"));
+            Assert.That((nanometer - far).ToString(), Is.EqualTo("-999999999999999999999.999999999"));
+            Assert.That(far + nanometer > far, Is.True);
             Assert.That(Read("0.1").CompareTo(Read("0.10")), Is.Zero);
         });
     }
