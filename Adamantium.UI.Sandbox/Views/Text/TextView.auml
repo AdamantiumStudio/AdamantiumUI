@@ -5,7 +5,8 @@
     <!-- DataContext is the TextViewModel. This file is the tab's frame: a title, the topic selector and the region the
          topics are navigated into. Each topic lives in its own view beside this one, over the same view-model. -->
     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-        <StackPanel Orientation="Vertical" Margin="24">
+        <!-- The samples are text to read, so it selects here. -->
+        <StackPanel Orientation="Vertical" Margin="24" TextBlock.IsTextSelectionEnabled="True">
             <TextBlock Text="{Localize TextStrings.Title}" FontSize="20" MarginBottom="10"/>
 
             <!-- Radio buttons styled as toggles, one per topic, all bound to one property via EnumToBooleanConverter. -->

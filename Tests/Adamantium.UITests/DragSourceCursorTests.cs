@@ -33,6 +33,7 @@ public class DragSourceCursorTests
         _source = new Border { Child = row, VerticalAlignment = VerticalAlignment.Top, HorizontalAlignment = HorizontalAlignment.Left };
         DragDrop.SetAllowDrag(_source, true);
         _window = new Window { Width = 300, Height = 300, Content = _source, UIContext = TreeLoop.Context };
+        TextBlock.SetIsTextSelectionEnabled(_window, true);
         Laid();
     }
 

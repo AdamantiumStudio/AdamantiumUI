@@ -21,6 +21,7 @@
                                 <TextBlock Text="{TemplateBinding Title}" TextWrapping="WrapByWords"
                                            Foreground="{ResourceReference TextFillColorSecondary}"/>
                                 <TextBlock x:Name="PART_Message" Text="{TemplateBinding Message}"
+                                           IsTextSelectionEnabled="True"
                                            TextWrapping="WrapByWords"
                                            AutomationProperties.AutomationId="WebDialogMessage"/>
                                 <TextBox x:Name="PART_Text" Visibility="Collapsed"
