@@ -17,7 +17,8 @@ internal static unsafe class IOSTextView
         .AddInteger(NoKeyboard)
         .AddPresses()
         .AddText()
-        .AddMethod("inputView", (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, IntPtr>)&GetKeyboard, "@@:")
+        .AddMethod("accessibilityElementsHidden", (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, byte>)&IsUnseen, "B@:")
+        .AddMethod("inputView",(IntPtr)(delegate* unmanaged<IntPtr, IntPtr, IntPtr>)&GetKeyboard, "@@:")
         .AddMethod("isSecureTextEntry", (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, byte>)&IsSecret, "B@:")
         .AddMethod("autocapitalizationType", (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, nint>)&GetNone, "q@:")
         .AddMethod("autocorrectionType", (IntPtr)(delegate* unmanaged<IntPtr, IntPtr, nint>)&GetCorrects, "q@:")
@@ -48,6 +49,10 @@ internal static unsafe class IOSTextView
 
     // Null while the view is made and let go of: UIKit asks then too.
     private static IOSTextInput InputOf(IntPtr view) => ObjCManagedObject.Get<IOSWindowWorker>(view)?.TextInput;
+
+    // UIKit takes it for a field over the whole window, which VoiceOver then finds in place of every element.
+    [UnmanagedCallersOnly]
+    private static byte IsUnseen(IntPtr self, IntPtr selector) => 1;
 
     // The view in place of the system's keyboard; null for the system's.
     [UnmanagedCallersOnly]
