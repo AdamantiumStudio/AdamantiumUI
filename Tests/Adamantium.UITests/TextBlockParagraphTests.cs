@@ -263,8 +263,11 @@ public class TextBlockParagraphTests
     [Test]
     public void TextTransform_ShowsAndCopiesTheCase_TheTextKeepsItsOwn()
     {
-        var plain = new TextBlock { Text = "plain text", TextTransform = TextTransform.Uppercase };
-        var inlines = new TextBlock { TextTransform = TextTransform.Uppercase };
+        var plain = new TextBlock
+        {
+            Text = "plain text", TextTransform = TextTransform.Uppercase, IsTextSelectionEnabled = true
+        };
+        var inlines = new TextBlock { TextTransform = TextTransform.Uppercase, IsTextSelectionEnabled = true };
         inlines.Inlines.Add(Of("first"));
         inlines.Inlines.Add(new Bold { Inlines = { new Run { Text = "bold" } } });
         Host(plain);
@@ -297,7 +300,7 @@ public class TextBlockParagraphTests
     [Test]
     public void TheEndOfAParagraph_IsCopiedAsANewLine()
     {
-        var text = new TextBlock();
+        var text = new TextBlock { IsTextSelectionEnabled = true };
         text.Inlines.Add(Of("one"));
         text.Inlines.Add(Of("two"));
         Host(text);

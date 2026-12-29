@@ -12,9 +12,9 @@ using NUnit.Framework;
 
 namespace Adamantium.XamlTests;
 
-/// <summary>WHERE TEXT DOES NOT SELECT is the theme's to say: in the captions of things a press already means something
-/// on - a button, a row of a list, a tab's or an expander's header - and nowhere else. A tab's page and an expander's
-/// content are text like any other.</summary>
+/// <summary>Text selects where an application turns it on, and there the theme still says where it does not: in the
+/// captions of things a press already means something on - a button, a row of a list, a tab's or an expander's header.
+/// A tab's page and an expander's content are text like any other.</summary>
 [TestFixture]
 public class TextSelectionThemeTests
 {
@@ -44,9 +44,14 @@ public class TextSelectionThemeTests
         themes.SetTheme(theme);
     }
 
-    private static void Shown(IUIComponent content)
+    private static void Shown(IUIComponent content, bool selects = true)
     {
         var window = new Window { Width = 800, Height = 600, Content = content };
+        if (selects)
+        {
+            TextBlock.SetIsTextSelectionEnabled(window, true);
+        }
+
         TreeLoop.Of(window);
         window.ApplyCurrentTheme();
         for (var i = 0; i < 4; i++)
@@ -80,14 +85,16 @@ public class TextSelectionThemeTests
     [TestCase("Fluent")]
     [TestCase("Graphite")]
     [TestCase("MacOs")]
-    public void PlainTextSelects(string theme)
+    public void PlainText_SelectsOnlyWhereItIsTurnedOn(string theme)
     {
         Use(theme);
-        var block = new TextBlock { Text = "A paragraph" };
+        var label = new TextBlock { Text = "A label" };
+        var paragraph = new TextBlock { Text = "A paragraph" };
 
-        Shown(block);
+        Shown(label, selects: false);
+        Shown(paragraph);
 
-        Assert.That(block.IsTextSelectionEnabled, Is.True);
+        Assert.That((label.IsTextSelectionEnabled, paragraph.IsTextSelectionEnabled), Is.EqualTo((false, true)));
     }
 
     [Test]

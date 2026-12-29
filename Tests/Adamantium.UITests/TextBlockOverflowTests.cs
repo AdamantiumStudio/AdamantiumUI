@@ -44,6 +44,7 @@ public class TextBlockOverflowTests
         panel.Children.Add(first);
         panel.Children.Add(second);
         _window = new Window { Width = 600, Height = 600, Content = panel };
+        TextBlock.SetIsTextSelectionEnabled(_window, true);
         for (var i = 0; i < 6; i++)
         {
             WindowExtension.UpdateTree(_window);

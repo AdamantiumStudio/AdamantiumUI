@@ -117,12 +117,12 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
         typeof(WritingMode), typeof(TextBlock),
         new PropertyMetadata(WritingMode.Horizontal, PropertyMetadataOptions.AffectsMeasure, TextParametersChangedCallback));
 
-    /// <summary>Whether the text can be selected and copied: on by default, with the I-beam over it; off protects the
-    /// text from being copied and shows the inherited cursor. Inherited, so a control's style turns it off for every
-    /// label inside it - the themes do so in buttons, tabs, menus and list rows.</summary>
+    /// <summary>Whether the text can be selected and copied, with the I-beam over it. Off by default: most text is a
+    /// label and shows the inherited cursor. Inherited, so set on what holds a text to be read, it turns selection on
+    /// for all of it; the themes turn it off again in buttons, tabs, menus and list rows.</summary>
     public static readonly AdamantiumProperty IsTextSelectionEnabledProperty = AdamantiumProperty.RegisterAttached(
         "IsTextSelectionEnabled", typeof(Boolean), typeof(UIComponent),
-        new PropertyMetadata(true, PropertyMetadataOptions.Inherits | PropertyMetadataOptions.InheritsFromTypeStyle,
+        new PropertyMetadata(false, PropertyMetadataOptions.Inherits | PropertyMetadataOptions.InheritsFromTypeStyle,
             OnTextSelectionEnabledChanged));
 
     public static Boolean GetIsTextSelectionEnabled(IUIComponent element) =>
@@ -2765,13 +2765,19 @@ public class TextBlock : InputUIComponent, IFocusableInParts, IGlyphEffectSource
             }
         }
 
-        if (e.OriginalSource is IUIComponent pressed && !GetIsTextSelectionEnabled(pressed) && !InTextField(pressed))
+        if (e.OriginalSource is IUIComponent pressed && IsSwitchedOff(pressed) && !InTextField(pressed))
         {
             return;
         }
 
         ClearSelection();
     }
+
+    // Off because something said so - a button's style, a list row's - and not for want of anyone turning it on, as a
+    // page's background is.
+    private static bool IsSwitchedOff(IUIComponent pressed) =>
+        !GetIsTextSelectionEnabled(pressed) && pressed is AdamantiumComponent component
+        && component.GetValueSource(IsTextSelectionEnabledProperty) < ValuePriority.TypeDefault;
 
     private static bool InTextField(IUIComponent pressed)
     {

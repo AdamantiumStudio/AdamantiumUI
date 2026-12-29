@@ -25,6 +25,7 @@ public class TextBlockSelectionTests
         around ??= new Border();
         around.Child = block;
         var window = new Window { UIContext = TreeLoop.Context, Width = 600, Height = 300, Content = around };
+        TextBlock.SetIsTextSelectionEnabled(window, true);
         for (var i = 0; i < 5; i++)
         {
             WindowExtension.UpdateTree(window);
@@ -84,17 +85,31 @@ public class TextBlockSelectionTests
     public void LetGo() => TreeLoop.Context.Pointers.MousePointer.Capture(null);
 
     [Test]
-    public void ItIsOnByDefault_AndSelectingAllGivesTheWholeText()
+    public void ItIsOffByDefault_AndTheTextShowsNoIBeam()
+    {
+        var block = new TextBlock { Text = "Hello world" };
+        var window = new Window { UIContext = TreeLoop.Context, Width = 600, Height = 300, Content = block };
+        WindowExtension.UpdateTree(window);
+
+        block.SelectAll();
+        PointerInput.Enter(block);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(block.IsTextSelectionEnabled, Is.False, "off unless switched on");
+            Assert.That(block.SelectedText, Is.Empty);
+            Assert.That(TreeLoop.Context.CursorState.Cursor, Is.Not.EqualTo(Cursors.IBeam));
+        });
+    }
+
+    [Test]
+    public void SwitchedOnAround_SelectingAllGivesTheWholeText()
     {
         var block = Laid("Hello world");
 
         block.SelectAll();
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(block.IsTextSelectionEnabled, Is.True, "on unless switched off");
-            Assert.That(block.SelectedText, Is.EqualTo("Hello world"));
-        });
+        Assert.That(block.SelectedText, Is.EqualTo("Hello world"));
     }
 
     [Test]
@@ -450,7 +465,7 @@ public class TextBlockSelectionTests
     [Test]
     public void APressElsewhereDropsTheSelection()
     {
-        var block = new TextBlock { Text = "Hello world" };
+        var block = new TextBlock { Text = "Hello world", IsTextSelectionEnabled = true };
         var elsewhere = new Border { Height = 20 };
         var panel = new Adamantium.UI.Controls.Panels.StackPanel();
         panel.Children.Add(block);
@@ -558,7 +573,7 @@ public class TextBlockSelectionTests
 
     private static (TextBlock Block, Border Other, Window Window) WithANeighbor(string text = "Hello world")
     {
-        var block = new TextBlock { Text = text };
+        var block = new TextBlock { Text = text, IsTextSelectionEnabled = true };
         var other = new Border { Height = 20 };
         var panel = new Adamantium.UI.Controls.Panels.StackPanel();
         panel.Children.Add(block);
@@ -701,8 +716,8 @@ public class TextBlockSelectionTests
     [Test]
     public void SelectingElsewhereLetsTheFirstSelectionGo()
     {
-        var first = new TextBlock { Text = "First text" };
-        var second = new TextBlock { Text = "Second text" };
+        var first = new TextBlock { Text = "First text", IsTextSelectionEnabled = true };
+        var second = new TextBlock { Text = "Second text", IsTextSelectionEnabled = true };
         var panel = new Adamantium.UI.Controls.Panels.StackPanel();
         panel.Children.Add(first);
         panel.Children.Add(second);
@@ -727,13 +742,13 @@ public class TextBlockSelectionTests
     [Test]
     public void InAPopupTheSameRulesHold()
     {
-        var inPopup = new TextBlock { Text = "In the popup" };
+        var inPopup = new TextBlock { Text = "In the popup", IsTextSelectionEnabled = true };
         var background = new Border { Height = 20 };
         var content = new Adamantium.UI.Controls.Panels.StackPanel();
         content.Children.Add(inPopup);
         content.Children.Add(background);
         var popup = new Popup { Child = content };
-        var inWindow = new TextBlock { Text = "In the window" };
+        var inWindow = new TextBlock { Text = "In the window", IsTextSelectionEnabled = true };
         var host = new Adamantium.UI.Controls.Panels.StackPanel();
         host.Children.Add(inWindow);
         host.Children.Add(popup);
@@ -818,7 +833,7 @@ public class TextBlockSelectionTests
     [Test]
     public void ARightClickOrAPressOnAButtonKeepsTheSelection()
     {
-        var block = new TextBlock { Text = "Hello world" };
+        var block = new TextBlock { Text = "Hello world", IsTextSelectionEnabled = true };
         var button = new Border { Height = 20 };
         TextBlock.SetIsTextSelectionEnabled(button, false);
         var panel = new Adamantium.UI.Controls.Panels.StackPanel();
@@ -835,6 +850,9 @@ public class TextBlockSelectionTests
         PointerInput.PreviewPress(button);
 
         Assert.That(block.SelectedText, Is.EqualTo("Hello world"));
+
+        PointerInput.PreviewPress(panel);
+        Assert.That(block.SelectedText, Is.Empty, "the background, where nothing turned it off, lets it go");
     }
 
     [Test]

@@ -307,9 +307,15 @@ public partial class RenderCache
         return true;
     }
 
-    // One pass over the parent's children, giving each position two anchors: _prevVisible[i] = nearest PAINTED sibling
-    // before i; _nextAnchor[i] = nearest painted sibling after i that already HOLDS a rank and isn't being placed. Per-run
-    // lookup is then O(1) instead of a walk of the whole sibling list.
+    // Whether others are placed around it. A HIDDEN one draws nothing but keeps its rank, and is drawn at it when shown:
+    // passed over, it would come back among those placed since. One with no rank waits for a place of its own.
+    private bool HoldsPlace(IUIComponent component) =>
+        component.Visibility == Visibility.Visible ||
+        component.Visibility == Visibility.Hidden && HasPlannedRank(component);
+
+    // One pass over the parent's children, giving each position two anchors: _prevVisible[i] = nearest sibling before i
+    // that holds a place; _nextAnchor[i] = nearest such sibling after i that has a rank and isn't being placed itself.
+    // Per-run lookup is then O(1) instead of a walk of the whole sibling list.
     private void BuildNeighborMaps(IUIComponent parent)
     {
         var count = _childBuf.Count;
@@ -328,7 +334,8 @@ public partial class RenderCache
         for (var i = 0; i < count; i++)
         {
             prev[i] = lastVisible;
-            if (children[i].Visibility == Visibility.Visible) lastVisible = i;
+            // A new one has its place by the time a later run asks for it.
+            if (HoldsPlace(children[i]) || _placeRoots.Contains(children[i])) lastVisible = i;
         }
 
         var nextAnchored = -1;
@@ -336,7 +343,7 @@ public partial class RenderCache
         {
             next[i] = nextAnchored;
             var child = children[i];
-            if (child.Visibility == Visibility.Visible && !_placeRoots.Contains(child) && HasRank(child)) nextAnchored = i;
+            if (HoldsPlace(child) && !_placeRoots.Contains(child) && HasRank(child)) nextAnchored = i;
         }
     }
 
@@ -462,7 +469,7 @@ public partial class RenderCache
             for (var i = _childBuf2.Count - 1; i >= 0; i--)
             {
                 var candidate = _childBuf2[i];   // read ONCE - this ran three indexer calls on the same element
-                if (candidate.Visibility == Visibility.Visible && HasPlannedRank(candidate)) { tail = candidate; break; }
+                if (HoldsPlace(candidate) && HasPlannedRank(candidate)) { tail = candidate; break; }
             }
             if (tail == null) break;
             last = tail;
@@ -489,7 +496,7 @@ public partial class RenderCache
             for (var s = NextSibling(c); s != null; s = NextSibling(s))
             {
                 if (++walked > links) return Broken();
-                if (s.Visibility == Visibility.Visible && TryPlannedRank(s, out var rank)) return rank;
+                if (HoldsPlace(s) && TryPlannedRank(s, out var rank)) return rank;
             }
         }
 

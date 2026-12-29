@@ -3,6 +3,7 @@ using System.Linq;
 using Adamantium.Core.DependencyInjection;
 using Adamantium.Mathematics;
 using Adamantium.UI.Controls;
+using Adamantium.UI.Controls.Text;
 using Adamantium.UI.Controls.Automation;
 using Adamantium.UI.Controls.Buttons;
 using Adamantium.UI.Controls.Primitives;
@@ -112,6 +113,15 @@ public class InfoBarThemeTests
             Assert.That(Part(full, "PART_CloseButton").Visibility, Is.EqualTo(Visibility.Visible));
             Assert.That(bare.DesiredSize.Height, Is.LessThan(full.DesiredSize.Height));
         });
+    }
+
+    [TestCaseSource(nameof(Themes))]
+    public void ItsMessage_CanBeCopied(System.Func<Theme> theme)
+    {
+        Use(theme);
+        var bar = Laid(new InfoBar { Title = "Physics cannot be read", Message = "The file is damaged." });
+
+        Assert.That(TextBlock.GetIsTextSelectionEnabled(Part(bar, "PART_Message")), Is.True);
     }
 
     [TestCaseSource(nameof(Themes))]

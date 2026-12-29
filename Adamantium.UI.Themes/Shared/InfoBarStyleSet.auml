@@ -37,6 +37,7 @@
                                            TextWrapping="WrapByWords"/>
                                 <TextBlock x:Name="PART_Message"
                                            Text="{TemplateBinding Message}"
+                                           IsTextSelectionEnabled="True"
                                            Foreground="{ObservableResource TextFillColorSecondary}"
                                            TextWrapping="WrapByWords"/>
                                 <ContentPresenter x:Name="PART_Actions"
