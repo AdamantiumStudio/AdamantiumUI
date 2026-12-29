@@ -54,7 +54,7 @@ public class UniverseMonitorPixelsTests
         ((RenderTargetPanel)window.Content).ResolutionScale = resolution;
         output.ApplyRequestedSize();
 
-        var shown = output.ShownSize;
+        var shown = output.DisplaySize;
 
         Assert.That(shown.Width, Is.EqualTo(width));
         Assert.That(shown.PixelsPerPoint, Is.EqualTo(pixelsPerPoint));

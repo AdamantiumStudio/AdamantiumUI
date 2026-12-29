@@ -30,7 +30,7 @@ internal sealed class StretchedOutput : UniverseOutput
     /// <summary>Whether what shows it has no size, as a panel just collapsed.</summary>
     public bool IsCollapsed { get; set; }
 
-    public override OutputSize ShownSize =>
+    public override OutputSize DisplaySize =>
         IsCollapsed ? new OutputSize(0, 0, 1) : new((uint)(Width * Stretch), (uint)(Height * Stretch), 1);
 
     public override UniverseOutputDescription Description { get; protected set; }
@@ -52,7 +52,7 @@ internal sealed class StretchedOutput : UniverseOutput
     public override Vector2<float> PointerScreenPosition => Vector2<float>.Zero;
 
     public override void CopyOutput(IGraphicsDevice graphicsDevice) =>
-        _shown = TakeShownFrame(((RenderTargetGraphicsPresenter)Presenter).ResolveTexture);
+        _shown = TakeDisplayedFrame(((RenderTargetGraphicsPresenter)Presenter).ResolveTexture);
 
     public Image ReadShown()
     {

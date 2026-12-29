@@ -75,7 +75,7 @@ public class RenderTargetUniverseOutput : UIUniverseOutput, ISharedSurfaceConsum
         var rt = Presenter as RenderTargetGraphicsPresenter;
         if (rt?.ResolveTexture == null) return;
 
-        var shown = TakeShownFrame(rt.ResolveTexture);
+        var shown = TakeDisplayedFrame(rt.ResolveTexture);
         _producer.Produce(mainDevice, shown, shown.Width, shown.Height, SharesDeviceWithPanel(mainDevice));
     }
 
@@ -153,7 +153,7 @@ public class RenderTargetUniverseOutput : UIUniverseOutput, ISharedSurfaceConsum
 
     /// <summary>The panel's own pixels, when the frame is drawn in fewer of them
     /// (<see cref="RenderTargetPanel.ResolutionScale"/>).</summary>
-    public override OutputSize ShownSize
+    public override OutputSize DisplaySize
     {
         get
         {
@@ -161,7 +161,7 @@ public class RenderTargetUniverseOutput : UIUniverseOutput, ISharedSurfaceConsum
             return scale > PixelsPerPoint
                 ? new OutputSize(InPixels(nativeWindow.ActualWidth, scale), InPixels(nativeWindow.ActualHeight, scale),
                     scale)
-                : base.ShownSize;
+                : base.DisplaySize;
         }
     }
 

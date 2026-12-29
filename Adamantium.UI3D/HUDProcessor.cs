@@ -23,9 +23,9 @@ namespace Adamantium.UI3D;
 /// player is in charge of in the scene (<see cref="Scene.PlayerControlled"/>), whichever camera is looked through; it
 /// comes and goes with the player. With none of them, the processor draws nothing and costs nothing. Its mouse and keys
 /// reach the HUD as they reach the scene's controls. Over a frame drawn smaller than it is shown, the HUD is drawn at
-/// the size shown (<see cref="UniverseOutput.ShownSize"/>), as sharp as a window's content; what other tools draw on
+/// the size shown (<see cref="UniverseOutput.DisplaySize"/>), as sharp as a window's content; what other tools draw on
 /// top of all then lies under it. One for each output, attached as the output is.</summary>
-public sealed class HUDProcessor : RenderingProcessor, IShownFrameDrawer
+public sealed class HUDProcessor : RenderingProcessor, IOutputOverlay
 {
     private IUniverseUI _ui;
     private SceneControlsInput _input;
@@ -37,7 +37,7 @@ public sealed class HUDProcessor : RenderingProcessor, IShownFrameDrawer
     // The size the HUD is drawn at in this frame, and whether that is apart from the frame, over it as it is shown.
     private OutputSize _size;
     private bool _drawsApart;
-    private ShownFrame _shownFrame;
+    private OverlayFrame _overlayFrame;
     private Action _render;
     private SceneOverlay _overlay;
     // The code and the scene's HUD the startup HUD was looked up by, and what was found.
@@ -78,7 +78,7 @@ public sealed class HUDProcessor : RenderingProcessor, IShownFrameDrawer
         _units = new RenderUnitFactory(GraphicsDevice, new ResourceFactory(GraphicsDeviceService), UIDepthTest.PaintOrder);
         _drawing = new RenderCache(new DrawingContext(), _units) { Dirty = _marks };
         _marks.MarkStructural();
-        Window.ShownFrameDrawer = this;
+        Window.Overlay = this;
         base.CreateDeviceResources();
     }
 
@@ -92,9 +92,9 @@ public sealed class HUDProcessor : RenderingProcessor, IShownFrameDrawer
     {
         DisposeResources();
         Forget();
-        if (ReferenceEquals(Window.ShownFrameDrawer, this))
+        if (ReferenceEquals(Window.Overlay, this))
         {
-            Window.ShownFrameDrawer = null;
+            Window.Overlay = null;
         }
 
         base.OnDetached();
@@ -125,17 +125,17 @@ public sealed class HUDProcessor : RenderingProcessor, IShownFrameDrawer
             if (!Follow(ui))
             {
                 _draws = false;
-                ReleaseShownFrame();
+                ReleaseOverlayFrame();
                 return;
             }
 
-            _size = Window.ShownSize;
+            _size = Window.DisplaySize;
             // The panel's size as it is now: none once it is collapsed, with a frame of the size before still drawn.
             _drawsApart = _size is { Width: > 0, Height: > 0 } && _size.PixelsPerPoint > camera.PixelsPerPoint;
             if (!_drawsApart)
             {
                 _size = new OutputSize(camera.Width, camera.Height, camera.PixelsPerPoint);
-                ReleaseShownFrame();
+                ReleaseOverlayFrame();
             }
 
             var scale = _size.PixelsPerPoint;
@@ -181,15 +181,15 @@ public sealed class HUDProcessor : RenderingProcessor, IShownFrameDrawer
 
     /// <summary>The frame as large as it is shown with the HUD over it, when that is larger than it is drawn; else
     /// null: the HUD is in the frame already, or there is none.</summary>
-    public ITexture DrawShownFrame()
+    public ITexture DrawOver()
     {
         if (!IsEnabled || !_draws || !_drawsApart || _drawing == null)
         {
             return null;
         }
 
-        _shownFrame ??= new ShownFrame(GraphicsDevice);
-        return _shownFrame.Draw(Window, _size, _render ??= Render);
+        _overlayFrame ??= new OverlayFrame(GraphicsDevice);
+        return _overlayFrame.Draw(Window, _size, _render ??= Render);
     }
 
     // The scene draws its own output; this one adds to it.
@@ -371,16 +371,16 @@ public sealed class HUDProcessor : RenderingProcessor, IShownFrameDrawer
     {
         _drawing?.DisposeDeviceResources();
         _units?.Dispose();
-        ReleaseShownFrame();
+        ReleaseOverlayFrame();
         _drawing = null;
         _units = null;
         _draws = false;
     }
 
-    private void ReleaseShownFrame()
+    private void ReleaseOverlayFrame()
     {
-        _shownFrame?.Dispose();
-        _shownFrame = null;
+        _overlayFrame?.Dispose();
+        _overlayFrame = null;
     }
 
     // The HUD let go of on the universe's thread, and its marks with it: attached again, the processor makes it anew.
