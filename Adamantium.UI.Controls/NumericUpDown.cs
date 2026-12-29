@@ -15,8 +15,9 @@ using Adamantium.UI.Core.RoutedEvents;
 namespace Adamantium.UI.Controls;
 
 /// <summary>A number with two step buttons. <see cref="Value"/> is nullable because an empty box is not zero, which is why
-/// it derives from <see cref="RangeLimitsBase"/> rather than <see cref="RangeBase"/>.</summary>
-public class NumericUpDown : RangeLimitsBase, ITrackpadPanTarget
+/// it derives from <see cref="RangeLimitsBase"/> rather than <see cref="RangeBase"/>. <see cref="IsExact"/> makes the
+/// number <see cref="ExactValue"/>, every digit as written.</summary>
+public partial class NumericUpDown : RangeLimitsBase, ITrackpadPanTarget
 {
     private TextBox _text;
     private RepeatButton _increase;
@@ -545,6 +546,18 @@ public class NumericUpDown : RangeLimitsBase, ITrackpadPanTarget
         var oldValue = e.OldValue as double?;
         var newValue = e.NewValue as double?;
 
+        // Exact, the number is the exact one: a double set from outside becomes it, and its change is told from there.
+        if (box.IsExact)
+        {
+            if (!box._followingExact)
+            {
+                box.SetCurrentValue(ExactValueProperty,
+                    newValue is { } number ? ExactDecimal.FromDouble(number).ToString() : null);
+            }
+
+            return;
+        }
+
         box.UpdateText();
         box.UpdateButtons();
 
@@ -575,7 +588,7 @@ public class NumericUpDown : RangeLimitsBase, ITrackpadPanTarget
     protected override void OnLanguageChanged(string previous)
     {
         var before = Culture ?? Languages.CultureOf(previous);
-        if (_text != null && Value is { } number && _text.Text == FormatValue(number, before)) UpdateText();
+        if (_text != null && HasNumber && _text.Text == ShownText(before)) UpdateText();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
@@ -610,7 +623,11 @@ public class NumericUpDown : RangeLimitsBase, ITrackpadPanTarget
 
     /// <summary>A limit moved: re-map the request through the coercion, so a value clamped by the old range is restored
     /// when the new one has room for it.</summary>
-    protected override void ReCoerceSelection() => CoerceValue(ValueProperty);
+    protected override void ReCoerceSelection()
+    {
+        CoerceValue(ExactValueProperty);
+        CoerceValue(ValueProperty);
+    }
 
     protected override void OnLimitsChanged()
     {
@@ -651,7 +668,15 @@ public class NumericUpDown : RangeLimitsBase, ITrackpadPanTarget
         return read != null;
     }
 
-    private string ValueText() => Value.HasValue ? FormatValue(Value.Value) : string.Empty;
+    private string ValueText() => ShownText(EffectiveCulture);
+
+    // The number as it is shown for a culture: every digit of the exact one, or the double formatted.
+    private string ShownText(CultureInfo culture) => IsExact
+        ? ExactText(culture)
+        : Value.HasValue ? FormatValue(Value.Value, culture) : string.Empty;
+
+    // Whether the box holds a number, not nothing.
+    private bool HasNumber => IsExact ? ExactValue != null : Value.HasValue;
 
     // Whether the box shows an entry not taken yet - what Escape abandons.
     private bool IsEntryPending() => _text != null && _text.Text != ValueText();
@@ -693,13 +718,18 @@ public class NumericUpDown : RangeLimitsBase, ITrackpadPanTarget
     {
         if (string.IsNullOrWhiteSpace(_text.Text))
         {
-            SetCurrentValue(ValueProperty, null);
+            SetCurrentValue(IsExact ? ExactValueProperty : ValueProperty, null);
             return true;
         }
 
-        if (Value is { } shown && _text.Text == FormatValue(shown))
+        if (HasNumber && _text.Text == ValueText())
         {
             return true;
+        }
+
+        if (IsExact)
+        {
+            return ReadExactEntry(_text.Text);
         }
 
         if (!TryParse(_text.Text, out var parsed))
@@ -770,6 +800,12 @@ public class NumericUpDown : RangeLimitsBase, ITrackpadPanTarget
     private void Step(int direction, double amount)
     {
         if (IsReadOnly) return;
+        if (IsExact)
+        {
+            StepExact(direction, amount);
+            return;
+        }
+
         SetValueFromInput((Value ?? StartingPoint()) + direction * amount);
     }
 
@@ -837,8 +873,8 @@ public class NumericUpDown : RangeLimitsBase, ITrackpadPanTarget
     {
         // A button that cannot move the value any further says so, rather than clicking to no effect. An EMPTY box can
         // always be stepped - that is how a value gets into it - so neither button is off in that state.
-        if (_increase != null) _increase.IsEnabled = !IsReadOnly && (!Value.HasValue || Value.Value < Maximum);
-        if (_decrease != null) _decrease.IsEnabled = !IsReadOnly && (!Value.HasValue || Value.Value > Minimum);
+        if (_increase != null) _increase.IsEnabled = !IsReadOnly && IsBelowMaximum();
+        if (_decrease != null) _decrease.IsEnabled = !IsReadOnly && IsAboveMinimum();
     }
 
     // --- Input ------------------------------------------------------------------------------------------------------
@@ -1067,11 +1103,21 @@ public class NumericUpDown : RangeLimitsBase, ITrackpadPanTarget
     }
 
     // Where a scrub counts from: the number as it is, or the range's nearest end to zero when the box is empty.
-    private void StartScrubFromValue() => _scrubFrom = Value ?? StartingPoint();
+    private void StartScrubFromValue()
+    {
+        _scrubFrom = Value ?? StartingPoint();
+        _scrubFromExact = TryGetExact(out var exact) ? exact : ExactDecimal.FromDouble(_scrubFrom);
+    }
 
     // The number a scrub has come to, traveled points from where it began.
-    private void ScrubBy(double traveled) =>
-        SetValueFromInput(_scrubFrom + traveled / Math.Max(1, ScrubPixelsPerStep) * ScrubStep());
+    private void ScrubBy(double traveled)
+    {
+        var offset = traveled / Math.Max(1, ScrubPixelsPerStep) * ScrubStep();
+        if (IsExact)
+            ScrubExact(offset);
+        else
+            SetValueFromInput(_scrubFrom + offset);
+    }
 
     // Two fingers on a trackpad scrub with Option held, as the left button's drag does: without it they scroll what holds
     // the number.

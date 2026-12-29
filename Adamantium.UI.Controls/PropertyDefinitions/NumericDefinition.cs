@@ -39,6 +39,12 @@ public class NumericDefinition : PropertyDefinition
     public static readonly AdamantiumProperty SnapsToStepProperty = AdamantiumProperty.Register(nameof(SnapsToStep),
         typeof(Boolean), typeof(NumericDefinition), new PropertyMetadata(false));
 
+    /// <summary>Whether the property is an exact decimal written as invariant text - a position far out to the
+    /// nanometer - edited with every digit as written (<see cref="NumericUpDown.IsExact"/>) rather than as a
+    /// double.</summary>
+    public static readonly AdamantiumProperty IsExactProperty = AdamantiumProperty.Register(nameof(IsExact),
+        typeof(Boolean), typeof(NumericDefinition), new PropertyMetadata(false));
+
     private DataTemplate _editor;
     private DataTemplate _display;
     private String _numberFormat;
@@ -93,6 +99,12 @@ public class NumericDefinition : PropertyDefinition
         set => SetValue(SnapsToStepProperty, value);
     }
 
+    public Boolean IsExact
+    {
+        get => GetValue<Boolean>(IsExactProperty);
+        set => SetValue(IsExactProperty, value);
+    }
+
     protected internal override DataTemplate DefaultEditorTemplate =>
         _editor ??= new DataTemplate(() => new TemplateResult { RootComponent = PropertyEditors.Number() });
 
@@ -107,7 +119,11 @@ public class NumericDefinition : PropertyDefinition
         });
 
     protected internal override String TextOf(object value) =>
-        value is IConvertible convertible && convertible.GetTypeCode() is >= TypeCode.SByte and <= TypeCode.Decimal
+        IsExact && value is String text &&
+        ExactDecimal.TryParse(text, System.Globalization.NumberFormatInfo.InvariantInfo, out var exact)
+            ? WithUnit(exact.ToString(Languages.Culture.NumberFormat))
+            : value is IConvertible convertible
+                && convertible.GetTypeCode() is >= TypeCode.SByte and <= TypeCode.Decimal
             ? WithUnit(Convert.ToDouble(convertible, System.Globalization.CultureInfo.InvariantCulture).ToString(NumberFormat, Languages.Culture))
             : base.TextOf(value);
 
@@ -141,12 +157,36 @@ public class NumericDefinition : PropertyDefinition
         numeric.ButtonsPlacement = ButtonsPlacement;
         numeric.StringFormat = NumberFormat;
         numeric.Unit = Unit;
+        numeric.IsExact = IsExact;
         // NULL, not zero, when there is nothing to show - the objects disagree. A zero here would be a number neither
         // of them holds, which is worse than an empty field: it reads as an answer.
+        if (IsExact)
+        {
+            numeric.ExactValue = value as String ?? (value is IConvertible number and not String
+                ? ExactDecimal.FromDouble(Convert.ToDouble(number,
+                    System.Globalization.CultureInfo.InvariantCulture)).ToString()
+                : null);
+            return;
+        }
+
         numeric.Value = value is IConvertible convertible
             ? Convert.ToDouble(convertible, System.Globalization.CultureInfo.InvariantCulture)
             : null;
     }
 
-    protected internal override object ReadEditor(IUIComponent editor) => (editor as NumericUpDown)?.Value;
+    protected internal override object ReadEditor(IUIComponent editor) => editor is NumericUpDown numeric
+        ? IsExact ? numeric.ExactValue : numeric.Value
+        : null;
+
+    // An exact box emptied writes nothing - the line shows what it holds again - as an emptied number does.
+    protected internal override bool TryConvert(object edited, Type target, out object value)
+    {
+        if (IsExact && edited == null)
+        {
+            value = null;
+            return false;
+        }
+
+        return base.TryConvert(edited, target, out value);
+    }
 }

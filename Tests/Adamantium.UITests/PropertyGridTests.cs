@@ -2495,6 +2495,41 @@ public class PropertyGridTests
         public Part Part { get; } = new();
     }
 
+    public struct Spot
+    {
+        public string XText { get; set; }
+    }
+
+    private sealed class Placed
+    {
+        public Spot Position { get; set; }
+    }
+
+    // An exact number - a position far out, as its text - is edited with every digit, and written back as text.
+    [Test]
+    public void AnExactNumber_IsEditedWithEveryDigit_AndWrittenBackAsText()
+    {
+        var placed = new Placed { Position = new Spot { XText = "1000000000000000000000.000000003" } };
+        var x = new NumericDefinition { Header = "X", Binding = new Binding("Position.XText"), IsExact = true };
+        var grid = Built(Section(placed, x));
+        TemplateRows(grid);
+        var editor = (NumericUpDown)RowOf(grid, x).Editor;
+        var shown = editor.ExactValue;
+
+        editor.ExactValue = "1000000000000000000000.000000004";
+        var written = placed.Position.XText;
+        editor.ExactValue = null;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(editor.IsExact, Is.True);
+            Assert.That(shown, Is.EqualTo("1000000000000000000000.000000003"));
+            Assert.That(written, Is.EqualTo("1000000000000000000000.000000004"));
+            Assert.That(placed.Position.XText, Is.EqualTo(written), "emptied, nothing written");
+            Assert.That(editor.ExactValue, Is.EqualTo(written), "and the line shows what it holds again");
+        });
+    }
+
     // What a write sets, said with it: a path through objects writes the last of them; a path into a struct writes the
     // object holding the struct, the struct's own property.
     [Test]
