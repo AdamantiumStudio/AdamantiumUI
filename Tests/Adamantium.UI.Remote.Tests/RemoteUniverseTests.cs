@@ -233,6 +233,19 @@ public class RemoteUniverseTests
     }
 
     [Test]
+    public async Task APanelDrawnInFewerPixels_TellsTheHostItsOwnToo()
+    {
+        await _universe.LaunchAsync(new UniverseLaunch(), CancellationToken.None);
+        Take(_host.Sizes, "the launch's size");
+
+        _panel.ResolutionScale = 0.5;
+
+        var size = Take(_host.Sizes, "the new size");
+        Assert.That(size, Does.StartWith($"{Math.Round(_panel.ActualWidth * _window.MonitorPixelsPerUnit() / 2)}x"));
+        Assert.That(size, Does.Contain($" shown {Pixels(_panel.ActualWidth)}x{Pixels(_panel.ActualHeight)}"));
+    }
+
+    [Test]
     public void ASurfaceTheHostShows_IsBoundToThePanel_AndLetGoOnceTheUniverseEnds()
     {
         _served.Viewer.ShowSurface(SurfaceInMemory());

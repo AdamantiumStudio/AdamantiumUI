@@ -75,7 +75,8 @@ public class RenderTargetUniverseOutput : UIUniverseOutput, ISharedSurfaceConsum
         var rt = Presenter as RenderTargetGraphicsPresenter;
         if (rt?.ResolveTexture == null) return;
 
-        _producer.Produce(mainDevice, rt.ResolveTexture, Width, Height, SharesDeviceWithPanel(mainDevice));
+        var shown = TakeDisplayedFrame(rt.ResolveTexture);
+        _producer.Produce(mainDevice, shown, shown.Width, shown.Height, SharesDeviceWithPanel(mainDevice));
     }
 
     public override void DisplayContent()
@@ -148,22 +149,31 @@ public class RenderTargetUniverseOutput : UIUniverseOutput, ISharedSurfaceConsum
 
     private void OnResolutionScaleChanged(object sender, EventArgs e) => OnHostScaleChanged();
 
-    // The panel draws the frame too: it fits the largest texture of the UI's device.
-    private float PanelScale
+    private float PanelScale => FittingScale(HostScale * nativeWindow.ResolutionScale);
+
+    /// <summary>The panel's own pixels, when the frame is drawn in fewer of them
+    /// (<see cref="RenderTargetPanel.ResolutionScale"/>).</summary>
+    public override OutputSize DisplaySize
     {
         get
         {
-            var scale = HostScale * nativeWindow.ResolutionScale;
-            return _uiDevices?.ResourceLoaderDevice?.Adapter is { MaxTextureDimension2D: > 0 and var largest }
-                ? (float)Math.Min(scale, nativeWindow.MostPixelsPerUnit(largest))
-                : (float)scale;
+            var scale = nativeWindow.ResolutionScale < 1 ? FittingScale(HostScale) : 0;
+            return scale > PixelsPerPoint
+                ? new OutputSize(InPixels(nativeWindow.ActualWidth, scale), InPixels(nativeWindow.ActualHeight, scale),
+                    scale)
+                : base.DisplaySize;
         }
     }
 
-    private uint InPixels(double points)
-    {
-        return (uint)Math.Round(points * PixelsPerPoint);
-    }
+    // The panel draws the frame too: it fits the largest texture of the UI's device.
+    private float FittingScale(double scale) =>
+        _uiDevices?.ResourceLoaderDevice?.Adapter is { MaxTextureDimension2D: > 0 and var largest }
+            ? (float)Math.Min(scale, nativeWindow.MostPixelsPerUnit(largest))
+            : (float)scale;
+
+    private uint InPixels(double points) => InPixels(points, PixelsPerPoint);
+
+    private static uint InPixels(double points, float scale) => (uint)Math.Round(points * scale);
 
     public override UniverseOutputDescription Description { get; protected set; }
 
