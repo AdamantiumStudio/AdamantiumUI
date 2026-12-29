@@ -21,3 +21,5 @@
   (`Bacground`), a markup extension (`{Bindin A}`), a resource without a key (`{ThemeResource }`). The mistake is reported
   as before, but the preview used to fail with "Index was out of range" or "Object reference not set" and show nothing.
 - The build names the assembly a prefix of the markup points to when it is not found, where it failed with an exception.
+- Sandbox: a folder of the Trees page that cannot be read says so, where it seemed not to open. On an iPad the page
+  shows the application's own folders, as iPadOS refuses it nearly all of the drive.

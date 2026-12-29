@@ -1,6 +1,8 @@
+using System;
 using System.Collections.ObjectModel;
 using System.IO;
 using Adamantium.MVVM;
+using Adamantium.UI.Sandbox.Localization;
 
 namespace Adamantium.UI.Sandbox.ViewModels;
 
@@ -61,9 +63,10 @@ public partial class TreeNode : AdamantiumViewModel
             foreach (var dir in System.IO.Directory.EnumerateDirectories(_path)) Children.Add(Directory(dir));
             foreach (var file in System.IO.Directory.EnumerateFiles(_path)) Children.Add(File(file));
         }
-        catch
+        catch (Exception e) when (e is UnauthorizedAccessException or IOException)
         {
-            // Access denied / removed / reparse loop - leave the branch empty rather than tear down the demo.
+            // Access denied, removed or a reparse loop: said in the branch, or the folder would seem not to open.
+            Children.Add(new TreeNode(TreesStrings.CannotRead, null, false));
         }
     }
 

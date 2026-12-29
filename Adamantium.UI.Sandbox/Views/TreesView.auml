@@ -16,7 +16,7 @@
             <DropDown ItemsSource="{Binding Drives}"
                       AutomationProperties.AutomationId="Drive"
                       AutomationProperties.LabeledBy="{Binding ElementName=DriveLabel}"
-                      SelectedItem="{Binding SelectedDrive, Mode=TwoWay}" Width="110" MarginRight="24"/>
+                      SelectedItem="{Binding SelectedDrive, Mode=TwoWay}" MinWidth="110" MarginRight="24"/>
             <TextBlock x:Name="SelectionModeLabel" Text="{Localize TreesStrings.SelectionMode}" VerticalAlignment="Center" MarginRight="8"/>
             <DropDown ItemsSource="{Binding SelectionModes}"
                       AutomationProperties.AutomationId="SelectionMode"
