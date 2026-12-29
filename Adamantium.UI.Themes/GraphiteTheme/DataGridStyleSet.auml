@@ -320,6 +320,7 @@
 
     <!-- The handle that opens a record's long form - see the Fluent set for why the sign is a PART. -->
     <Style Selector="DataGridRowDetailsToggle">
+        <Setter Property="AutomationProperties.Name" Value="{Localize DataGridStrings.RowDetails}"/>
         <Setter Property="Background" Value="{ObservableResource SolidBackgroundFillColorTertiary}"/>
         <Setter Property="Foreground" Value="{ObservableResource TextFillColorSecondary}"/>
         <Setter Property="FontSize" Value="{ResourceReference FontSizeBody}"/>

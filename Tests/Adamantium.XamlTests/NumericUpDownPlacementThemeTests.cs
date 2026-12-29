@@ -221,6 +221,32 @@ public class NumericUpDownPlacementThemeTests
         });
     }
 
+    // Its buttons side by side over or under the number take no more of the column than the number does.
+    [Test]
+    public void APairOfButtonsDownTheSide_LeavesTheBoxOnTheColumn(
+        [Values("Fluent", "Graphite", "MacOs")] string theme,
+        [Values(NumericButtonsPlacement.Top, NumericButtonsPlacement.Bottom)] NumericButtonsPlacement placement)
+    {
+        Use(theme);
+        var box = new NumericUpDown { Value = 3.49, Unit = "cm", ButtonsPlacement = placement };
+        var bar = new ToolBar { Header = "Picture", Items = { new ToolBarGroup { Header = "Size", Items = { box } } } };
+        var tray = new ToolBarTray { Orientation = Orientation.Vertical, Items = { bar } };
+        var window = new Window
+        {
+            Width = 600, Height = 600,
+            Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { tray } }
+        };
+
+        Show(window);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(box.GetVisualAncestors().OfType<ToolBarItem>().FirstOrDefault()?.Form,
+                Is.EqualTo(ToolBarItemForm.Shown));
+            Assert.That(box.DesiredSize.Width, Is.LessThanOrEqualTo(bar.ColumnWidth));
+        });
+    }
+
     // Down the side of a bar the box stands vertically, as narrow as the column; set to stand along, it stays so, and is
     // folded as too wide.
     [TestCase("Fluent")]

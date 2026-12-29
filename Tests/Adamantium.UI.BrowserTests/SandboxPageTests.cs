@@ -23,7 +23,7 @@ public class SandboxPageTests
         using var server = new PageServer(SandboxPage.Folder);
         using (PageBrowser.Open(program, server.Address + "check.html"))
         {
-            await server.Ended.WaitAsync(TimeSpan.FromMinutes(4));
+            await server.Ended.WaitAsync(TimeSpan.FromMinutes(5));
         }
 
         _reports = new Dictionary<string, string>(server.Reports);

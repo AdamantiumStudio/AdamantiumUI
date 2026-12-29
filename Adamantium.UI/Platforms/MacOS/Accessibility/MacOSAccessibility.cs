@@ -15,6 +15,7 @@ using Adamantium.UI.Core.Automation;
 using Adamantium.UI.Core.Dispatcher;
 using Adamantium.UI.Core.Controls;
 using Adamantium.UI.Core.Input;
+using Adamantium.UI.Platforms.Apple;
 
 namespace Adamantium.UI.Platforms.MacOS.Accessibility;
 
@@ -29,7 +30,8 @@ internal sealed class MacOSAccessibility : IDisposable
     private static readonly IntPtr AutoreleaseSelector = ObjCRuntime.RegisterSelector("autorelease");
     private const int PruneEvery = 64;
 
-    private readonly Func<AutomationPeer> _root;
+    private readonly AccessibleWindow _window;
+    private readonly AssistiveAttention _attention;
     private readonly IntPtr _container;
     private readonly Func<Rect, CGRect> _toPoints;
     private readonly Func<CGPoint, PixelPoint> _toPixels;
@@ -45,13 +47,6 @@ internal sealed class MacOSAccessibility : IDisposable
     private long _layoutToldAt = long.MinValue / 2;
     private int _layoutPending;
     private bool _relaying;
-    private static readonly TimeSpan QuietFor = TimeSpan.FromMinutes(1);
-    private static readonly TimeSpan QuietCheckEvery = TimeSpan.FromSeconds(30);
-    private bool _quiet;
-    private readonly Func<bool> _assistiveTechnologyOn;
-    private readonly TimeProvider _clock;
-    private long _askedAt;
-    private long _checkedAt;
     private bool _disposed;
 
     /// <param name="root">The window's own peer, whose children are the window's elements.</param>
@@ -72,11 +67,9 @@ internal sealed class MacOSAccessibility : IDisposable
         Action<IntPtr, string> notify = null,
         Action<Action> onMainThread = null, Func<bool> assistiveTechnologyOn = null, TimeProvider clock = null)
     {
-        _assistiveTechnologyOn = assistiveTechnologyOn ?? (() => NSAccessibility.IsAssistiveTechnologyOn);
-        _clock = clock ?? TimeProvider.System;
-        _askedAt = _clock.GetTimestamp();
-        _checkedAt = _askedAt;
-        _root = root;
+        _attention = new AssistiveAttention(
+            assistiveTechnologyOn ?? (() => NSAccessibility.IsAssistiveTechnologyOn), clock ?? TimeProvider.System);
+        _window = new AccessibleWindow(root);
         _container = container;
         _toPoints = toPoints;
         _toPixels = toPixels;
@@ -112,7 +105,7 @@ internal sealed class MacOSAccessibility : IDisposable
     internal IntPtr Container => _container;
 
     /// <summary>The window's elements, an autoreleased array; empty when the loop does not answer.</summary>
-    public IntPtr Children() => ArrayOf(Read(() => _root()?.GetChildren(), null));
+    public IntPtr Children() => ArrayOf(Read(() => _window.Root?.GetChildren(), null));
 
     /// <summary>The children of the element of <paramref name="node"/>, an autoreleased array.</summary>
     public IntPtr ChildrenOf(MacOSAccessibilityNode node) =>
@@ -123,17 +116,17 @@ internal sealed class MacOSAccessibility : IDisposable
     public IntPtr HitTest(CGPoint point)
     {
         var screen = _toPixels(point);
-        return Lent(Read(() => Stopping(PeerAt(screen)), null));
+        return Lent(Read(() => Stopping(_window.FindAt(screen)), null));
     }
 
     /// <summary>The element that has the keyboard, autoreleased; zero for none.</summary>
-    public IntPtr Focused() => Lent(Read(() => Stopping(FocusedPeer(_root())), null));
+    public IntPtr Focused() => Lent(Read(() => Stopping(_window.FindFocused()), null));
 
     /// <summary>The parent element of <paramref name="peer"/>'s, autoreleased: its parent peer's, the window's view for
     /// one of the window's own.</summary>
     public IntPtr ParentOf(AutomationPeer peer)
     {
-        var parent = Read(() => ReachableParent(peer), null);
+        var parent = Read(() => _window.FindParent(peer), null);
         return parent == null ? _container : Lent(parent);
     }
 
@@ -182,7 +175,7 @@ internal sealed class MacOSAccessibility : IDisposable
     // A question means an assistive technology looks: from the first on, what changes is told - but while it is quiet.
     private void Relay()
     {
-        Volatile.Write(ref _askedAt, _clock.GetTimestamp());
+        _attention.TakeQuestion();
         if (Volatile.Read(ref _relaying))
         {
             return;
@@ -198,25 +191,6 @@ internal sealed class MacOSAccessibility : IDisposable
             _relaying = true;
             AutomationEvents.Raised += OnRaised;
         }
-    }
-
-    // On the loop: nothing asked for a minute and no assistive technology on - asked at most every half minute, so one
-    // turned on is told again within it; a question ends the quiet at once.
-    private bool IsQuiet()
-    {
-        var now = _clock.GetTimestamp();
-        if (_clock.GetElapsedTime(Volatile.Read(ref _askedAt), now) < QuietFor)
-        {
-            return _quiet = false;
-        }
-
-        if (_clock.GetElapsedTime(_checkedAt, now) < QuietCheckEvery)
-        {
-            return _quiet;
-        }
-
-        _checkedAt = now;
-        return _quiet = !_assistiveTechnologyOn();
     }
 
     /// <summary>Reads <paramref name="read"/> on the loop; <paramref name="none"/> when it does not answer in time or fails.
@@ -278,8 +252,8 @@ internal sealed class MacOSAccessibility : IDisposable
     private void OnRaised(object sender, AutomationEventArgs e)
     {
         // This window's: in it, or - a menu shut, already out of it - an element made for it.
-        if (IsQuiet() || e.Peer == null || (_root() as UIComponentAutomationPeer)?.Owner is not { } window ||
-            !ReferenceEquals((e.Element as UIComponent)?.RootVisual, window) && Existing(e.Peer) == IntPtr.Zero)
+        if (_attention.IsQuiet() || e.Peer == null || _window.Element == null ||
+            !_window.Holds(e.Element) && Existing(e.Peer) == IntPtr.Zero)
         {
             return;
         }
@@ -288,7 +262,7 @@ internal sealed class MacOSAccessibility : IDisposable
         {
             // The window itself taking the keyboard is its view's: the window's own peer has no element.
             case AutomationEvent.FocusChanged:
-                if (Stopping(e.Peer) is { } focused && !ReferenceEquals(focused, _root()))
+                if (Stopping(e.Peer) is { } focused && !ReferenceEquals(focused, _window.Root))
                     Tell(focused, NSAccessibility.FocusedElementChanged, make: true);
                 else
                     TellView(NSAccessibility.FocusedElementChanged);
@@ -297,7 +271,8 @@ internal sealed class MacOSAccessibility : IDisposable
                 Tell(e.Peer, NotificationOf(e), make: false);
                 break;
             // ElementSelected says it once; the item's own IsSelected would say it again.
-            case AutomationEvent.ElementSelected when ContainerOf(e.Peer) is { } container && !ReferenceEquals(container, _root()):
+            case AutomationEvent.ElementSelected when AccessiblePeers.ContainerOf(e.Peer) is { } container &&
+                                                      !ReferenceEquals(container, _window.Root):
                 Tell(container, NSAccessibility.SelectedChildrenChanged, make: false);
                 break;
             case AutomationEvent.ElementSelected:
@@ -409,10 +384,6 @@ internal sealed class MacOSAccessibility : IDisposable
         _ => null
     };
 
-    // What an item is selected among: the container its selection says, else its parent.
-    private static AutomationPeer ContainerOf(AutomationPeer peer) =>
-        (peer.GetPattern(PatternId.SelectionItem) as ISelectionItemProvider)?.SelectionContainer ?? peer.GetParent();
-
     // An autoreleased array of the elements of the peers, none let go of while it is made.
     internal IntPtr ArrayOf(IReadOnlyList<AutomationPeer> peers)
     {
@@ -480,7 +451,7 @@ internal sealed class MacOSAccessibility : IDisposable
     // The nearest from the peer up that VoiceOver stops at: an unnamed container it walks through.
     private AutomationPeer Stopping(AutomationPeer peer)
     {
-        for (var at = peer; at != null; at = ReachableParent(at))
+        for (var at = peer; at != null; at = _window.FindParent(at))
         {
             if (MacOSAccessibilityRoles.IsElement(at))
             {
@@ -489,54 +460,5 @@ internal sealed class MacOSAccessibility : IDisposable
         }
 
         return null;
-    }
-
-    // The deepest peer under the point; null outside the window's elements.
-    private AutomationPeer PeerAt(PixelPoint screen)
-    {
-        if ((_root() as UIComponentAutomationPeer)?.Owner is not IRootVisualComponent window ||
-            window is not IInputComponent root)
-        {
-            return null;
-        }
-
-        for (var node = PointerDevice.HitTestTopmost(root, window.PointToClient(screen), hover: true) as UIComponent;
-             node != null;
-             node = node.VisualParent as UIComponent)
-        {
-            if (node.GetAutomationPeer() is { } peer && !ReferenceEquals(peer, _root()))
-            {
-                return peer;
-            }
-        }
-
-        return null;
-    }
-
-    // What has the keyboard in the window, or the nearest above it that automation knows.
-    private static AutomationPeer FocusedPeer(AutomationPeer window)
-    {
-        if ((window as UIComponentAutomationPeer)?.Owner is not { } owner)
-        {
-            return null;
-        }
-
-        for (var node = FocusManager.GetFocusedElement(owner) as UIComponent; node != null && !ReferenceEquals(node, owner);
-             node = node.VisualParent as UIComponent)
-        {
-            if (node.GetAutomationPeer() is { } peer)
-            {
-                return peer;
-            }
-        }
-
-        return null;
-    }
-
-    // The window's own peer stands for the view, not for an element of its own.
-    private AutomationPeer ReachableParent(AutomationPeer peer)
-    {
-        var parent = peer.GetParent();
-        return parent == null || ReferenceEquals(parent, _root()) ? null : parent;
     }
 }

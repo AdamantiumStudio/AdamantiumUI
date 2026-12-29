@@ -25,6 +25,73 @@ public class AumlRuntimeLoaderPreviewTests
     private const string Namespaces =
         "xmlns=\"http://adamantium/ui\" xmlns:x=\"http://adamantium/ui/xaml/extensions\"";
 
+    // A mistake mid-edit is told by its name and costs only what it is in, not the whole preview.
+    [TestCase("Bacground=\"Red\"", "Bacground")]
+    [TestCase("Grid.Rw=\"1\"", "Grid.Rw")]
+    [TestCase("Gri.Row=\"1\"", "Gri")]
+    [TestCase("Background=\"{Bindin A}\"", "Bindin")]
+    [TestCase("Background=\"{Binding A, Converter={Convertr}}\"", "Convertr")]
+    [TestCase("Background=\"{Binding A, Converter={BooleanToVisibilityConverter Bogus=1}}\"", "Bogus")]
+    [TestCase("Background=\"{Binding A, Converter={BooleanToVisibilityConverter 1}}\"", "BooleanToVisibilityConverter")]
+    [TestCase("Background=\"{Button Foo}\"", "Button")]
+    public void AMistypedName_IsReported_AndTheRestIsShown(string attribute, string name)
+    {
+        var result = AumlLoader.Load($"<Border {Namespaces} {attribute} Width=\"40\"/>");
+
+        var messages = string.Join(" | ", result.Diagnostics);
+        Assert.That(result.Diagnostics, Has.Some.Contains(name), messages);
+        Assert.That(result.Diagnostics, Has.None.Contains("Resolve error"));
+        Assert.That(result.Root, Is.InstanceOf<Border>(), messages);
+        Assert.That(((Border)result.Root).Width, Is.EqualTo(40), messages);
+    }
+
+    [TestCase("<d:Border Bacground=\"Red\"/>", "Bacground")]
+    [TestCase("<d:Bordr/>", "Bordr")]
+    public void AMistypedName_OfAClrNamespace_IsReported_AndTheRestIsShown(string element, string name)
+    {
+        var result = AumlLoader.Load(
+            $"<Border {Namespaces} xmlns:d=\"clr-namespace:Adamantium.UI.Controls.Decorators\" Width=\"40\">" +
+            $"{element}</Border>");
+
+        var messages = string.Join(" | ", result.Diagnostics);
+        Assert.That(result.Diagnostics, Has.Some.Contains(name), messages);
+        Assert.That(result.Diagnostics, Has.None.Contains("Resolve error"));
+        Assert.That(result.Root, Is.InstanceOf<Border>(), messages);
+    }
+
+    [TestCase("{Bindin A}")]
+    [TestCase("{ThemeResource }")]
+    public void AValueMistypedInALiveEdit_TakesBackThePreviousOne(string value)
+    {
+        var load = AumlLoader.Load($"<Border {Namespaces} Background=\"Red\" Width=\"40\"/>");
+        var border = (Border)load.Root;
+        var unset = new Border().Background.ToString();
+        Assert.That(border.Background.ToString(), Is.Not.EqualTo(unset));
+
+        AumlLoader.Reconcile(border, load, $"<Border {Namespaces} Background=\"{value}\" Width=\"40\"/>");
+
+        Assert.That(border.Background.ToString(), Is.EqualTo(unset));
+        Assert.That(border.Width, Is.EqualTo(40));
+    }
+
+    [Test]
+    public void APhraseNotFound_IsReported_AndLeavesTheContentEmpty()
+    {
+        var result = AumlLoader.Load($"<ContentControl {Namespaces} Content=\"{{Localize Strings.NoSuchKey}}\"/>");
+
+        Assert.That(result.Diagnostics, Is.Not.Empty);
+        Assert.That(((ContentControl)result.Root).Content, Is.Null);
+    }
+
+    [Test]
+    public void AMistypedRoot_IsReported_NotACrash()
+    {
+        var result = AumlLoader.Load($"<Bordr {Namespaces}/>");
+
+        Assert.That(result.Diagnostics, Has.Some.Contains("Bordr"));
+        Assert.That(result.Diagnostics, Has.None.Contains("Resolve error"));
+    }
+
     [Test]
     public void ALiveResourceMarker_ConnectsItself_InsteadOfBeingAssigned()
     {

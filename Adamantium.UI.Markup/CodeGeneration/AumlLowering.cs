@@ -134,7 +134,9 @@ public class AumlLowering
         IDiagnosticSink diagnostics,
         bool isResource)
     {
-        var typeContainer = Metadata.TypeResolver.GetResolvedAssembly(element.TypeReference.Assembly);
+        var typeContainer = element.TypeReference.IsResolved
+            ? Metadata.TypeResolver.GetResolvedAssembly(element.TypeReference.Assembly)
+            : null;
         if (typeContainer == null)
         {
             diagnostics.ReportError(Metadata.ClassName, MarkupMessages.AssemblyOfElementNotResolved(element.TypeReference.Assembly,
@@ -271,11 +273,6 @@ public class AumlLowering
                 {
                     diagnostics.ReportError(Metadata.ClassName,
                         MarkupMessages.UnknownPropertyOnType(propRef.Name, propertyType.FullName), propRef);
-                    continue;
-                }
-
-                if (prop.Values.Count == 0)
-                {
                     continue;
                 }
 
@@ -870,9 +867,10 @@ public class AumlLowering
         return Variable(elementName);
     }
 
+    // A property given no value is not set: with no step for it, a live edit takes back the value it had.
     private IEnumerable<AumlAstPropertyNode> EachInItsPropertyStep(IEnumerable<AumlAstPropertyNode> propertyNodes)
     {
-        foreach (var node in propertyNodes)
+        foreach (var node in propertyNodes.Where(property => property.Values.Count > 0))
         {
             _writer.Open(new PropertyStep(node));
             yield return node;

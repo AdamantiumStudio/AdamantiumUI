@@ -12,13 +12,14 @@ using Adamantium.UI.Controls.Internals;
 using Adamantium.UI.Core;
 using Adamantium.UI.Core.Input;
 using Adamantium.UI.Core.RoutedEvents;
+using Adamantium.UI.Platforms.IOS.Accessibility;
 
 namespace Adamantium.UI.Platforms.IOS;
 
 /// <summary>A window on an iPad: a UIWindow over the whole of a scene, or a smaller one that floats over it. UIKit is
 /// called on the main thread, the application's own; what it tells reaches the window as the next frame begins.
 /// </summary>
-internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) : IWindowWorkerService
+internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) : IWindowWorkerService, IIOSTextHolder
 {
     // How the window follows a caret that goes under the keyboard, or from under it; the curve is UIViewAnimationCurve's.
     private const double CaretSlideSeconds = 0.2;
@@ -41,6 +42,7 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     private IntPtr _text;
     private IntPtr _pointerInteraction;
     private IOSBackdrop _backdrop;
+    private IOSAccessibleView _accessibility;
     private bool _isTextSecret;
 
     // Where a floating window was put, in points of the scene; how near it can be there, the scene decides.
@@ -97,6 +99,13 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
     internal IOSTextInput TextInput { get; private set; }
 
     internal IOSWindowDrags Drags { get; private set; }
+
+    /// <summary>The window for VoiceOver, made as it first asks.</summary>
+    internal IOSAccessibleView Accessibility =>
+        _accessibility ??= new IOSAccessibleView(_content, _window, Presses, TextInput);
+
+    /// <summary>What the keyboard types.</summary>
+    IIOSText IIOSTextHolder.Text => TextInput;
 
     public void SetWindow(IWindow window)
     {
@@ -1054,6 +1063,7 @@ internal sealed class IOSWindowWorker(IUIContext context, IOSPlatform platform) 
         platform.Cursors.Forget(_pointerInteraction);
         ObjCManagedObject.Release(_root);
         ObjCManagedObject.Release(_content);
+        _accessibility?.Dispose();
         IOSTextView.Release(_text);
         NSObject.Release(_content);
         NSObject.Release(_belowStatusBar);

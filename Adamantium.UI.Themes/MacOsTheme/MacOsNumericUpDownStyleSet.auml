@@ -185,6 +185,22 @@
             <Setter TargetName="PART_Decrease" Property="Grid.Column" Value="3"/>
         </MultiTrigger>
 
+        <!-- Down, a pair over or under the number leaves the box as narrow as the number. -->
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="Orientation" Value="Vertical"/>
+                <Condition Property="ButtonsPlacement" Value="Top"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="ValueArea" Property="Margin" Value="{ResourceReference NumericNarrowStackedPadding}"/>
+        </MultiTrigger>
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="Orientation" Value="Vertical"/>
+                <Condition Property="ButtonsPlacement" Value="Bottom"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="ValueArea" Property="Margin" Value="{ResourceReference NumericNarrowStackedPadding}"/>
+        </MultiTrigger>
+
         <!-- Vertical, Split stands one over the number, one under it; stated last, so it wins over Split along. -->
         <MultiTrigger>
             <MultiTrigger.Conditions>

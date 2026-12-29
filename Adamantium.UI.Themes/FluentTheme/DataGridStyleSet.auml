@@ -410,6 +410,7 @@
          triggers can turn it from + to - and blank it on the rows that have nothing to open (a group's caption, and the
          panel row itself); the strip keeps its width there so the table's left edge stays straight. -->
     <Style Selector="DataGridRowDetailsToggle">
+        <Setter Property="AutomationProperties.Name" Value="{Localize DataGridStrings.RowDetails}"/>
         <Setter Property="Background" Value="{ObservableResource SolidBackgroundFillColorTertiary}"/>
         <Setter Property="Foreground" Value="{ObservableResource TextFillColorSecondary}"/>
         <Setter Property="FontSize" Value="{ResourceReference FontSizeBody}"/>

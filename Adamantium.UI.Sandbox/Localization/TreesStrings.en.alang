@@ -8,4 +8,5 @@
     <Phrase Key="Single" Text="Single"/>
     <Phrase Key="Multiple" Text="Multiple"/>
     <Phrase Key="Extended" Text="Extended"/>
+    <Phrase Key="CannotRead" Text="This folder can't be read"/>
 </Language>

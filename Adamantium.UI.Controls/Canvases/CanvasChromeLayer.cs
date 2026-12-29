@@ -435,6 +435,17 @@ public class CanvasChromeLayer : Panel
         return (any ? top : area.Height - PaneInset.Bottom) - PaneInset.Top;
     }
 
+    /// <summary>How far down its side a pane with its top at <paramref name="y"/> is, from where it would stand in the
+    /// top corner, 0, to where it would in <paramref name="bottomCorner"/>, 1; halfway if the two are one.</summary>
+    internal double GetWayDown(double y, Size<double> size, CanvasPanePlacement bottomCorner)
+    {
+        var area = PaneArea;
+        var highest = PaneInset.Top + GetTopBand();
+        var lowest = StandingY(bottomCorner, area.Height - PaneInset.Bottom, size, size.Width, area);
+
+        return lowest > highest ? (y - highest) / (lowest - highest) : 0.5;
+    }
+
     // Where a pane in a bottom corner stands, its stack reaching down to `below`: down there, or on top of what runs
     // along the bottom middle - the view bar - when it is wide enough to reach in under it.
     private double StandingY(CanvasPanePlacement corner, double below, Size<double> size, double footprint,

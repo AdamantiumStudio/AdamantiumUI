@@ -8,4 +8,5 @@
     <Phrase Key="Single" Text="Одиночный"/>
     <Phrase Key="Multiple" Text="Множественный"/>
     <Phrase Key="Extended" Text="Расширенный"/>
+    <Phrase Key="CannotRead" Text="Эту папку нельзя прочитать"/>
 </Language>

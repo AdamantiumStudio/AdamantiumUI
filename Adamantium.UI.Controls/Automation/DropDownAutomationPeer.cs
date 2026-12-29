@@ -50,6 +50,16 @@ public class DropDownAutomationPeer : ItemsControlAutomationPeer, ISelectionProv
         editable.TakeText(value);
     }
 
+    /// <summary>One that is typed into has the keyboard while its box does, which has no place of its own in the tree.
+    /// </summary>
+    public override bool HasKeyboardFocus =>
+        base.HasKeyboardFocus || ((DropDown)Owner).TextPart is { IsKeyboardFocused: true };
+
+    /// <summary>The text of one that is typed into is its box's.</summary>
+    public override object GetPattern(PatternId pattern) => pattern == PatternId.Text
+        ? ((DropDown)Owner).TextPart?.GetAutomationPeer()?.GetPattern(pattern)
+        : base.GetPattern(pattern);
+
     /// <summary>Its placeholder, when it is text and nothing else names it.</summary>
     protected override string NameCore() => ((DropDown)Owner).Placeholder as string;
 

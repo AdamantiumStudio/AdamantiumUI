@@ -2,7 +2,6 @@
 using Adamantium.UI.Markup.AST;
 using Adamantium.UI.Markup.AST.MarkupExtension;
 using Adamantium.UI.Markup.AST.TypeReference;
-using Adamantium.UI.Markup.Exceptions;
 using Adamantium.UI.Markup.Localization;
 using Adamantium.UI.Markup.Parsers;
 
@@ -216,6 +215,7 @@ public class DefaultAumlTransformer : IAumlTransformer
             }
 
             var positional = 0;
+            var unusable = new HashSet<IAumlAstMarkupExtensionArgument>();
             foreach (var argument in markupExtension.Arguments)
             {
                 // {MultiBinding {Binding A}, {Ancestor T, B}, Converter=...}: what is not named is an input, not a property.
@@ -246,6 +246,7 @@ public class DefaultAumlTransformer : IAumlTransformer
                     diagnostics.ReportError(document.FileName,
                         MarkupMessages.PropertyNotFoundIn(argument.Name, markupExtension.TypeReference.GetFullTypeName()),
                         argument as IAumlLineInfo ?? markupExtension);
+                    unusable.Add(argument);
                 }
                 else
                 {
@@ -257,7 +258,18 @@ public class DefaultAumlTransformer : IAumlTransformer
                     literal.TypeReference = CreateResolved(property.PropertyType, markupExtension.GetLineInfo());
                 }
             }
+
+            markupExtension.Arguments.RemoveAll(argument =>
+                unusable.Contains(argument) || IsUnusableExtension(argument.Value));
         }
+
+        // Reported already: a type in braces that is not known or is no markup extension, or a {Localize} whose phrase was
+        // not found (one that was found is a localized string by now).
+        bool IsUnusableExtension(IAumlAstValueNode value) =>
+            value is AumlAstMarkupExtensionNode
+            {
+                TypeReference: { IsResolved: false } or { IsMarkupExtension: false } or { Name: "Localize" }
+            };
 
         // The xml-namespace -> assembly registry only holds URIs registered via [XmlnsDefinition]. A property element
         // on a custom-namespace type (<local:TilesHost.ItemsPanel>) carries the raw clr-namespace declaration instead -
@@ -344,7 +356,8 @@ public class DefaultAumlTransformer : IAumlTransformer
                 return CreateResolved(typeInfo, lineInfo);
             }
 
-            throw new TypeNotAvailableException($"Type {typeReference.Name} is not available");
+            diagnostics.ReportError(document.FileName, MarkupMessages.AssemblyNotFound(typeReference.Assembly), lineInfo);
+            return typeReference;
         }
         
         IAumlAstTypeReference ResolvePropertyType(AumlAstPropertyReference propertyReference, IAumlAstTypeReference typeReference, IAumlLineInfo lineInfo)
@@ -391,6 +404,16 @@ public class DefaultAumlTransformer : IAumlTransformer
                 }
 
                 return CreateResolved(propertyInfo.PropertyType, lineInfo);
+            }
+
+            // An element of a CLR namespace: what is written may be any member of it, an event included.
+            if (propertyReference.OwnerType.IsResolved
+                && ResolvedTypeOf(propertyReference.OwnerType) is { } owner
+                && owner.GetMemberByName(propertyReference.Name) == null)
+            {
+                diagnostics.ReportError(document.FileName,
+                    MarkupMessages.PropertyNotFoundIn(propertyReference.Name, owner.Name), lineInfo);
+                return typeReference;
             }
 
             return ProcessTypeReference(typeReference, lineInfo);
@@ -457,21 +480,34 @@ public class DefaultAumlTransformer : IAumlTransformer
 
         void ReportMissingResourceKey(IAumlAstValueNode value, string propertyName)
         {
-            if (value is not AumlAstMarkupExtensionNode { TypeReference.Name: "ResourceReference" or "ObservableResource" or "ThemeResource" } marker)
+            if (value is AumlAstMarkupExtensionNode marker && IsResourceWithoutKey(marker))
             {
-                return;
-            }
-
-            var hasKey = marker.Arguments.Any(argument => (string.IsNullOrEmpty(argument.Name) || argument.Name == "Key")
-                                                          && (!string.IsNullOrWhiteSpace(argument.Value?.GetTextValue())
-                                                              || marker.TypeReference.Name == "ObservableResource"
-                                                              && MarkupBindings.IsBinding(argument.Value, typeResolver)));
-            if (!hasKey)
-            {
-                diagnostics.ReportError(document.FileName,
-                    MarkupMessages.ResourceWithoutKey(marker.TypeReference.Name, propertyName, marker.Line, marker.Position), marker);
+                var message = MarkupMessages.ResourceWithoutKey(marker.TypeReference.Name, propertyName, marker.Line,
+                    marker.Position);
+                diagnostics.ReportError(document.FileName, message, marker);
             }
         }
+
+        // What is reported is not built: a preview shows the rest, as if the property were not set.
+        void RemoveReportedValues(AumlAstPropertyNode propertyNode)
+        {
+            if (propertyNode.Property is AumlAstPropertyReference reference && !IsFound(reference))
+            {
+                propertyNode.Values.Clear();
+            }
+
+            propertyNode.Values.RemoveAll(value => IsUnusableExtension(value) || IsResourceWithoutKey(value));
+        }
+
+        bool IsResourceWithoutKey(IAumlAstValueNode value) =>
+            value is AumlAstMarkupExtensionNode
+            {
+                TypeReference.Name: "ResourceReference" or "ObservableResource" or "ThemeResource"
+            } marker
+            && !marker.Arguments.Any(argument => (string.IsNullOrEmpty(argument.Name) || argument.Name == "Key")
+                                                 && (!string.IsNullOrWhiteSpace(argument.Value?.GetTextValue())
+                                                     || marker.TypeReference.Name == "ObservableResource"
+                                                     && MarkupBindings.IsBinding(argument.Value, typeResolver)));
 
         // <Ribbon.CommandContextMenuTemplate> on a Ribbon itself: written as its own property, but it only attaches it.
         bool IsOnlyAttached(AumlAstPropertyReference reference) =>
@@ -482,15 +518,25 @@ public class DefaultAumlTransformer : IAumlTransformer
 
         void ReportNotAttached(AumlAstPropertyReference reference)
         {
-            if (!reference.OwnerType.IsResolved || typeResolver.Resolve(reference.OwnerType.GetFullTypeName()) is not { } owner
-                || owner.Attaches(reference.Name))
+            if (!reference.OwnerType.IsResolved || IsAttachedByOwner(reference))
             {
                 return;
             }
 
             diagnostics.ReportError(document.FileName,
-                MarkupMessages.NotAttached(owner.Name, reference.Name, reference.ParentNode?.TypeReference?.Name), reference);
+                MarkupMessages.NotAttached(reference.OwnerType.Name, reference.Name,
+                    reference.ParentNode?.TypeReference?.Name), reference);
         }
+
+        bool IsAttachedByOwner(AumlAstPropertyReference reference) =>
+            typeResolver.Resolve(reference.OwnerType.GetFullTypeName()) is not { } owner
+            || owner.Attaches(reference.Name);
+
+        // Whether the property written is there; one that is not has been reported while its types were resolved.
+        bool IsFound(AumlAstPropertyReference reference) =>
+            reference.OwnerType is not { IsResolved: false }
+            && reference.TargetType is not { IsResolved: false }
+            && (!reference.IsAttachedProperty || IsAttachedByOwner(reference));
 
         void ReportInvalidLiteral(IAumlAstValueNode value, AumlAstPropertyReference reference)
         {
@@ -1070,9 +1116,10 @@ public class DefaultAumlTransformer : IAumlTransformer
         entityType = rootType.EntityType;
         container.RootEntityType = entityType;
 
+        var propertyNodes = new List<AumlAstPropertyNode>();
         var queue = new Queue<IAumlAstNode>();
         queue.Enqueue(document.Root);
-            
+
         while (queue.Count > 0)
         {
             var element = queue.Dequeue();
@@ -1135,6 +1182,7 @@ public class DefaultAumlTransformer : IAumlTransformer
                         queue.Enqueue(transformedValue);
                     }
 
+                    propertyNodes.Add(propertyNode);
                     if (takesType)
                     {
                         var owner = typeResolver.Resolve(reference.OwnerType.GetFullTypeName());
@@ -1307,6 +1355,7 @@ public class DefaultAumlTransformer : IAumlTransformer
         ReportTargetsIntoHeldBackElements(document, diagnostics);
         ReportTemplateSetConflicts(document, diagnostics);
         new MarkupStructureCheck(typeResolver, diagnostics, document.FileName, container.RootViewModelTypeName).Run(document.Root);
+        propertyNodes.ForEach(RemoveReportedValues);
 
         foreach (var kvp in usings)
         {

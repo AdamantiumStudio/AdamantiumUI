@@ -11,7 +11,8 @@ namespace Adamantium.UI.Controls.Automation;
 /// <summary>The peer of a window: the root of its tree, called by its title, and found by its class name unless it is
 /// given an id or a name. Its open popups are among its children, except those that belong to the control that opened
 /// them: a drop-down's list, a submenu, the ribbon's menus, galleries and dropped-down groups.</summary>
-public class WindowAutomationPeer : UIComponentAutomationPeer, IWindowProvider, ITransformProvider
+public class WindowAutomationPeer : UIComponentAutomationPeer, IWindowProvider, IWindowLayersProvider,
+    ITransformProvider
 {
     private readonly WindowBase _window;
 
@@ -97,6 +98,35 @@ public class WindowAutomationPeer : UIComponentAutomationPeer, IWindowProvider, 
 
     public void Zoom(double percent) => throw new InvalidOperationException("A window is not zoomed.");
 
+    public IUIComponent FindFrontLayer()
+    {
+        var modal = OverlayWindowManager.FrontModalOver(_window);
+        var roots = _window.PopupRoots;
+        for (var index = roots.Count - 1; index >= 0; index--)
+        {
+            // One that a press elsewhere puts away, or a control's own that takes all the window, as the ribbon's menu.
+            if (ReferenceEquals(roots[index], modal) || Popup.PopupOf(roots[index]) is
+                    { KeepOpen: false } or { FillWindow: true, TemplatedParent: not null })
+            {
+                return roots[index];
+            }
+        }
+
+        return _window;
+    }
+
+    public IReadOnlyList<AutomationPeer> GetLayerChildren(IUIComponent layer)
+    {
+        if (ReferenceEquals(layer, _window))
+        {
+            return GetChildren();
+        }
+
+        var children = new List<AutomationPeer>();
+        AddPopup(layer, children);
+        return children;
+    }
+
     protected override string NameCore() => _window.Title;
 
     protected override IReadOnlyList<AutomationPeer> ChildrenCore()
@@ -104,27 +134,35 @@ public class WindowAutomationPeer : UIComponentAutomationPeer, IWindowProvider, 
         var children = new List<AutomationPeer>(base.ChildrenCore());
         foreach (var root in _window.PopupRoots)
         {
-            var shownFor = Popup.PopupOf(root)?.TemplatedParent;
-            if (OwnsItsPopup(shownFor) || root is not UIComponent popup)
+            if (!OwnsItsPopup(Popup.PopupOf(root)?.TemplatedParent))
             {
-                continue;
-            }
-
-            if (shownFor is ContextMenu menu)
-            {
-                children.Add(menu.GetAutomationPeer());
-            }
-            else if (popup.GetAutomationPeer() is { } peer)
-            {
-                children.Add(peer);
-            }
-            else
-            {
-                Collect(popup, children);
+                AddPopup(root, children);
             }
         }
 
         return children;
+    }
+
+    private static void AddPopup(IUIComponent root, List<AutomationPeer> into)
+    {
+        var shownFor = Popup.PopupOf(root)?.TemplatedParent;
+        if (shownFor is ContextMenu menu)
+        {
+            into.Add(menu.GetAutomationPeer());
+        }
+        else if (shownFor is IUIComponent list and (DropDown or MenuItem))
+        {
+            // The list knows its items out of sight too, which the popup has no elements for.
+            into.AddRange(list.GetAutomationPeer().GetChildren());
+        }
+        else if (root.GetAutomationPeer() is { } peer)
+        {
+            into.Add(peer);
+        }
+        else
+        {
+            Collect(root, into);
+        }
     }
 
     private static bool OwnsItsPopup(object shownFor) => shownFor switch

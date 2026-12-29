@@ -11,6 +11,9 @@ namespace Adamantium.UI.Platforms.IOS;
 internal sealed class IOSPresses(IWindow window, IUIContext context, IOSInput input, IOSKeyRepeat repeat,
     IOSTextInput text)
 {
+    // UIKeyboardHIDUsageKeyboardEscape.
+    private const uint EscapeUsage = 0x29;
+
     /// <summary>A key (<see cref="UIKey"/>) goes down; true when it is for the system, alone or too.</summary>
     internal bool Press(IntPtr key)
     {
@@ -76,6 +79,14 @@ internal sealed class IOSPresses(IWindow window, IUIContext context, IOSInput in
         {
             Report(released, usage, input.Read(UIKey.ModifierFlagsOf(key)), isDown: false, isRepeated: false);
         }
+    }
+
+    /// <summary>Escape pressed and let go of, which VoiceOver has a gesture for.</summary>
+    internal void PressEscape()
+    {
+        text.Leave();
+        Report(Key.Escape, EscapeUsage, InputModifiers.None, isDown: true, isRepeated: false);
+        Report(Key.Escape, EscapeUsage, InputModifiers.None, isDown: false, isRepeated: false);
     }
 
     private void Report(Key key, uint usage, InputModifiers modifiers, bool isDown, bool isRepeated)

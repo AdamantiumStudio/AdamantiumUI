@@ -17,7 +17,7 @@ namespace Adamantium.UI.Platforms.IOS;
 
 /// <summary>What the keyboard on the display and the input methods type into one window: the keyboard is shown while a
 /// text entry has the focus. Main thread.</summary>
-internal sealed class IOSTextInput : ITextInputTarget
+internal sealed class IOSTextInput : ITextInputTarget, IIOSText
 {
     private readonly IWindow _window;
     private readonly IUIContext _context;
@@ -61,27 +61,16 @@ internal sealed class IOSTextInput : ITextInputTarget
     /// <summary>Whether what is typed is a secret, as a password.</summary>
     internal bool IsSecret { get; private set; }
 
-    /// <summary>Whom UIKit wants told of changes the keyboard did not make; null for no one.</summary>
-    internal IntPtr Delegate { get; set; }
+    public IntPtr Delegate { get; set; }
 
     /// <summary>The text the keyboard knows of: typed since the caret was last put elsewhere - of prose, all of the line
     /// before it - and composed.</summary>
-    internal string Text => _typed.Text;
+    public string Text => _typed.Text;
 
-    internal NSRange MarkedRange => _typed.MarkedRange;
+    public NSRange MarkedRange => _typed.MarkedRange;
 
     /// <summary>What the keyboard types in place of, or the caret.</summary>
-    internal NSRange SelectedRange => _selected.IsFound ? _selected : _typed.SelectedRange;
-
-    /// <summary>Where the caret is on the view.</summary>
-    internal CGRect Caret
-    {
-        get
-        {
-            var caret = _window.InputMethodCaret;
-            return caret.IsEmpty ? default : new CGRect(caret.X, caret.Y, caret.Width, caret.Height);
-        }
-    }
+    public NSRange SelectedRange => _selected.IsFound ? _selected : _typed.SelectedRange;
 
     /// <summary>The keys go to <paramref name="textView"/> while text is typed, else to <paramref name="keysView"/>,
     /// which shows no keyboard.</summary>
@@ -258,7 +247,14 @@ internal sealed class IOSTextInput : ITextInputTarget
         }
     }
 
-    internal void Insert(string text)
+    /// <summary>The caret's place for any range: what the keyboard shows by the text it shows there.</summary>
+    public CGRect FindPlace(NSRange range)
+    {
+        var caret = _window.InputMethodCaret;
+        return caret.IsEmpty ? default : new CGRect(caret.X, caret.Y, caret.Width, caret.Height);
+    }
+
+    public void Insert(string text)
     {
         var lines = text.Split('\n');
         for (var index = 0; index < lines.Length; index++)
@@ -281,17 +277,17 @@ internal sealed class IOSTextInput : ITextInputTarget
         }
     }
 
-    internal void Replace(NSRange range, string text)
+    public void Replace(NSRange range, string text)
     {
         _selected = NSRange.None;
         _typed.Insert(text, range);
     }
 
-    internal void Compose(string text, NSRange selected) => _typed.Compose(text, selected, TakeSelected());
+    public void Compose(string text, NSRange selected) => _typed.Compose(text, selected, TakeSelected());
 
-    internal void Commit() => _typed.Commit();
+    public void Commit() => _typed.Commit();
 
-    internal void Erase()
+    public void Erase()
     {
         var selected = TakeSelected();
         if (selected.IsFound)
@@ -309,9 +305,9 @@ internal sealed class IOSTextInput : ITextInputTarget
     }
 
     /// <summary>The keyboard means to replace <paramref name="range"/>; an empty one is the caret's place.</summary>
-    internal void Select(NSRange range) => _selected = range.Length > 0 ? range : NSRange.None;
+    public void Select(NSRange range) => _selected = range.Length > 0 ? range : NSRange.None;
 
-    internal string Part(NSRange range) => _typed.Part(range, out _) ?? string.Empty;
+    public string Part(NSRange range) => _typed.Part(range, out _) ?? string.Empty;
 
     void ITextInputTarget.Type(string text) => Report(() => _context.Keyboard.ProcessEvent(
         new RawTextInputEventArgs(text, InputModifiers.None, Now), _window));
