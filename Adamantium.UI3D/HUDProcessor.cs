@@ -3,6 +3,7 @@ using Adamantium.Core;
 using Adamantium.ECS;
 using Adamantium.Engine.EntityServices;
 using Adamantium.Engine.Scenes;
+using Adamantium.Graphics.Core;
 using Adamantium.Graphics.Fonts;
 using Adamantium.Mathematics;
 using Adamantium.Multiverse;
@@ -21,8 +22,10 @@ namespace Adamantium.UI3D;
 /// the game's code starts with in any scene (<see cref="StartupHudAttribute"/>). Under it lies the HUD of what the
 /// player is in charge of in the scene (<see cref="Scene.PlayerControlled"/>), whichever camera is looked through; it
 /// comes and goes with the player. With none of them, the processor draws nothing and costs nothing. Its mouse and keys
-/// reach the HUD as they reach the scene's controls. One for each output, attached as the output is.</summary>
-public sealed class HUDProcessor : RenderingProcessor
+/// reach the HUD as they reach the scene's controls. Over a frame drawn smaller than it is shown, the HUD is drawn at
+/// the size shown (<see cref="UniverseOutput.ShownSize"/>), as sharp as a window's content; what other tools draw on
+/// top of all then lies under it. One for each output, attached as the output is.</summary>
+public sealed class HUDProcessor : RenderingProcessor, IShownFrameDrawer
 {
     private IUniverseUI _ui;
     private SceneControlsInput _input;
@@ -31,6 +34,11 @@ public sealed class HUDProcessor : RenderingProcessor
     private RenderCache _drawing;
     private RenderDirtyScope _marks = new();
     private volatile bool _draws;
+    // The size the HUD is drawn at in this frame, and whether that is apart from the frame, over it as it is shown.
+    private OutputSize _size;
+    private bool _drawsApart;
+    private ShownFrame _shownFrame;
+    private Action _render;
     private SceneOverlay _overlay;
     // The code and the scene's HUD the startup HUD was looked up by, and what was found.
     private IReadOnlyList<Assembly> _lookedIn;
@@ -70,6 +78,7 @@ public sealed class HUDProcessor : RenderingProcessor
         _units = new RenderUnitFactory(GraphicsDevice, new ResourceFactory(GraphicsDeviceService), UIDepthTest.PaintOrder);
         _drawing = new RenderCache(new DrawingContext(), _units) { Dirty = _marks };
         _marks.MarkStructural();
+        Window.ShownFrameDrawer = this;
         base.CreateDeviceResources();
     }
 
@@ -83,6 +92,11 @@ public sealed class HUDProcessor : RenderingProcessor
     {
         DisposeResources();
         Forget();
+        if (ReferenceEquals(Window.ShownFrameDrawer, this))
+        {
+            Window.ShownFrameDrawer = null;
+        }
+
         base.OnDetached();
     }
 
@@ -111,12 +125,22 @@ public sealed class HUDProcessor : RenderingProcessor
             if (!Follow(ui))
             {
                 _draws = false;
+                ReleaseShownFrame();
                 return;
             }
 
-            var scale = camera.PixelsPerPoint;
+            _size = Window.ShownSize;
+            // The panel's size as it is now: none once it is collapsed, with a frame of the size before still drawn.
+            _drawsApart = _size is { Width: > 0, Height: > 0 } && _size.PixelsPerPoint > camera.PixelsPerPoint;
+            if (!_drawsApart)
+            {
+                _size = new OutputSize(camera.Width, camera.Height, camera.PixelsPerPoint);
+                ReleaseShownFrame();
+            }
+
+            var scale = _size.PixelsPerPoint;
             _overlay.RenderScale = scale;
-            _overlay.UpdateLayout(camera.Width / scale, camera.Height / scale);
+            _overlay.UpdateLayout(_size.Width / scale, _size.Height / scale);
             ui.UIContext.Pointers.RefreshPointerOver(_overlay);
             drawing.RecordFrame(_overlay);
             _draws = true;
@@ -129,7 +153,7 @@ public sealed class HUDProcessor : RenderingProcessor
         drawing.ApplyFrame();
         if (drawing.NeedsTransformRebake)
         {
-            drawing.ProcessCommands(drawing.AppliedProjection, camera.PixelsPerPoint);
+            drawing.ProcessCommands(drawing.AppliedProjection, _size.PixelsPerPoint);
         }
 
         drawing.PreRender();
@@ -143,12 +167,29 @@ public sealed class HUDProcessor : RenderingProcessor
         }
 
         FontAtlasStore.PumpReadyGlyphs();
-        Render();
+        if (!_drawsApart)
+        {
+            Render();
+        }
+
         // Letters still being made were left out: drawn again as they land, as a window is.
         if (_draws && FontAtlasStore.HasPendingGlyphs)
         {
             _frames?.Invalidate(Window);
         }
+    }
+
+    /// <summary>The frame as large as it is shown with the HUD over it, when that is larger than it is drawn; else
+    /// null: the HUD is in the frame already, or there is none.</summary>
+    public ITexture DrawShownFrame()
+    {
+        if (!IsEnabled || !_draws || !_drawsApart || _drawing == null)
+        {
+            return null;
+        }
+
+        _shownFrame ??= new ShownFrame(GraphicsDevice);
+        return _shownFrame.Draw(Window, _size, _render ??= Render);
     }
 
     // The scene draws its own output; this one adds to it.
@@ -330,9 +371,16 @@ public sealed class HUDProcessor : RenderingProcessor
     {
         _drawing?.DisposeDeviceResources();
         _units?.Dispose();
+        ReleaseShownFrame();
         _drawing = null;
         _units = null;
         _draws = false;
+    }
+
+    private void ReleaseShownFrame()
+    {
+        _shownFrame?.Dispose();
+        _shownFrame = null;
     }
 
     // The HUD let go of on the universe's thread, and its marks with it: attached again, the processor makes it anew.

@@ -45,6 +45,21 @@ public class UniverseMonitorPixelsTests
         Assert.That(output.ResizeRequested, Is.True);
     }
 
+    [TestCase(0.5, 600u, 2f)]
+    [TestCase(1, 600u, 2f)]
+    [TestCase(2, 1200u, 4f)]
+    public void AFrameDrawnInFewerPixels_IsShownInAllOfThePanels(double resolution, uint width, float pixelsPerPoint)
+    {
+        var output = Output(1, out var window);
+        ((RenderTargetPanel)window.Content).ResolutionScale = resolution;
+        output.ApplyRequestedSize();
+
+        var shown = output.ShownSize;
+
+        Assert.That(shown.Width, Is.EqualTo(width));
+        Assert.That(shown.PixelsPerPoint, Is.EqualTo(pixelsPerPoint));
+    }
+
     [TestCase(0, 0.1)]
     [TestCase(100, 4)]
     [TestCase(double.NaN, 1)]

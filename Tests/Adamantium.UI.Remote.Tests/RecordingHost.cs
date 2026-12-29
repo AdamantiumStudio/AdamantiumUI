@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Adamantium.Multiverse;
 using Adamantium.Multiverse.Input;
 using Adamantium.Multiverse.Remote;
 
@@ -29,7 +30,8 @@ public sealed class RecordingHost : IUniverseHostService
         return Task.CompletedTask;
     }
 
-    public void Resize(uint width, uint height, float pixelsPerPoint) => Sizes.Add($"{width}x{height}@{pixelsPerPoint}");
+    public void Resize(OutputSize drawn, OutputSize shown) =>
+        Sizes.Add($"{drawn.Width}x{drawn.Height}@{drawn.PixelsPerPoint} shown {shown.Width}x{shown.Height}");
 
     public void AskFrame(ulong frame) => AskedFrames.Add(frame);
 

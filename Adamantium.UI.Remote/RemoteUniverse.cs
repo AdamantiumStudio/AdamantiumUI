@@ -187,7 +187,7 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
             launch.LargestScreenHeight = (uint)Math.Round(screen.Bounds.Height);
         }
         await Host.LaunchAsync(launch, cancellationToken);
-        Host.Resize(_width, _height, PixelsPerPoint);
+        TellSize(Host);
         Host.Focus(HasKeyboard);
     }
 
@@ -630,7 +630,22 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
 
         _width = width;
         _height = height;
-        LiveHost?.Resize(width, height, PixelsPerPoint);
+        if (LiveHost is { } host)
+        {
+            TellSize(host);
+        }
+    }
+
+    // With the panel's own pixels beside the frame's: drawn in fewer of them, the game's HUD is drawn in all of them.
+    private void TellSize(IUniverseHostService host)
+    {
+        var drawn = new OutputSize(_width, _height, PixelsPerPoint);
+        var scale = Math.Min((float)_window.MonitorPixelsPerUnit(), _mostPixelsPerPoint);
+        var shown = _panel is { } panel && _resolutionScale < 1 && scale > drawn.PixelsPerPoint
+            ? new OutputSize((uint)Math.Round(panel.ActualWidth * scale),
+                (uint)Math.Round(panel.ActualHeight * scale), scale)
+            : drawn;
+        host.Resize(drawn, shown);
     }
 
     // SizeChanged bubbles up from children, so the size is read from the panel itself.
