@@ -160,17 +160,53 @@ public class WindowRenderService : UiRenderService
         return false;
     }
 
-    private bool StageAwaitsFrame()
+    // Whether a scene shown in the window or in a stage of it has sent the card a frame not shown yet.
+    private bool AwaitsFrame()
     {
+        if ((windowRenderer as WindowRendererBase)?.AwaitedFrames?.Any == true)
+        {
+            return true;
+        }
+
         foreach (var processor in Processors)
         {
-            if (processor is IRecordingStage { AwaitsFrame: true })
+            if (processor is IRecordingStage { AwaitedFrames.Any: true })
             {
                 return true;
             }
         }
 
         return false;
+    }
+
+    private bool IsAwaitedFrameDone()
+    {
+        if ((windowRenderer as WindowRendererBase)?.AwaitedFrames?.AnyDone == true)
+        {
+            return true;
+        }
+
+        foreach (var processor in Processors)
+        {
+            if (processor is IRecordingStage { AwaitedFrames.AnyDone: true })
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void AskForNextFrames()
+    {
+        (windowRenderer as WindowRendererBase)?.AwaitedFrames?.AskForNext();
+        foreach (var processor in Processors)
+        {
+            if (processor is IRecordingStage stage)
+            {
+                stage.AwaitedFrames?.AskForNext();
+            }
+        }
     }
 
     /// <summary>Hidden by its platform: nothing is drawn into the window until it is shown again.</summary>
@@ -230,6 +266,11 @@ public class WindowRenderService : UiRenderService
                    || presenter.LastPresenterState is PresenterState.OutOfDate or PresenterState.Suboptimal
                    || Graphics.Fonts.FontAtlasStore.HasPendingGlyphs;
         var due = rebuild || _unlimited ? now : Pacer.Due(now, news);
+        if (due > now && AwaitsFrame())
+        {
+            due = Math.Min(due, LookForAwaitedFrame(now));
+        }
+
         if (due > now)
         {
             return due;
@@ -239,6 +280,21 @@ public class WindowRenderService : UiRenderService
         _claimedRequests = requests;
         Pacer.Drew(now, due);
         return due;
+    }
+
+    // When to draw for a frame awaited from a hosted scene: now, once the card has done it. Till then the window is not
+    // drawn, and the scene is asked for its next frame as often as the window would have been.
+    private long LookForAwaitedFrame(long now)
+    {
+        var look = Pacer.LookDue(now);
+        if (look > now || IsAwaitedFrameDone())
+        {
+            return look;
+        }
+
+        AskForNextFrames();
+        Pacer.Looked(now, look);
+        return Pacer.LookDue(now);
     }
 
     public override bool BeginDraw()
@@ -304,7 +360,8 @@ public class WindowRenderService : UiRenderService
                 _seenRequests = _claimedRequests;
                 windowRenderer.PreRender();
                 PreRenderProcessors();
-                if (StageAwaitsFrame())
+                // The render thread looks for the frame between its own; without one it is drawn for.
+                if (Thread.CurrentThread != RenderThreadOptions.RenderThread && AwaitsFrame())
                 {
                     windowRenderer.RequestFrame();
                 }

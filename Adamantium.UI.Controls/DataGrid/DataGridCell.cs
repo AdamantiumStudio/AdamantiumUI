@@ -381,7 +381,7 @@ public class DataGridCell : ContentControl
         // A drop-down COMMITS ON CHOICE. Its list is a popup: opening it takes the focus off the editor, so the
         // lost-focus rule alone ended the edit before anything was chosen and wrote back the value that was already
         // there - the cell looked as if the choice had been ignored.
-        if (_editor is DropDown drop) drop.SelectionChanged += OnEditorChosen;
+        if (_editor is DropDown drop) drop.SelectionChanged += OnEditorSelected;
         if (_editor is DateTimePickerBase picker) picker.PropertyChanged += OnPickerPropertyChanged;
 
         _editor.LostFocus += OnEditorLostFocus;
@@ -401,7 +401,7 @@ public class DataGridCell : ContentControl
         if (_editor == null) return;
 
         if (_editor is TextBox box) box.EnterPressed -= OnEditorEnter;
-        if (_editor is DropDown drop) drop.SelectionChanged -= OnEditorChosen;
+        if (_editor is DropDown drop) drop.SelectionChanged -= OnEditorSelected;
         if (_editor is DateTimePickerBase picker) picker.PropertyChanged -= OnPickerPropertyChanged;
         _editor.LostFocus -= OnEditorLostFocus;
         _editor = null;
@@ -440,7 +440,7 @@ public class DataGridCell : ContentControl
         if (OwningGrid()?.FinishEditAndStep(back) == true) e.Handled = true;
     }
 
-    private void OnEditorChosen(object sender, EventArgs e)
+    private void OnEditorSelected(object sender, EventArgs e)
     {
         if (IsEditing) OwningGrid()?.FinishEditOnChoice();
     }

@@ -1,3 +1,4 @@
+using Adamantium.Graphics;
 using Adamantium.Mathematics;
 
 namespace Adamantium.UI.Core.Graphics;
@@ -25,8 +26,8 @@ public interface IRenderUnit : IDisposable
     /// every unit of every group on every frame and for most of them the answer is no.</summary>
     bool NeedsPreRender { get; }
 
-    /// <summary>After <see cref="PreRender"/>: its picture waits for a frame submitted elsewhere.</summary>
-    bool AwaitsFrame { get; }
+    /// <summary>The surface its picture comes from, drawn elsewhere, or null.</summary>
+    SharedSurface SharedSource => null;
 
     bool DrawsMoving => false;
 

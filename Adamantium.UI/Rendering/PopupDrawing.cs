@@ -63,7 +63,7 @@ internal sealed class PopupDrawing : IDisposable
 
     public bool HasRecordedFrame => _cache.PublishedCount > 0;
 
-    public bool AwaitsFrame => _cache.AwaitsFrame;
+    public AwaitedFrames AwaitedFrames => _cache.AwaitedFrames;
 
     public bool Moves => _cache.Moves;
 

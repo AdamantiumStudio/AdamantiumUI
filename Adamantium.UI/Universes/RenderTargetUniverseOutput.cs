@@ -99,7 +99,7 @@ public class RenderTargetUniverseOutput : UIUniverseOutput, ISharedSurfaceConsum
     {
         if (nativeWindow.RootVisual?.Window is { } window)
         {
-            (window.Renderer ?? window.DefaultRenderer)?.RequestFrame();
+            (window.Renderer ?? window.DefaultRenderer)?.NoteHostedFrame();
         }
     }
 

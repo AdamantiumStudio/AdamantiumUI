@@ -157,4 +157,34 @@ public class FramePacerTests
 
         Assert.That(pacer.Due(At(1), news: true), Is.EqualTo(At(1 + 1 / 120.0)).Within(1));
     }
+
+    [Test]
+    public void AnAwaitedFrame_IsLookedForAsOftenAsNewsIsShown()
+    {
+        var pacer = Pacer(0, 0, 100);
+        Assert.That(pacer.LookDue(At(1.001)), Is.EqualTo(At(1.01)).Within(1));
+
+        pacer.Looked(At(1.011), At(1.01));
+
+        Assert.That(pacer.LookDue(At(1.011)), Is.EqualTo(At(1.02)).Within(1), "a look a little late breaks no beat");
+    }
+
+    [Test]
+    public void ASteadyRate_IsHeld_WhateverFrameIsAwaited()
+    {
+        var pacer = Pacer(30, 0, 120);
+
+        Assert.That(pacer.LookDue(At(1.02)), Is.EqualTo(FramePacer.Never));
+        Assert.That(pacer.Due(At(1.02), news: true), Is.EqualTo(At(1 + 1 / 30.0)).Within(1));
+    }
+
+    [Test]
+    public void ALook_PutsOffNoFrameWithNews()
+    {
+        var pacer = Pacer(0, 0, 100);
+
+        pacer.Looked(At(1.01), At(1.01));
+
+        Assert.That(pacer.Due(At(1.012), news: true), Is.LessThanOrEqualTo(At(1.012)));
+    }
 }

@@ -300,6 +300,7 @@ public partial class RenderCache
     public bool ApplyComponents()
     {
         AdoptReadyGlyphs();
+        AwaitedFrames.Clear();
 
         var applied = false;
         while (_published.TryDequeue(out var packet))
@@ -432,6 +433,7 @@ public partial class RenderCache
     /// its controls never detach.</summary>
     public void DisposeUnits()
     {
+        AwaitedFrames.Clear();
         foreach (var group in _groupById.Values)
         {
             foreach (var unit in group.Units)

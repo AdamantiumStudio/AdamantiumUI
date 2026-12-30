@@ -118,6 +118,12 @@ public abstract class WindowRendererBase : IWindowRenderer
         RenderSignal.Wake(Window?.Dispatcher);
     }
 
+    public virtual void NoteHostedFrame() => RequestFrame();
+
+    /// <summary>The frames drawn elsewhere that the window showed when last drawn; null for a renderer that does not
+    /// tell.</summary>
+    internal virtual AwaitedFrames AwaitedFrames => null;
+
     public void RequestScreenshot(Action<BitmapSource> onReady)
     {
         if (onReady == null)
