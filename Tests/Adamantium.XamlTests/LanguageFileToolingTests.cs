@@ -44,7 +44,7 @@ public class LanguageFileToolingTests
             System.Collections.Generic.IReadOnlyList<string> Adamantium.Localization.ILanguageTable.PlaceholdersOf(string key) =>
                 key == nameof(PageOf) ? ["page", "count"] : [];
 
-            string Adamantium.Localization.ILanguageTable.ChooserOf(string key) => null;
+            string Adamantium.Localization.ILanguageTable.CasePlaceholderOf(string key) => null;
 
             string Adamantium.Localization.ILanguageTable.Find(string key, string language, object choice) => key switch
             {

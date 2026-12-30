@@ -56,7 +56,7 @@ public sealed class LanguageFileContext
         {
             var baseFile = LanguageFileParser.Parse(basePath, baseText, project?.ProjectDir ?? Path.GetDirectoryName(path));
             return new LanguageFileContext(file, project, false, Path.GetFileName(basePath),
-                baseFile.Entries.Select(e => new LanguageStringInfo(e.Key, [], e.Value, e.Chooser, e.ByNumber,
+                baseFile.Entries.Select(e => new LanguageStringInfo(e.Key, [], e.Value, e.CasePlaceholder, e.ByNumber,
                     e.Cases.Select(c => c.Name).ToList())).ToList());
         }
 

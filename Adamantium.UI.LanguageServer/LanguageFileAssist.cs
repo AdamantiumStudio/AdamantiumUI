@@ -54,13 +54,13 @@ public static class LanguageFileAssist
             }
 
             // A phrase the base writes in cases is written in cases here too: counted in the forms this language has, or
-            // chosen by the same values the base names.
-            var said = source.Chooser == null || file.File.Language == null
+            // named after the same values as the base's.
+            var said = source.CasePlaceholder == null || file.File.Language == null
                 ? $"{LanguageFileParser.TextAttribute}=\"\""
                 : source.ByNumber
-                    ? $"{LanguageFileParser.CountAttribute}=\"{source.Chooser}\" " +
+                    ? $"{LanguageFileParser.CountAttribute}=\"{source.CasePlaceholder}\" " +
                       string.Join(" ", PluralRules.FormsOf(file.File.Language).Select(f => $"{f}=\"\""))
-                    : $"{LanguageFileParser.SelectAttribute}=\"{source.Chooser}\" " +
+                    : $"{LanguageFileParser.SelectAttribute}=\"{source.CasePlaceholder}\" " +
                       string.Join(" ", (source.Cases ?? []).Select(c => $"{c}=\"\""));
             entries.Append($"{indent}<{Phrase} Key=\"{source.Key}\" {said}/>\n");
         }
