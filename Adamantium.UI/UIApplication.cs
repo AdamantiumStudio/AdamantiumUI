@@ -2761,12 +2761,27 @@ public abstract class UIApplication : FundamentalUIComponent, IAdamantiumApplica
         var animationStep = frameTime.FrameTime < StallFrameSeconds ? frameTime.FrameTime : StallAnimationStep;
         Animations.Tick(animationStep);
 
+        SyncProcessors();
         EntityWorld.ServiceManager.Update(frameTime);
 
         // Teardowns are paid here, a bounded number per frame and never on a stall, not in the frame that caused them.
         // A long frame spent WAITING is no stall: an idle window wakes a few times a second, and taking those wakes for
         // stalls left whatever it had let go - a removed panel and all it showed - unreleased until something moved.
         if (frameTime.FrameTime - _waitedSeconds < StallFrameSeconds) UIContext.Discards.Drain(DiscardReleasesPerFrame);
+    }
+
+    private void SyncProcessors()
+    {
+        if (!EntityWorld.ServiceManager.HasProcessorsToSync)
+        {
+            return;
+        }
+
+        // The render thread waits between its frames meanwhile: a processor goes while nothing draws it.
+        lock (_renderGate)
+        {
+            EntityWorld.ServiceManager.SyncProcessors();
+        }
     }
 
     /// <summary>Draws every window due a frame; true when one did.</summary>
