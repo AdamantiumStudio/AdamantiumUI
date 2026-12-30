@@ -110,7 +110,7 @@ public partial class SceneViewModel : TabPageViewModel
 
     private static string[] VariantsOf(ITheme theme) => [.. theme.VariantsByKey.Keys.Select(variant => variant.Key)];
 
-    // The scene starts on the window's theme and variant, said outright, so the choosers show what it wears from the
+    // The scene starts on the window's theme and variant, said outright, so the selectors show what it wears from the
     // first frame; chosen there, they are the scene's own from then on.
     private UniverseUI MakeSceneUI()
     {

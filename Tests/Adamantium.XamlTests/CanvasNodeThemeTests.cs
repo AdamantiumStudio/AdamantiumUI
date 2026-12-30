@@ -826,13 +826,19 @@ public class CanvasNodeThemeTests
     {
         Use(ThemeNamed(theme));
 
-        var chooser = new FixedTemplate();
-        var node = Built(new CanvasNode { Inputs = 1, Outputs = 1, Content = "carried", ContentTemplateSelector = chooser });
+        var selector = new FixedTemplate();
+        var node = Built(new CanvasNode
+        {
+            Inputs = 1,
+            Outputs = 1,
+            Content = "carried",
+            ContentTemplateSelector = selector
+        });
 
         var presenter = node.GetTemplateChild("PART_ContentPresenter") as ContentPresenter;
 
         Assert.That(presenter, Is.Not.Null, "the node drives this part by name");
-        Assert.That(presenter.ContentTemplateSelector, Is.SameAs(chooser),
+        Assert.That(presenter.ContentTemplateSelector, Is.SameAs(selector),
             "the selector stops at the node, so nothing ever asks it what to draw");
     }
 

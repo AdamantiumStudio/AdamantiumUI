@@ -67,7 +67,7 @@
                               Margin="0,0,0,12"/>
                     <TextBlock Text="{Localize MainStrings.Theme}" Margin="0,0,0,4"/>
                     <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,8">
-                        <DropDown AutomationProperties.AutomationId="ThemeChooser"
+                        <DropDown AutomationProperties.AutomationId="ThemeSelector"
                                   ItemsSource="{Binding AvailableThemes}"
                                   SelectedItem="{Binding SelectedThemeName, Mode=TwoWay}"/>
                         <Button AutomationProperties.AutomationId="SwitchTheme"

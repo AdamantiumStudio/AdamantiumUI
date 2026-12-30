@@ -630,7 +630,7 @@ public class DataGridThemePartsTests
         Assert.That(grid.Columns[0].ActualWidth, Is.LessThan(100), "as wide as its values and its header, not the hint");
     }
 
-    // The grid's border and the chooser's rail are beside the rows: star columns share what is left, and nothing scrolls.
+    // The grid's border and the selector's rail are beside the rows: star columns share what is left, nothing scrolls.
     [Test]
     public void StarColumnsFillWhatTheRowsAreSeenIn([Values] bool hasRail)
     {

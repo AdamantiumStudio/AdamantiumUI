@@ -19,7 +19,7 @@ public interface IThemeManager : IThemeEngine
     int PaletteVersion { get; }
 
     /// <summary>Every theme registered with <see cref="AddTheme"/>, in registration order. Part of the contract because
-    /// offering the user a CHOICE of theme is the ordinary reason to have more than one, and a chooser cannot be
+    /// offering the user a CHOICE of theme is the ordinary reason to have more than one, and a selector cannot be
     /// written against "the current one" alone.</summary>
     System.Collections.Generic.IReadOnlyList<ITheme> Themes { get; }
 

@@ -43,14 +43,14 @@
                                 <DataGridHeadersPresenter x:Name="PART_Headers" Height="32"/>
                             </Border>
 
-                            <!-- The column chooser's own 22px rail column, spanning header and rows, so it covers no
+                            <!-- The column selector's own 22px rail column, spanning header and rows, so it covers no
                                  column's sort or filter controls. -->
-                            <Border Grid.Row="3" Grid.RowSpan="2" Grid.Column="1" x:Name="PART_ChooserRail"
+                            <Border Grid.Row="3" Grid.RowSpan="2" Grid.Column="1" x:Name="PART_SelectorRail"
                                     Visibility="Collapsed" Width="22"
                                     Background="{ObservableResource SolidBackgroundFillColorTertiary}"
                                     BorderBrush="{ObservableResource DataGridLineColor}"
                                     BorderThickness="1 0 0 0">
-                                <Border x:Name="PART_ChooserButton" Height="32" VerticalAlignment="Top"
+                                <Border x:Name="PART_SelectorButton" Height="32" VerticalAlignment="Top"
                                         Background="Transparent" Cursor="Hand"
                                         ToolTipService.ToolTip="{Localize DataGridStrings.ChooseColumns}">
                                     <Image Source="{ResourceReference ColumnsIcon}" Width="12" Height="12"
@@ -60,7 +60,7 @@
 
                             <!-- Light dismiss, since switches apply immediately and there are no buttons; IgnoreTargetPress
                                  so the opening handle does not reopen it. -->
-                            <Popup x:Name="PART_ChooserPopup" Grid.Row="3" Grid.Column="1"
+                            <Popup x:Name="PART_SelectorPopup" Grid.Row="3" Grid.Column="1"
                                    KeepOpen="False" IgnoreTargetPress="True"
                                    Placement="Bottom" FlipToFit="True" VerticalOffset="4">
                                 <Popup.ChildTemplate>
@@ -68,7 +68,7 @@
                                         <Border Background="{ResourceReference FlyoutSurfaceFill}"
                                                 BorderBrush="{ResourceReference ControlStrokeColorDefault}"
                                                 BorderThickness="1" CornerRadius="8" Padding="10">
-                                            <DataGridColumnChooser x:Name="PART_ColumnChooser"/>
+                                            <DataGridColumnSelector x:Name="PART_ColumnSelector"/>
                                         </Border>
                                     </ControlTemplate>
                                 </Popup.ChildTemplate>
@@ -126,10 +126,10 @@
                         <PropertyTrigger Property="ShowSortPanel" Value="true">
                             <Setter TargetName="PART_SortPanel" Property="Visibility" Value="Visible"/>
                         </PropertyTrigger>
-                        <!-- The handle appears only when the table offers the chooser at all: a button that opens
+                        <!-- The handle appears only when the table offers the selector at all: a button that opens
                              nothing is worse than no button. -->
                         <PropertyTrigger Property="CanUserChooseColumns" Value="true">
-                            <Setter TargetName="PART_ChooserRail" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="PART_SelectorRail" Property="Visibility" Value="Visible"/>
                         </PropertyTrigger>
                         <PropertyTrigger Property="HasTotals" Value="true">
                             <Setter TargetName="PART_FooterBand" Property="Visibility" Value="Visible"/>
@@ -706,11 +706,11 @@
     <!-- Which columns are shown: one switch per column, DOWN the flyout rather than across a strip. A strip of them
          above the headers costs vertical room permanently and wraps to five lines on the wide table the feature exists
          for; a list in a flyout costs nothing until it is asked for. -->
-    <Style Selector="DataGridColumnChooser">
+    <Style Selector="DataGridColumnSelector">
         <Setter Property="MinWidth" Value="160"/>
         <Setter Property="Template">
             <Setter.Value>
-                <ControlTemplate TargetType="DataGridColumnChooser">
+                <ControlTemplate TargetType="DataGridColumnSelector">
                     <!-- Capped and scrolled: a table with forty columns would otherwise open a list taller than the
                          window, with the switches at both ends off screen. -->
                     <ScrollViewer MaxHeight="320"

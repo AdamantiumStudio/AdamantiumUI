@@ -989,7 +989,7 @@ and are put here at a release.
   runs, its start page being out on the network. It runs on a desktop of its own now, as the generated scenarios do,
   and posts its mouse to the application's own window there (`AutomationSession.DesktopName`, new).
 - In Graphite every flyout that asked for `FlyoutSurfaceFill` was see-through: a tool bar's overflow menu, a table's
-  column chooser, a date and time field's drop-down, a canvas tool rail's choice list. The role is a material in Fluent
+  column selector, a date and time field's drop-down, a canvas tool rail's choice list. The role is a material in Fluent
   and macOS; Graphite did not answer it and the surface got a clear brush, so what was in the flyout mixed with what
   was under it. Graphite answers it with its card, solid, in both variants.
 - A `ToolBar` heard nothing of a command on it shown, hidden or grown later: its panel was measured within the room

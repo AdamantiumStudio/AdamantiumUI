@@ -40,7 +40,7 @@ public class BindingDelayTests
         public event PropertyChangedEventHandler PropertyChanged;
     }
 
-    private sealed class Chooser : INotifyPropertyChanged
+    private sealed class SelectorModel : INotifyPropertyChanged
     {
         private Item _selected;
 
@@ -182,13 +182,13 @@ public class BindingDelayTests
     {
         var first = new Item();
         var second = new Item();
-        var chooser = new Chooser { Selected = first };
-        var box = new TextBox { DataContext = chooser, UIContext = _loop.UIContext };
+        var selector = new SelectorModel { Selected = first };
+        var box = new TextBox { DataContext = selector, UIContext = _loop.UIContext };
         box.SetBinding("Text", new Binding("Selected.Name") { Mode = BindingMode.TwoWay, Delay = Delay });
         try
         {
             box.SetCurrentValue(TextBox.TextProperty, "typed");
-            chooser.Selected = second;
+            selector.Selected = second;
             Wait(Delay * 2);
 
             Assert.Multiple(() =>

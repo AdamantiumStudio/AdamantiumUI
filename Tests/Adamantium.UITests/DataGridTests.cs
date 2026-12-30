@@ -1758,12 +1758,12 @@ public class DataGridTests
         Assert.That(captions, Is.EqualTo(new[] { "south", "north", "east" }));
     }
 
-    // ---- The chooser itself ---------------------------------------------------------------------------------------
+    // ---- The selector itself ---------------------------------------------------------------------------------------
 
-    private static DataGridColumnChooser Chooser(TreeDataGrid grid)
+    private static DataGridColumnSelector ColumnSelector(TreeDataGrid grid)
     {
-        var chooser = new DataGridColumnChooser { Owner = grid };
-        chooser.Template = new ControlTemplate(() =>
+        var selector = new DataGridColumnSelector { Owner = grid };
+        selector.Template = new ControlTemplate(() =>
         {
             var items = new StackPanel { Orientation = Orientation.Vertical };
             var result = new TemplateResult { RootComponent = items };
@@ -1772,27 +1772,27 @@ public class DataGridTests
         });
 
         // The first pass applies the template, and only then is there a panel to build the switches into.
-        ((IMeasurableComponent)chooser).InvalidateMeasure();
-        chooser.Measure(new Size<double>(200, 400));
-        chooser.Arrange(new Rect(0, 0, 200, 400));
-        return chooser;
+        ((IMeasurableComponent)selector).InvalidateMeasure();
+        selector.Measure(new Size<double>(200, 400));
+        selector.Arrange(new Rect(0, 0, 200, 400));
+        return selector;
     }
 
-    private static List<CheckBox> SwitchesOf(DataGridColumnChooser chooser) =>
-        (chooser.GetTemplateChild("PART_Items") as Panel)?.Children.OfType<CheckBox>().ToList() ?? new List<CheckBox>();
+    private static List<CheckBox> SwitchesOf(DataGridColumnSelector selector) =>
+        (selector.GetTemplateChild("PART_Items") as Panel)?.Children.OfType<CheckBox>().ToList() ?? [];
 
     // EVERY column gets a switch, including the one that may not be hidden - that one comes ticked and DISABLED. Left
     // out, it simply is not in the list, and from the outside that reads as a list with something missing rather than
     // as a rule; the first question it got was "where is Code?".
     [Test]
-    public void TheChooser_OffersEveryColumn_AndTheOneThatIsNotYoursComesLocked()
+    public void TheSelector_OffersEveryColumn_AndTheOneThatIsNotYoursComesLocked()
     {
         var locked = new DataGridTextColumn { Header = "Code", Binding = new Binding("Name"), CanUserHide = false };
         var free = new DataGridTextColumn { Header = "Note", Binding = new Binding("Note") };
         var grid = Grid(locked, free);
         grid.ItemsSource = Flat(2);
 
-        var switches = SwitchesOf(Chooser(grid));
+        var switches = SwitchesOf(ColumnSelector(grid));
 
         Assert.Multiple(() =>
         {
@@ -1806,14 +1806,14 @@ public class DataGridTests
     // A column the table is GROUPED BY is a different matter and really is absent: it is not hidden, it has moved into
     // the group captions, and offering to show it would be offering something that cannot happen.
     [Test]
-    public void TheChooser_LeavesOutAColumnTheTableIsGroupedBy()
+    public void TheSelector_LeavesOutAColumnTheTableIsGroupedBy()
     {
         var region = new DataGridTextColumn { Header = "Region", Binding = new Binding("Region") };
         var grid = Grid(new DataGridTextColumn { Header = "Name", Binding = new Binding("Name") }, region);
         grid.ItemsSource = Flat(4);
         grid.GroupBy(region);
 
-        var switches = SwitchesOf(Chooser(grid));
+        var switches = SwitchesOf(ColumnSelector(grid));
 
         Assert.That(switches.Count, Is.EqualTo(1), "only the column that is still a column of the table");
         Assert.That(switches[0].Content, Is.EqualTo("Name"));
@@ -1826,7 +1826,7 @@ public class DataGridTests
         var note = new DataGridTextColumn { Header = "Note", Binding = new Binding("Note") };
         var grid = Grid(new DataGridTextColumn { Header = "Name", Binding = new Binding("Name") }, note);
         grid.ItemsSource = Flat(2);
-        var switches = SwitchesOf(Chooser(grid));
+        var switches = SwitchesOf(ColumnSelector(grid));
 
         switches[1].IsChecked = false;
         Assert.That(note.IsVisible, Is.False);
@@ -1843,7 +1843,7 @@ public class DataGridTests
         var locked = new DataGridTextColumn { Header = "Code", Binding = new Binding("Name"), CanUserHide = false };
         var grid = Grid(locked);
         grid.ItemsSource = Flat(2);
-        var switches = SwitchesOf(Chooser(grid));
+        var switches = SwitchesOf(ColumnSelector(grid));
 
         switches[0].IsChecked = false;
 
