@@ -260,7 +260,7 @@ public partial class MainViewModel
     public Adamantium.Graphics.Core.DescriptorModel DescriptorModelInUse =>
         _graphics.MainGraphicsDevice?.DescriptorModel ?? Adamantium.Graphics.Core.DescriptorModel.Auto;
 
-    /// <summary>Every theme the application has registered, by name - what the theme chooser lists.
+    /// <summary>Every theme the application has registered, by name - what the theme selector lists.
     /// <para>Read from the manager each time rather than captured: themes are registered while the application comes
     /// up, and a list captured in the constructor would be the empty one.</para></summary>
     public IReadOnlyList<string> AvailableThemes
@@ -276,7 +276,7 @@ public partial class MainViewModel
         }
     }
 
-    /// <summary>Which theme the chooser shows: the one the application is ON, followed whoever swaps it. Resolved on
+    /// <summary>Which theme the selector shows: the one the application is ON, followed whoever swaps it. Resolved on
     /// FIRST READ rather than in the constructor: a view-model is built while the application is still coming up, when
     /// the theme manager has no themes yet, so a value taken there would be null for good.</summary>
     public string SelectedThemeName
@@ -315,7 +315,7 @@ public partial class MainViewModel
         if (theme != null && !ReferenceEquals(theme, manager.CurrentTheme)) manager.SetTheme(theme);
     }
 
-    /// <summary>The languages the application's strings are written in - what the language chooser lists.</summary>
+    /// <summary>The languages the application's strings are written in - what the language selector lists.</summary>
     public IReadOnlyList<string> AvailableLanguages => Languages.Available;
 
     /// <summary>The application's language. Every string of the framework, and every number and date a binding writes,

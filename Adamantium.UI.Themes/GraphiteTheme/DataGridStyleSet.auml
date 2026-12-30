@@ -48,14 +48,14 @@
                                 <DataGridHeadersPresenter x:Name="PART_Headers" Height="22"/>
                             </Border>
 
-                            <!-- The rail the chooser's handle stands in - see the Fluent set for why it is a column
+                            <!-- The rail the selector's handle stands in - see the Fluent set for why it is a column
                                  rather than something laid over the band. -->
-                            <Border Grid.Row="3" Grid.RowSpan="2" Grid.Column="1" x:Name="PART_ChooserRail"
+                            <Border Grid.Row="3" Grid.RowSpan="2" Grid.Column="1" x:Name="PART_SelectorRail"
                                     Visibility="Collapsed" Width="20"
                                     Background="{ObservableResource SolidBackgroundFillColorTertiary}"
                                     BorderBrush="{ObservableResource DataGridLineColor}"
                                     BorderThickness="1 0 0 0">
-                                <Border x:Name="PART_ChooserButton" Height="22" VerticalAlignment="Top"
+                                <Border x:Name="PART_SelectorButton" Height="22" VerticalAlignment="Top"
                                         Background="Transparent" Cursor="Hand"
                                         ToolTipService.ToolTip="{Localize DataGridStrings.ChooseColumns}">
                                     <Image Source="{ResourceReference ColumnsIcon}" Width="11" Height="11"
@@ -65,7 +65,7 @@
 
                             <!-- Light dismiss - see the Fluent set: this flyout has no buttons, so clicking away is
                                  the only way out. -->
-                            <Popup x:Name="PART_ChooserPopup" Grid.Row="3" Grid.Column="1"
+                            <Popup x:Name="PART_SelectorPopup" Grid.Row="3" Grid.Column="1"
                                    KeepOpen="False" IgnoreTargetPress="True"
                                    Placement="Bottom" FlipToFit="True" VerticalOffset="4">
                                 <Popup.ChildTemplate>
@@ -73,7 +73,7 @@
                                         <Border Background="{ResourceReference FlyoutSurfaceFill}"
                                                 BorderBrush="{ResourceReference ControlStrokeColorDefault}"
                                                 BorderThickness="1" CornerRadius="4" Padding="10">
-                                            <DataGridColumnChooser x:Name="PART_ColumnChooser"/>
+                                            <DataGridColumnSelector x:Name="PART_ColumnSelector"/>
                                         </Border>
                                     </ControlTemplate>
                                 </Popup.ChildTemplate>
@@ -129,7 +129,7 @@
                             <Setter TargetName="PART_SortPanel" Property="Visibility" Value="Visible"/>
                         </PropertyTrigger>
                         <PropertyTrigger Property="CanUserChooseColumns" Value="true">
-                            <Setter TargetName="PART_ChooserRail" Property="Visibility" Value="Visible"/>
+                            <Setter TargetName="PART_SelectorRail" Property="Visibility" Value="Visible"/>
                         </PropertyTrigger>
                         <PropertyTrigger Property="HasTotals" Value="true">
                             <Setter TargetName="PART_FooterBand" Property="Visibility" Value="Visible"/>
@@ -702,11 +702,11 @@
     </Style>
 
     <!-- Which columns are shown - see the Fluent set for why it is a list in a flyout and not a strip. -->
-    <Style Selector="DataGridColumnChooser">
+    <Style Selector="DataGridColumnSelector">
         <Setter Property="MinWidth" Value="150"/>
         <Setter Property="Template">
             <Setter.Value>
-                <ControlTemplate TargetType="DataGridColumnChooser">
+                <ControlTemplate TargetType="DataGridColumnSelector">
                     <!-- Capped and scrolled - see the Fluent set. -->
                     <ScrollViewer MaxHeight="300"
                                   VerticalScrollBarVisibility="Auto"

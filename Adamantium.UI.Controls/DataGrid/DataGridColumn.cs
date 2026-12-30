@@ -108,8 +108,8 @@ public abstract class DataGridColumn : FundamentalUIComponent
     public static readonly AdamantiumProperty IsVisibleProperty = AdamantiumProperty.Register(nameof(IsVisible),
         typeof(bool), typeof(DataGridColumn), new PropertyMetadata(true, OnLayoutChanged));
 
-    /// <summary>Whether the user may hide this column - what a column chooser offers. False for the one column a table
-    /// cannot be read without: a chooser that lets every column go leaves an empty table and no way back.</summary>
+    /// <summary>Whether the user may hide this column - what a column selector offers. False for the one column a table
+    /// cannot be read without: a selector that lets every column go leaves an empty table and no way back.</summary>
     public static readonly AdamantiumProperty CanUserHideProperty = AdamantiumProperty.Register(nameof(CanUserHide),
         typeof(bool), typeof(DataGridColumn), new PropertyMetadata(true));
 

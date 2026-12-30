@@ -1205,7 +1205,7 @@ public partial class TreeDataGrid : Selector
     // The collection IS the grouping, so what follows from changing it belongs to the collection and not to the three
     // methods that happen to be the polite way of doing it. Spread across those, the public collection was an invitation
     // to a silent no-op: adding a column to it grouped by nothing at all - no rebuild, no chip in the strip, the column
-    // still offered in the chooser - until something unrelated happened to rebuild the table.
+    // still offered in the selector - until something unrelated happened to rebuild the table.
     private void OnGroupDescriptionsChanged(object sender, NotifyCollectionChangedEventArgs e)
     {
         if (!_regrouping) ApplyGrouping();
@@ -1217,7 +1217,7 @@ public partial class TreeDataGrid : Selector
         _openGroups.Clear();
         RebuildFlattener();
         _groupPanel?.Sync();
-        _columnChooser?.Sync();
+        _columnSelector?.Sync();
     }
 
     // WHICH GROUPS STAND OPEN, by path rather than by object. A sort, a filter or a regrouping builds every group
@@ -2609,7 +2609,7 @@ public partial class TreeDataGrid : Selector
 
         // ...and the strip that OFFERS the columns: a column hidden from anywhere else - a page's binding, the code
         // behind a menu - has to tick down on it too, or the switch and the table say different things.
-        _columnChooser?.Sync();
+        _columnSelector?.Sync();
     }
 
     private DataGridHeadersPresenter _headers;
@@ -2631,34 +2631,34 @@ public partial class TreeDataGrid : Selector
 
     internal void AdoptSearchPanel(DataGridSearchPanel panel) => _searchPanel = panel;
 
-    internal void AdoptColumnChooser(DataGridColumnChooser chooser) => _columnChooser = chooser;
+    internal void AdoptColumnSelector(DataGridColumnSelector selector) => _columnSelector = selector;
 
-    private DataGridColumnChooser _columnChooser;
-    private Popup _chooserPopup;
-    private InputUIComponent _chooserButton;
+    private DataGridColumnSelector _columnSelector;
+    private Popup _selectorPopup;
+    private InputUIComponent _selectorButton;
 
     /// <summary>Opens the flyout that says which columns are shown, and returns it - offered to whoever else wants it
     /// (a shortcut, a context menu), exactly as a column header offers its filter.</summary>
-    public DataGridColumnChooser OpenColumnChooser()
+    public DataGridColumnSelector OpenColumnSelector()
     {
-        if (_chooserPopup == null) return null;
+        if (_selectorPopup == null) return null;
 
         // Opening BUILDS the flyout's content - it is deferred until first use - so the strip inside can only be
         // reached afterwards. Asking the grid's own template for it finds nothing.
-        _chooserPopup.IsOpen = true;
-        var chooser = _chooserPopup.FindContentChild("PART_ColumnChooser") as DataGridColumnChooser;
-        if (chooser != null) chooser.Owner = this;
-        return chooser;
+        _selectorPopup.IsOpen = true;
+        var selector = _selectorPopup.FindContentChild("PART_ColumnSelector") as DataGridColumnSelector;
+        if (selector != null) selector.Owner = this;
+        return selector;
     }
 
-    private void OnChooserButtonPressed(object sender, PointerPressedEventArgs e)
+    private void OnSelectorButtonPressed(object sender, PointerPressedEventArgs e)
     {
         if (!CanUserChooseColumns || e.ChangedButton != MouseButtons.Left)
         {
             return;
         }
 
-        OpenColumnChooser();
+        OpenColumnSelector();
         e.Handled = true;
     }
 
@@ -2714,14 +2714,14 @@ public partial class TreeDataGrid : Selector
         if (GetTemplateChild("PART_GroupPanel") is DataGridGroupPanel groupPanel) groupPanel.Owner = this;
         if (GetTemplateChild("PART_SearchPanel") is DataGridSearchPanel searchPanel) searchPanel.Owner = this;
 
-        _chooserPopup = GetTemplateChild("PART_ChooserPopup") as Popup;
-        if (_chooserButton != null) _chooserButton.PointerPressed -= OnChooserButtonPressed;
-        _chooserButton = GetTemplateChild("PART_ChooserButton") as InputUIComponent;
-        if (_chooserButton != null) _chooserButton.PointerPressed += OnChooserButtonPressed;
+        _selectorPopup = GetTemplateChild("PART_SelectorPopup") as Popup;
+        if (_selectorButton != null) _selectorButton.PointerPressed -= OnSelectorButtonPressed;
+        _selectorButton = GetTemplateChild("PART_SelectorButton") as InputUIComponent;
+        if (_selectorButton != null) _selectorButton.PointerPressed += OnSelectorButtonPressed;
 
         // Said HERE rather than in the template: a flyout with no target is placed against whatever slot the template
         // gave the Popup itself, which put the list in the middle of the table. The handle is what it belongs to.
-        if (_chooserPopup != null) _chooserPopup.PlacementTarget = _chooserButton as UIComponent;
+        if (_selectorPopup != null) _selectorPopup.PlacementTarget = _selectorButton as UIComponent;
 
         _dropIndicator = GetTemplateChild("PART_DropIndicator") as MeasurableUIComponent;
         TakeExportProblem(GetTemplateChild("PART_ExportProblem") as InfoBar);
@@ -2751,10 +2751,10 @@ public partial class TreeDataGrid : Selector
 
         _scroll = null;
 
-        if (_chooserButton != null) _chooserButton.PointerPressed -= OnChooserButtonPressed;
-        _chooserButton = null;
-        _chooserPopup = null;
-        _columnChooser = null;
+        if (_selectorButton != null) _selectorButton.PointerPressed -= OnSelectorButtonPressed;
+        _selectorButton = null;
+        _selectorPopup = null;
+        _columnSelector = null;
         TakeExportProblem(null);
     }
 
@@ -4160,7 +4160,7 @@ public partial class TreeDataGrid : Selector
 
         // ONE width pass for the whole grid, before anything is measured against it: the header and every row read these
         // same numbers. Two calculations are how a table's header and body drift apart. The width is the one the rows
-        // are seen in - less what the template keeps beside them: its border, a vertical bar, the column chooser's rail.
+        // are seen in - less what the template keeps beside them: its border, a vertical bar, the selector's rail.
         var seen = Math.Max(0, availableSize.Width - BesideRows());
         ColumnsWidth = DataGridColumnLayout.Arrange(Columns, seen, out var frozen, out var pinnedRight,
             LeftStripsLeading);
@@ -4206,7 +4206,8 @@ public partial class TreeDataGrid : Selector
 
     private double BesideRows()
     {
-        var rail = GetTemplateChild("PART_ChooserRail") is MeasurableUIComponent { Visibility: Visibility.Visible } shown
+        var rail = GetTemplateChild("PART_SelectorRail") is
+            MeasurableUIComponent { Visibility: Visibility.Visible } shown
             ? shown.Width
             : 0;
         return BorderThickness.Left + BorderThickness.Right + (double.IsNaN(rail) ? 0 : rail) + _barStrip;

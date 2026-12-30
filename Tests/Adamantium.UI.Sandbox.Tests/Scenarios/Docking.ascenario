@@ -83,7 +83,7 @@
   <Window Target="id=DockingWindow" Action="Maximize" />
   <Wait Target="id=DockingWindow" Window="Maximized" />
   <Expand Target="class=SlidePanel,name=Settings" />
-  <Select Target="id=ThemeChooser/name=Graphite" />
+  <Select Target="id=ThemeSelector/name=Graphite" />
   <Invoke Target="id=SwitchTheme" />
   <WaitIdle />
   <Expect Target="id=DockingWindow,name=Console" Window="Maximized" />
@@ -111,7 +111,7 @@
   <Invoke Target="id=DockingView/name=Navigate" />
   <Dock Target="id=DockingView/type=TabItem,name=Assets" Position="None" />
   <Wait Target="id=DockingWindow,name=Assets" />
-  <Select Target="id=ThemeChooser/name=Fluent" />
+  <Select Target="id=ThemeSelector/name=Fluent" />
   <Invoke Target="id=SwitchTheme" />
   <WaitIdle />
   <Dock Target="id=DockingWindow/type=TabItem,name=Assets" Position="Fill" Beside="id=DockingView/type=TabItem,name=Game" />
