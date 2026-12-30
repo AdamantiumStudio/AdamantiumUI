@@ -10,7 +10,7 @@
   <WaitIdle />
   <Expect Target="id=Buttons" Foreground="Color: R:255 G:255 B:255 A:197, Opacity: 1" />
   <Expect Target="id=Navigation" Foreground="Color: R:255 G:255 B:255 A:197, Opacity: 1" />
-  <Select Target="id=ThemeChooser/name=Graphite" />
+  <Select Target="id=ThemeSelector/name=Graphite" />
   <Invoke Target="id=SwitchTheme" />
   <WaitIdle />
   <Expect Target="id=Buttons" Foreground="Color: R:139 G:151 B:163 A:255, Opacity: 1" />
@@ -21,7 +21,7 @@
   <Invoke Target="id=ToggleVariant" />
   <WaitIdle />
   <Expect Target="id=Buttons" Foreground="Color: R:139 G:151 B:163 A:255, Opacity: 1" />
-  <Select Target="id=ThemeChooser/name=Fluent" />
+  <Select Target="id=ThemeSelector/name=Fluent" />
   <Invoke Target="id=SwitchTheme" />
   <WaitIdle />
   <Expect Target="id=Buttons" Foreground="Color: R:255 G:255 B:255 A:197, Opacity: 1" />

@@ -20,7 +20,7 @@ public class UniverseUIFramesTests
         ui.EndFrame();
         var before = frames.Asked;
 
-        // From the window's thread, as the sandbox's chooser does: posted to the instance's loop.
+        // From the window's thread, as the sandbox's selector does: posted to the instance's loop.
         await Task.Run(() => ui.ThemeManager.SetVariant(ThemeVariant.Light));
 
         Assert.That(frames.Asked, Is.GreaterThan(before));

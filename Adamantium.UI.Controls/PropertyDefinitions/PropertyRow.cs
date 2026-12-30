@@ -1035,7 +1035,7 @@ public class PropertyRow : Control
             curve.InteractionEnded += OnEditorInteractionEnded;
         }
 
-        if (_editor is Selector chooser) chooser.SelectionChanged += OnEditorChosen;
+        if (_editor is Selector selector) selector.SelectionChanged += OnEditorChosen;
         if (_editor is ToggleButton toggle) toggle.PropertyChanged += OnTogglePropertyChanged;
         if (_editor is ColorPickerButton swatch) swatch.PropertyChanged += OnSwatchPropertyChanged;
         if (_editor is DateTimeField or DurationField && Definition is DateTimeDefinition or DurationDefinition)
@@ -1077,7 +1077,7 @@ public class PropertyRow : Control
         // A move cut off with its editor - the row rebuilt - is settled where it stood.
         SettleInteraction();
 
-        if (_editor is Selector chooser) chooser.SelectionChanged -= OnEditorChosen;
+        if (_editor is Selector selector) selector.SelectionChanged -= OnEditorChosen;
         if (_editor is ToggleButton toggle) toggle.PropertyChanged -= OnTogglePropertyChanged;
         if (_editor is ColorPickerButton swatch) swatch.PropertyChanged -= OnSwatchPropertyChanged;
         if (_editor is DateTimeField or DurationField)

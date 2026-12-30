@@ -145,7 +145,7 @@ public class AutomationAuditTests
         [typeof(InputUIComponent)] = (null, "a base: no role of its own"),
         [typeof(TemplatedUIComponent)] = (null, "a base: no role of its own"),
         [typeof(DataGridCell)] = (T.Text, null),
-        [typeof(DataGridColumnChooser)] = (T.Group, null),
+        [typeof(DataGridColumnSelector)] = (T.Group, null),
         [typeof(DataGridColumnHeader)] = (T.HeaderItem, null),
         [typeof(DataGridFilterView)] = (T.Group, null),
         [typeof(DataGridFooterCell)] = (T.Text, null),

@@ -12,7 +12,7 @@ namespace Adamantium.UI.Controls.DataGrid;
 
 /// <summary>A flyout of switches, one per column, for which columns the table shows. Hiding keeps a column's width, sort and
 /// filter; a grouped column is not listed.</summary>
-public class DataGridColumnChooser : Control
+public class DataGridColumnSelector : Control
 {
     private TreeDataGrid _owner;
     private Panel _items;
@@ -28,7 +28,7 @@ public class DataGridColumnChooser : Control
         {
             if (ReferenceEquals(_owner, value)) return;
             _owner = value;
-            _owner?.AdoptColumnChooser(this);
+            _owner?.AdoptColumnSelector(this);
             Sync();
         }
     }

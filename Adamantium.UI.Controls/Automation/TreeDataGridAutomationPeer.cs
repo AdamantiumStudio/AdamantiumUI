@@ -64,7 +64,7 @@ public class TreeDataGridAutomationPeer : ItemsControlAutomationPeer, IGridProvi
     protected override IReadOnlyList<AutomationPeer> ChildrenCore()
     {
         var children = new List<AutomationPeer>();
-        AddParts(children, "PART_SearchPanel", "PART_GroupPanel", "PART_SortPanel", "PART_ChooserButton");
+        AddParts(children, "PART_SearchPanel", "PART_GroupPanel", "PART_SortPanel", "PART_SelectorButton");
         children.AddRange(GetColumnHeaders());
         children.AddRange(base.ChildrenCore());
         AddParts(children, "PART_EmptyRow", "PART_Footer");

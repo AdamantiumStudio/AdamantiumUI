@@ -91,7 +91,7 @@ An Office-style ribbon:
 - grouping by dragging columns to a group panel;
 - filters on every column and a search panel;
 - totals and aggregates in a footer;
-- columns frozen on the left and right, a column chooser, and a column layout that can be saved;
+- columns frozen on the left and right, a column selector, and a column layout that can be saved;
 - cell or full-row selection;
 - editing in place, a new-row line, row validation rules and undo;
 - row details and row headers;

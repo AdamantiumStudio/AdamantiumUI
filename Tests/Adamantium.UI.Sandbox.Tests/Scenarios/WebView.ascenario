@@ -42,12 +42,12 @@
   <Toggle Target="id=WebFindMatchCase" />
   <!-- Stored by the view model: the search outlives the view made again on another theme. -->
   <Invoke Target="id=ToggleSettings" />
-  <Select Target="id=ThemeChooser/name=Graphite" />
+  <Select Target="id=ThemeSelector/name=Graphite" />
   <Invoke Target="id=SwitchTheme" />
   <WaitIdle />
   <Wait Target="id=WebFindBar" Offscreen="False" />
   <Wait Target="id=WebPage" FindText="apple" IsFindOpen="True" />
-  <Select Target="id=ThemeChooser/name=Fluent" />
+  <Select Target="id=ThemeSelector/name=Fluent" />
   <Invoke Target="id=SwitchTheme" />
   <WaitIdle />
   <Invoke Target="id=ToggleSettings" />
