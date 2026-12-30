@@ -98,7 +98,7 @@ public class AdornerRenderProcessor : EntityProcessor<WindowRenderService>, IRec
 
     public bool HasRecordedFrame => _cache?.PublishedCount > 0;
 
-    public bool AwaitsFrame => _cache?.AwaitsFrame == true;
+    AwaitedFrames IRecordingStage.AwaitedFrames => _cache?.AwaitedFrames;
 
     public bool Moves => _cache?.Moves == true;
 

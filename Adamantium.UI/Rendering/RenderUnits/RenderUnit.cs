@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
+using Adamantium.Graphics;
 using Adamantium.Graphics.Core;
 using Adamantium.Graphics.Core.Extensions;
 using Adamantium.Graphics.Core.Models;
@@ -335,7 +336,7 @@ public abstract class RenderUnit<TPayload> : DeferredDisposableObject, IRenderUn
     /// was three virtual calls to do nothing. Asked as a field read instead.</summary>
     public bool NeedsPreRender => _geometryRenderer != null || _fillFringeRenderer != null || _strokeRenderer != null;
 
-    public bool AwaitsFrame => _geometryRenderer?.AwaitsFrame == true;
+    public SharedSurface SharedSource => (_geometryRenderer as ImageRenderComponent)?.SharedSource;
 
     public bool DrawsMoving => StrokeRenderer is GpuStrokeRenderComponent { DrawsMoving: true };
 

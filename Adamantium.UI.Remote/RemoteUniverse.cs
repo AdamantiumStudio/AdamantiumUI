@@ -602,7 +602,7 @@ internal sealed class RemoteUniverse : IRemoteUniverse, IUniverseInputTarget
     {
         if (panel?.RootVisual?.Window is { } window)
         {
-            (window.Renderer ?? window.DefaultRenderer)?.RequestFrame();
+            (window.Renderer ?? window.DefaultRenderer)?.NoteHostedFrame();
         }
     }
 

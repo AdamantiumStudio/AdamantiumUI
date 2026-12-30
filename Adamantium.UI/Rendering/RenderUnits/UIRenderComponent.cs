@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Adamantium.Graphics;
 using Adamantium.Graphics.Core;
@@ -203,9 +203,6 @@ public abstract class UIRenderComponent : DeferredDisposableObject
         bounds = new Rectangle<int>(left, top, right - left, bottom - top);
         return true;
     }
-
-    /// <summary>A frame of what it shows was submitted elsewhere and has not been taken in yet.</summary>
-    public virtual bool AwaitsFrame => false;
 
     public virtual void Render()
     {
@@ -445,8 +442,6 @@ public class ImageRenderComponent : UIRenderComponent
     /// <summary>When set, this image is backed by an externally produced shared surface. Sampled via
     /// <see cref="Texture"/>, refreshed each frame by the copy in <see cref="PreRender"/>.</summary>
     public SharedSurface SharedSource { get; set; }
-
-    public override bool AwaitsFrame => SharedSource?.AwaitsFrame == true;
 
     // Draws the import's copy of the newest frame, not the surface: the producer writes its next frame into the surface
     // once the copy is done, while this frame and later ones still sample the copy.

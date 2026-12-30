@@ -25,6 +25,7 @@ public partial class RenderCache
     public void ApplyFrame()
     {
         BeginApplyFrame();
+        AwaitedFrames.Clear();   // of units that may go below; the pre-render that follows lists them anew
 
         AdoptReadyGlyphs(patch: true);   // glyphs that finished rasterizing since the last frame land here
 

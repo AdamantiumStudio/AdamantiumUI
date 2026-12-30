@@ -61,7 +61,7 @@ public class PopupRenderProcessor : EntityProcessor<WindowRenderService>, IRecor
 
     public bool HasRecordedFrame => _drawing?.HasRecordedFrame == true;
 
-    public bool AwaitsFrame => _drawing?.AwaitsFrame == true;
+    AwaitedFrames IRecordingStage.AwaitedFrames => _drawing?.AwaitedFrames;
 
     public bool Moves => _drawing?.Moves == true;
 

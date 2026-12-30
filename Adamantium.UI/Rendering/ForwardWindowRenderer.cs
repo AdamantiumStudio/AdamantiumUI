@@ -161,11 +161,12 @@ public class ForwardWindowRenderer : WindowRendererBase
         var preRenderStart = Stopwatch.GetTimestamp();
         _renderCache.PreRender();
         RuntimeStats.LastPreRenderMs = Stopwatch.GetElapsedTime(preRenderStart).TotalMilliseconds;
-        if (_renderCache.AwaitsFrame)
-        {
-            RequestFrame();
-        }
     }
+
+    internal override AwaitedFrames AwaitedFrames => _renderCache.AwaitedFrames;
+
+    // The frame is looked for among those awaited, and the window drawn once it is done.
+    public override void NoteHostedFrame() => RenderSignal.Wake(Window?.Dispatcher);
 
     public override int RecordedFrames => _renderCache.PublishedCount;
 

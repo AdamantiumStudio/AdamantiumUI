@@ -639,11 +639,11 @@ public partial class RenderCache
             _preRenderMachineryVersion = machinery;
         }
 
-        AwaitsFrame = false;
+        AwaitedFrames.Clear();
         foreach (var unit in _preRenderUnits)
         {
             unit.PreRender();
-            AwaitsFrame |= unit.AwaitsFrame;
+            AwaitedFrames.Add(unit.SharedSource);
         }
 
         // A raster laying down the texture it holds draws none of its draws: they are not made ready for this frame -
@@ -662,13 +662,13 @@ public partial class RenderCache
             foreach (var unit in units)
             {
                 unit.PreRender();
-                AwaitsFrame |= unit.AwaitsFrame;
+                AwaitedFrames.Add(unit.SharedSource);
             }
         }
     }
 
-    /// <summary>After <see cref="PreRender"/>: a unit waits for a frame submitted elsewhere.</summary>
-    internal bool AwaitsFrame { get; private set; }
+    /// <summary>The frames drawn elsewhere that the units of the last <see cref="PreRender"/> show.</summary>
+    internal AwaitedFrames AwaitedFrames { get; } = new();
 
     /// <summary>Its last frame drew something that changes with time alone - a living aura, a flowing noise, a morphing
     /// fractal - so the surface it draws on wants the next frame.</summary>

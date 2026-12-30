@@ -16,6 +16,7 @@ internal sealed class FramePacer
 
     private volatile Rates _rates = new(0, 0, 0);
     private long _last = long.MinValue;
+    private long _looked = long.MinValue;
     private long _beat;
     private Rates _beatRates;
 
@@ -58,6 +59,23 @@ internal sealed class FramePacer
         return rates.Longest > 0 ? _last + rates.Longest : Never;
     }
 
+    /// <summary>When to look whether a frame awaited from elsewhere is done: as often as news is shown;
+    /// <see cref="Never"/> at a steady rate, whose own frames show it.</summary>
+    public long LookDue(long now)
+    {
+        var rates = _rates;
+        if (rates.Steady > 0)
+        {
+            return Never;
+        }
+
+        return _last == long.MinValue ? now : Math.Max(_last, _looked) + Shortest(rates);
+    }
+
+    /// <summary>Looked at <paramref name="now"/>, the look due at <paramref name="due"/>, and nothing was
+    /// done.</summary>
+    public void Looked(long now, long due) => _looked = Beat(now, due, Shortest(_rates));
+
     /// <summary>A frame due at <paramref name="due"/> was drawn at <paramref name="now"/>.</summary>
     public void Drew(long now, long due)
     {
@@ -69,9 +87,12 @@ internal sealed class FramePacer
             _beatRates = rates;
         }
 
-        var shortest = Shortest(rates);
-        _last = _last != long.MinValue && shortest > 0 && due <= now && now - due < shortest / LateShare ? due : now;
+        _last = _last == long.MinValue ? now : Beat(now, due, Shortest(rates));
     }
+
+    // A little late, the next is counted from when this was due, so that the rate holds.
+    private static long Beat(long now, long due, long shortest) =>
+        shortest > 0 && due <= now && now - due < shortest / LateShare ? due : now;
 
     private static long Shortest(Rates rates) =>
         rates.Longest > 0 ? Math.Min(rates.Shortest, rates.Longest) : rates.Shortest;

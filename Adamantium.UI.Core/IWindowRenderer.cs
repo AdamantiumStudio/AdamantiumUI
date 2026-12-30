@@ -32,6 +32,10 @@ public interface IWindowRenderer : IDisposable
     /// scene's frame. Safe from any thread.</summary>
     public void RequestFrame();
 
+    /// <summary>A scene hosted in the window has sent a frame to the card: the window is drawn once the card has done
+    /// it. Safe from any thread.</summary>
+    public void NoteHostedFrame() => RequestFrame();
+
     /// <summary>Asks for the frame the window shows - read back from what it drew, popups and all, not drawn again.
     /// <paramref name="onReady"/> is called on the UI thread with the first frame drawn from what the window held when
     /// asked, or with null for a window that draws nothing - minimized, hidden or let go. Safe from any thread.</summary>
