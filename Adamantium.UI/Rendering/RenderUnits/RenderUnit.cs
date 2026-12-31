@@ -1347,7 +1347,7 @@ public class TextRenderUnit : RenderUnit<TextPayload>
             }
 
             _drawsEffectsOnly = value;
-            Freeze(Payload.TextLayout.BuildGlyphRun(GraphicsDevice, Within(Payload, _band)));
+            Freeze(Payload.TextLayout.BuildGlyphRun(GraphicsDevice, Within(Payload, _band), Payload.Laid));
         }
     }
 
@@ -1398,7 +1398,7 @@ public class TextRenderUnit : RenderUnit<TextPayload>
         _band = band;
         if (TextComponent != null)
         {
-            Freeze(Payload.TextLayout.BuildGlyphRun(GraphicsDevice, Within(Payload, band)));
+            Freeze(Payload.TextLayout.BuildGlyphRun(GraphicsDevice, Within(Payload, band), Payload.Laid));
         }
     }
 
@@ -1426,7 +1426,7 @@ public class TextRenderUnit : RenderUnit<TextPayload>
         if (Payload?.TextLayout is not { } layout || TextComponent?.GlyphRun is not { IsStale: true }) return false;
 
         // The batch reads this run when it bakes the unit: the cache patches the unit with it, nothing is recorded again.
-        var run = layout.BuildGlyphRun(GraphicsDevice, Within(Payload, _band));
+        var run = layout.BuildGlyphRun(GraphicsDevice, Within(Payload, _band), Payload.Laid);
         if (TextComponent != null) Freeze(run);
         return true;
     }
@@ -1449,7 +1449,7 @@ public class TextRenderUnit : RenderUnit<TextPayload>
 
     public TextRenderUnit(IDrawCommand command, RenderUnitContext context) : base(command, context)
     {
-        var run = Payload.TextLayout.BuildGlyphRun(GraphicsDevice, BandFor(Payload));
+        var run = Payload.TextLayout.BuildGlyphRun(GraphicsDevice, BandFor(Payload), Payload.Laid);
         GeometryRenderer = new TextRenderComponent(GraphicsDevice,
             UIBasicEffect,
             ResourceFactory.GetFontRenderer(GraphicsDevice),
@@ -1470,7 +1470,8 @@ public class TextRenderUnit : RenderUnit<TextPayload>
 
         if (Payload.RequiresBufferRebuild(inputPayload))
         {
-            var run = inputPayload.TextLayout.BuildGlyphRun(GraphicsDevice, BandFor(inputPayload));   // re-upload the (re-shaped) glyph buffer either way
+            // Re-upload the (re-shaped) glyph buffer either way.
+            var run = inputPayload.TextLayout.BuildGlyphRun(GraphicsDevice, BandFor(inputPayload), inputPayload.Laid);
 
             // The same (re-shaped-in-place) layout drawn with the same params: keep the component, and its glyph buffer -
             // the live-text (counters/clocks) and recycled-list-row fast path.
