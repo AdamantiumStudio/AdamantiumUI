@@ -117,7 +117,8 @@
     <!-- Disabled, it goes quiet as a whole - its value, whatever draws it, and the chevron - under the pointer too. -->
     <Style Selector="DropDown">
         <PropertyTrigger Property="IsEnabled" Value="false">
-            <Setter TargetName="PART_Header" Property="Background" Value="{ResourceReference ControlFillColorDisabled}"/>
+            <Setter TargetName="PART_Header" Property="Background"
+                    Value="{ResourceReference ControlFillColorDisabled}"/>
             <Setter TargetName="PART_ContentPresenter" Property="Opacity" Value="0.4"/>
             <Setter TargetName="PART_EditableTextBox" Property="Opacity" Value="0.4"/>
             <Setter TargetName="Chevron" Property="Opacity" Value="0.4"/>
