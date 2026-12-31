@@ -51,6 +51,10 @@ public class TextPayload(
     // ...and this, when the text and size stay the same but the glyphs move: a new last-line alignment, kashidas off.
     public int Revision { get; } = textLayout?.Revision ?? 0;
 
+    /// <summary>The text as it was laid out when recorded: the frame is drawn on another thread, by when the layout may
+    /// have been laid out again - a block in a grid is measured at several widths a pass.</summary>
+    public LaidText Laid { get; } = textLayout?.Laid ?? default;
+
     /// <summary>The ranges drawn apart from the rest, as they were when the text was recorded; empty for none.</summary>
     public IReadOnlyList<GlyphEffect> Effects { get; } = effects ?? [];
 

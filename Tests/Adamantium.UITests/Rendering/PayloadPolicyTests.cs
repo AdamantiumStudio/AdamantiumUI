@@ -125,4 +125,25 @@ public class PayloadPolicyTests
         Assert.That(after.DesiredSize, Is.EqualTo(before.DesiredSize));
         Assert.That(before.RequiresBufferRebuild(after), Is.True, "the glyphs moved: the old ones must not stay on screen");
     }
+
+    // The frame is drawn on another thread, after the block was measured again for the next one - in a grid at several
+    // widths: read then, the layout gave the letters of a width nobody was shown, wrapped across the field beside them.
+    [Test]
+    public void Text_LaidOutAgainAfterItWasRecorded_IsStillTheTextRecorded()
+    {
+        var font = Adamantium.UI.Core.Resources.Theme.SystemDefaultFontFamily;
+        var layout = new TextLayout(font.Typeface, font.Fonts[0]);
+        const string words = "one two three four five six seven eight nine ten";
+        layout.ProcessText(words, 12, new Size<double>(120, double.NaN), TextWrapping.WrapByWords, TextTrimming.None,
+            HorizontalTextAlignment.Left, VerticalTextAlignment.Top);
+        var shown = layout.Laid;
+        var recorded = new TextPayload(new TextRenderingParameters(), new Size<double>(120, 60), layout, Brushes.Red,
+            Brushes.Transparent, Brushes.Black);
+
+        layout.ProcessText(words, 12, new Size<double>(400, double.NaN), TextWrapping.WrapByWords, TextTrimming.None,
+            HorizontalTextAlignment.Left, VerticalTextAlignment.Top);
+
+        Assert.That(recorded.Laid, Is.EqualTo(shown));
+        Assert.That(recorded.Laid, Is.Not.EqualTo(layout.Laid), "the layout itself has moved on");
+    }
 }
