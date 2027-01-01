@@ -277,6 +277,44 @@ public class UIRoot3DSceneTests
         Assert.That(Shows(pixels, PlatePixel(near), Red), Is.True, Describe(pixels, PlatePixel(near)));
     }
 
+    // All of them at one depth: the distance alone tells which covers, whichever was added first.
+    [Test]
+    public void OfPlatesSeenThroughWalls_TheNearerCoversTheFarther()
+    {
+        var near = AddPlate(WorldPosition.Zero, Red);
+        var far = AddPlate(new WorldPosition(0.3, 0, 6), Green);
+        near.ShowsThroughWalls = true;
+        far.ShowsThroughWalls = true;
+
+        var pixels = Draw("root3d-both-through.png");
+
+        Assert.That(Shows(pixels, PlatePixel(near), Red), Is.True, Describe(pixels, PlatePixel(near)));
+    }
+
+    // One stands for both: the other is not drawn, and is again once the stacks are switched off.
+    [Test]
+    public void PlatesThatStack_ShowOne_WhereTheyOverlap()
+    {
+        var near = AddPlate(WorldPosition.Zero, Red);
+        var far = AddPlate(new WorldPosition(0.3, 0, 6), Green);
+        near.Stacks = true;
+        far.Stacks = true;
+
+        Draw("root3d-stacked.png");
+        var stacked = far.Visibility;
+        var under = near.Stacked;
+        _universe.Satellites.Get<UIRoot3DOptions>().Stacks = false;
+        Draw("root3d-unstacked.png");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(stacked, Is.EqualTo(Visibility.Hidden));
+            Assert.That(under, Is.EqualTo(new[] { far }));
+            Assert.That(far.Visibility, Is.EqualTo(Visibility.Visible));
+            Assert.That(near.Stacked, Is.Empty);
+        });
+    }
+
     [Test]
     public void APlateOfAHiddenEntity_IsNotDrawn()
     {

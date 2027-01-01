@@ -49,6 +49,12 @@ public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost, IAdornerHost
     public static readonly AdamantiumProperty PointsPerMeterProperty = AdamantiumProperty.RegisterReadOnly(
         nameof(PointsPerMeter), typeof(double), typeof(UIRoot3D), new PropertyMetadata(0d));
 
+    public static readonly AdamantiumProperty StacksProperty = AdamantiumProperty.Register(nameof(Stacks), typeof(bool),
+        typeof(UIRoot3D), new PropertyMetadata(false));
+
+    public static readonly AdamantiumProperty StackedProperty = AdamantiumProperty.RegisterReadOnly(nameof(Stacked),
+        typeof(IReadOnlyList<UIRoot3D>), typeof(UIRoot3D), new PropertyMetadata(Array.Empty<UIRoot3D>()));
+
     private Entity _owner;
     private Entity _anchor;
     // What its markup set and its place carries: an edit of the markup is applied over them.
@@ -143,6 +149,28 @@ public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost, IAdornerHost
         get => GetValue<double>(PointsPerMeterProperty);
         internal set => SetReadOnlyValue(PointsPerMeterProperty, value);
     }
+
+    /// <summary>Whether it gathers with the others that do into a stack where they overlap on the screen: one of them
+    /// is shown, for all (<see cref="Stacked"/>).</summary>
+    public bool Stacks
+    {
+        get => GetValue<bool>(StacksProperty);
+        set => SetValue(StacksProperty, value);
+    }
+
+    /// <summary>The roots stacked under it, not shown while they are; none while it stands alone.</summary>
+    public IReadOnlyList<UIRoot3D> Stacked
+    {
+        get => GetValue<IReadOnlyList<UIRoot3D>>(StackedProperty);
+        internal set => SetReadOnlyValue(StackedProperty, value);
+    }
+
+    /// <summary>Which of a stack is the one shown: the highest, of equals the nearest.</summary>
+    public virtual double StackRank => 0;
+
+    /// <summary>Whether what it marks is covered from the camera, as the root itself finds it: it hides then, unless
+    /// the universe is told otherwise (<see cref="UIRoot3DOptions.HidesCovered"/>).</summary>
+    public bool IsCovered { get; protected set; }
 
     /// <summary>The output showing it - one at a time, as an element stands in one tree; null while none does.</summary>
     public UniverseOutput Output { get; internal set; }

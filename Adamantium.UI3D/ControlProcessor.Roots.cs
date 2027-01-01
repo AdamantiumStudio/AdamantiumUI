@@ -24,6 +24,8 @@ public sealed partial class ControlProcessor
     // The overlay's children, as the roots they are. The trees' thread's.
     private readonly List<UIRoot3D> _roots = [];
     private readonly List<ShownRoot> _shownRoots = [];
+    private readonly List<UIRoot3D> _hiddenRoots = [];
+    private readonly RootStacks _stacks = new();
     // Of the overlay's instance once the overlay claims them.
     private RenderDirtyScope _rootMarks = new();
     // Where this frame sees the shown roots' entities' points.
@@ -35,6 +37,8 @@ public sealed partial class ControlProcessor
     private SceneControlsInput _input;
     // Which kinds of root are shown, given with the instance; none, every root is.
     private UIRoot3DKinds _kinds;
+    // How the roots share the screen, given with the instance.
+    private UIRoot3DOptions _options = new();
     // What the roots' trees are built with and stored in: drawn against the scene's depth.
     private RenderUnitFactory _rootUnits;
     private RenderCache _rootDrawing;
@@ -59,6 +63,11 @@ public sealed partial class ControlProcessor
             _ui = ui;
             EntityWorld.Satellites.TryGet(out _input);
             EntityWorld.Satellites.TryGet(out _kinds);
+            if (EntityWorld.Satellites.TryGet(out UIRoot3DOptions options))
+            {
+                _options = options;
+            }
+
             return;
         }
 
@@ -372,10 +381,12 @@ public sealed partial class ControlProcessor
 
     // Each root against its point by its alignment, at the point's depth - one not facing the camera turned there as it
     // stands in the world - and drawn in order: those seen through walls first, so a nearer one behind a wall still covers
-    // them where it shows; then the farthest first, so a nearer one covers it, as the depth is not written.
+    // them where it shows; then the farthest first, so a nearer one covers it, as the depth is not written. One whose
+    // entity is covered is hidden, and those stacked under another.
     private void Stand(float scale, Camera camera)
     {
         _shownRoots.Clear();
+        _hiddenRoots.Clear();
         var view = camera.ViewMatrix;
         var projection = _overlay.GetProjectionMatrix();
         foreach (var point in _points)
@@ -386,17 +397,23 @@ public sealed partial class ControlProcessor
                 continue;
             }
 
+            if (root.IsCovered && _options.HidesCovered)
+            {
+                _hiddenRoots.Add(root);
+                continue;
+            }
+
             if (root.IsWorldScreen)
             {
                 if (WorldPlace(root, camera, projection, out var screenDepth) is { } inWorld)
                 {
                     root.StandInWorld(inWorld);
-                    root.Visibility = Visibility.Visible;
-                    _shownRoots.Add(new ShownRoot(root, root.ShowsThroughWalls, screenDepth));
+                    _shownRoots.Add(new ShownRoot(root, root.ShowsThroughWalls, screenDepth,
+                        root.TransformBoundsToVisual(_overlay), _shownRoots.Count));
                 }
                 else
                 {
-                    root.Visibility = Visibility.Hidden;
+                    _hiddenRoots.Add(root);
                 }
 
                 continue;
@@ -404,7 +421,7 @@ public sealed partial class ControlProcessor
 
             if (point.Pixel is not { } pixel)
             {
-                root.Visibility = Visibility.Hidden;
+                _hiddenRoots.Add(root);
                 continue;
             }
 
@@ -424,20 +441,26 @@ public sealed partial class ControlProcessor
             // Its entity scaled to nothing has no turn to give it: hidden, as a screen of the world is.
             if (turn is not { } standing)
             {
-                root.Visibility = Visibility.Hidden;
+                _hiddenRoots.Add(root);
                 continue;
             }
 
             root.StandAt(place.Bounds.X, place.Bounds.Y, MoveInDepthTo(depth, projection), standing);
-            root.Visibility = Visibility.Visible;
-            _shownRoots.Add(new ShownRoot(root, root.ShowsThroughWalls, point.Depth));
+            _shownRoots.Add(new ShownRoot(root, root.ShowsThroughWalls, point.Depth,
+                new Rect(place.Bounds.X, place.Bounds.Y, size.Width, size.Height), _shownRoots.Count));
         }
 
-        _shownRoots.Sort(static (one, other) => one.ThroughWalls != other.ThroughWalls
-            ? other.ThroughWalls.CompareTo(one.ThroughWalls)
-            : one.Depth.CompareTo(other.Depth));
+        _stacks.Gather(_shownRoots, _hiddenRoots, _options.Stacks);
+        foreach (var root in _hiddenRoots)
+        {
+            root.Visibility = Visibility.Hidden;
+        }
+
+        var byDistance = _options.SortsByDistance;
+        _shownRoots.Sort((one, other) => ShownRoot.Compare(one, other, byDistance));
         for (var rank = 0; rank < _shownRoots.Count; rank++)
         {
+            _shownRoots[rank].Root.Visibility = Visibility.Visible;
             _shownRoots[rank].Root.ZIndex = rank;
         }
     }
