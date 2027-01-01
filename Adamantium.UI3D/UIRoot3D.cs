@@ -49,6 +49,13 @@ public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost, IAdornerHost
     public static readonly AdamantiumProperty PointsPerMeterProperty = AdamantiumProperty.RegisterReadOnly(
         nameof(PointsPerMeter), typeof(double), typeof(UIRoot3D), new PropertyMetadata(0d));
 
+    public static readonly AdamantiumProperty CanStackProperty = AdamantiumProperty.Register(nameof(CanStack),
+        typeof(bool), typeof(UIRoot3D), new PropertyMetadata(false));
+
+    public static readonly AdamantiumProperty StackedRootsProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(StackedRoots), typeof(IReadOnlyList<UIRoot3D>), typeof(UIRoot3D),
+        new PropertyMetadata(Array.Empty<UIRoot3D>()));
+
     private Entity _owner;
     private Entity _anchor;
     // What its markup set and its place carries: an edit of the markup is applied over them.
@@ -143,6 +150,32 @@ public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost, IAdornerHost
         get => GetValue<double>(PointsPerMeterProperty);
         internal set => SetReadOnlyValue(PointsPerMeterProperty, value);
     }
+
+    /// <summary>Whether it gathers with the others of its type that do into a stack where they overlap on the screen:
+    /// one of them is shown, for all (<see cref="StackedRoots"/>).</summary>
+    public bool CanStack
+    {
+        get => GetValue<bool>(CanStackProperty);
+        set => SetValue(CanStackProperty, value);
+    }
+
+    /// <summary>The roots stacked under it, not shown while they are; none while it stands alone.</summary>
+    public IReadOnlyList<UIRoot3D> StackedRoots
+    {
+        get => GetValue<IReadOnlyList<UIRoot3D>>(StackedRootsProperty);
+        internal set => SetReadOnlyValue(StackedRootsProperty, value);
+    }
+
+    /// <summary>Which of a stack is the one shown: the highest, of equals the nearest.</summary>
+    public virtual double StackRank => 0;
+
+    /// <summary>How much of its width, in points, says what is stacked under it - a count, say. No part of what overlaps:
+    /// shown, it would gather more, and gone, let them go again. At its end, away from its point.</summary>
+    public virtual double StackMarkWidth => 0;
+
+    /// <summary>Whether what it marks is covered from the camera, as the root itself finds it: it hides then, unless
+    /// the universe is told otherwise (<see cref="UIRoot3DOptions.HidesCovered"/>).</summary>
+    public bool IsCovered { get; protected set; }
 
     /// <summary>The output showing it - one at a time, as an element stands in one tree; null while none does.</summary>
     public UniverseOutput Output { get; internal set; }

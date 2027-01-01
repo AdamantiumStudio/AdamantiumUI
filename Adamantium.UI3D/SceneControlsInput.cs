@@ -68,11 +68,13 @@ internal sealed class SceneControlsInput : IInputOverlay, IControlsPicking
     }
 
     /// <inheritdoc />
-    /// <remarks>On the universe's thread, where the plates were laid out.</remarks>
+    /// <remarks>On the universe's thread, where the plates were laid out. A plate standing for a stack is none to pick: a
+    /// press on it, or on what it opens, is its own, to tell which of them is meant.</remarks>
     public bool TryPickAt(CameraBase camera, Vector2F pixel, out Entity entity)
     {
         if (TryFindShownOn(camera, out var shown)
-            && shown.Overlay.TryGetPlateAt(PointOf(shown.Output, pixel), out var plate))
+            && shown.Overlay.TryGetPlateAt(PointOf(shown.Output, pixel), out var plate)
+            && plate.StackedRoots.Count == 0)
         {
             entity = plate.Anchor;
             return true;

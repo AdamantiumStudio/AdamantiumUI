@@ -277,6 +277,88 @@ public class UIRoot3DSceneTests
         Assert.That(Shows(pixels, PlatePixel(near), Red), Is.True, Describe(pixels, PlatePixel(near)));
     }
 
+    // All of them at one depth: the distance alone tells which covers, whichever was added first.
+    [Test]
+    public void OfPlatesSeenThroughWalls_TheNearerCoversTheFarther()
+    {
+        var near = AddPlate(WorldPosition.Zero, Red);
+        var far = AddPlate(new WorldPosition(0.3, 0, 6), Green);
+        near.ShowsThroughWalls = true;
+        far.ShowsThroughWalls = true;
+
+        var pixels = Draw("root3d-both-through.png");
+
+        Assert.That(Shows(pixels, PlatePixel(near), Red), Is.True, Describe(pixels, PlatePixel(near)));
+    }
+
+    // One stands for both: the other is not drawn, and is again once the stacks are switched off.
+    [Test]
+    public void PlatesThatStack_ShowOne_WhereTheyOverlap()
+    {
+        var near = AddPlate(WorldPosition.Zero, Red);
+        var far = AddPlate(new WorldPosition(0.3, 0, 6), Green);
+        near.CanStack = true;
+        far.CanStack = true;
+
+        Draw("root3d-stacked.png");
+        var stacked = far.Visibility;
+        var under = near.StackedRoots;
+        _universe.Satellites.Get<UIRoot3DOptions>().Stacks = false;
+        Draw("root3d-unstacked.png");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(stacked, Is.EqualTo(Visibility.Hidden));
+            Assert.That(under, Is.EqualTo(new[] { far }));
+            Assert.That(far.Visibility, Is.EqualTo(Visibility.Visible));
+            Assert.That(near.StackedRoots, Is.Empty);
+        });
+    }
+
+    // The count makes the plate touch a third of a higher rank: gathered under it, it would lose the count and part again.
+    [Test]
+    public void AStack_StaysAsItIs_WhenItsCountReachesAnotherPlate()
+    {
+        var probe = AddPlate(WorldPosition.Zero, Red);
+        Draw("root3d-count-probe.png");
+        var meter = probe.PointsPerMeter;
+        probe.CanStack = false;
+        var low = AddCounted(-20 / meter, 0);
+        var middle = AddCounted(0, 1);
+        var high = AddCounted(50 / meter, 2);
+        Draw("root3d-count.png");
+        var counts = new List<(int Middle, int High)>();
+
+        for (var frame = 0; frame < 6; frame++)
+        {
+            RunFrame();
+            counts.Add((middle.StackedRoots.Count, high.StackedRoots.Count));
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(middle.StackedRoots, Is.EqualTo(new[] { low }));
+            Assert.That(counts.Distinct().ToArray(), Is.EqualTo(new[] { (1, 0) }), "the same every frame");
+        });
+    }
+
+    [Test]
+    public void APlateOfWhatIsCovered_Hides_UnlessToldNotTo()
+    {
+        var plate = AddCounted(0, 0);
+        plate.Cover();
+        Draw("root3d-covered.png");
+        var hidden = plate.Visibility;
+        _universe.Satellites.Get<UIRoot3DOptions>().HidesCovered = false;
+        Draw("root3d-covered-shown.png");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(hidden, Is.EqualTo(Visibility.Hidden));
+            Assert.That(plate.Visibility, Is.EqualTo(Visibility.Visible));
+        });
+    }
+
     [Test]
     public void APlateOfAHiddenEntity_IsNotDrawn()
     {
@@ -883,6 +965,18 @@ public class UIRoot3DSceneTests
         entity.AddComponent(root);
         _universe.EntityWorld.EntityManager.AddEntity(entity, _universe.EntityWorld.MainScene);
         return root;
+    }
+
+    // Starting at its point, which stands so many meters to the right on the screen.
+    private CountedPlate AddCounted(double right, double rank)
+    {
+        var across = _output.Camera.Right;
+        var entity = new Entity(null, "Counted");
+        entity.Transform.Position = new WorldPosition(across.X * right, across.Y * right, across.Z * right);
+        var plate = new CountedPlate(rank);
+        entity.AddComponent(plate);
+        _universe.EntityWorld.EntityManager.AddEntity(entity, _universe.EntityWorld.MainScene);
+        return plate;
     }
 
     private void AddCube(WorldPosition position, float size)

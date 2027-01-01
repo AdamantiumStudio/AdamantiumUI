@@ -23,6 +23,7 @@ public static class UniverseUIBuilder
         universe.Satellites.Add<IControlsPicking>(input);
         universe.Satellites.Add(input);
         universe.Satellites.Add(new UIRoot3DKinds());
+        universe.Satellites.Add(new UIRoot3DOptions());
         universe.Satellites.Add(new UIRoot3DLibraries());
         universe.EntityWorld.AddServices(new UniverseUIService(universe.EntityWorld, ui));
         return universe;

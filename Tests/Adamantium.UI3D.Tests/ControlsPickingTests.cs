@@ -18,6 +18,7 @@ public class ControlsPickingTests
     private SceneControlsInput _input;
     private Camera _camera;
     private Entity _place;
+    private UIRoot3D _plate;
 
     // A plate 100 by 40 points at 100, 100 of an output two pixels to a point, standing at a place under its lamp.
     [SetUp]
@@ -27,13 +28,13 @@ public class ControlsPickingTests
         ui.BeginFrame();
         var lamp = new Entity(null, "Lamp");
         _place = ControlsPlace.MakeUnder(lamp, "Game.LampPlate");
-        var plate = new UIRoot3D { Content = new Border { Width = 100, Height = 40, Background = Brushes.Gray } };
-        lamp.AddComponent(plate);
-        plate.StandOn(_place, false);
+        _plate = new UIRoot3D { Content = new Border { Width = 100, Height = 40, Background = Brushes.Gray } };
+        lamp.AddComponent(_plate);
+        _plate.StandOn(_place, false);
         var overlay = new SceneOverlay { UIContext = ui.UIContext };
-        overlay.Children.Add(plate);
+        overlay.Children.Add(_plate);
         overlay.UpdateLayout(400, 300);
-        plate.StandAt(100, 100, 0, Matrix4x4<double>.Identity);
+        _plate.StandAt(100, 100, 0, Matrix4x4<double>.Identity);
         _camera = Eye();
         var output = new TestOutput(PixelsPerPoint) { Camera = _camera };
         _input = new SceneControlsInput(ui, new ControlsInspection(ui.Dispatcher));
@@ -72,6 +73,27 @@ public class ControlsPickingTests
             Assert.That(around, Is.EqualTo(new[] { _place }));
             Assert.That(half, Is.Empty);
             Assert.That(crossing, Is.EqualTo(new[] { _place }));
+        });
+    }
+
+    // A press on it opens the list: taken by a tool that moves, the rest of the stack could not be reached. A frame takes
+    // all of it.
+    [Test]
+    public void APlateOfAStack_IsNotPicked_AndAFramePicksAllOfTheStack()
+    {
+        var under = new Entity(null, "Under");
+        var stacked = new UIRoot3D();
+        under.AddComponent(stacked);
+        _plate.StackedRoots = [stacked];
+        var framed = new List<Entity>();
+
+        var picked = _input.TryPickAt(_camera, Pixel(150, 120), out _);
+        _input.PickIn(_camera, Pixel(90, 90), Pixel(210, 150), false, framed);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(picked, Is.False);
+            Assert.That(framed, Is.EqualTo(new[] { _place, under }));
         });
     }
 

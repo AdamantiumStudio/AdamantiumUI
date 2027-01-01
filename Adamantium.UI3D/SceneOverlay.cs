@@ -111,7 +111,8 @@ internal sealed class SceneOverlay : Panel, IRootVisualComponent
     }
 
     /// <summary>The entities its plates stand at (<see cref="UIRoot3D.Anchor"/>) inside <paramref name="frame"/>, in
-    /// points, or touching it when <paramref name="crossing"/>, each once into <paramref name="into"/>.</summary>
+    /// points, or touching it when <paramref name="crossing"/>, each once into <paramref name="into"/>; with a plate those
+    /// stacked under it.</summary>
     internal void CollectAnchorsIn(Rect frame, bool crossing, List<Entity> into)
     {
         foreach (var plate in PlatesBackToFront)
@@ -120,10 +121,24 @@ internal sealed class SceneOverlay : Panel, IRootVisualComponent
             var taken = crossing
                 ? frame.Intersects(bounds)
                 : frame.Contains(bounds.TopLeft) && frame.Contains(bounds.BottomRight);
-            if (taken && !into.Contains(plate.Anchor))
+            if (!taken)
             {
-                into.Add(plate.Anchor);
+                continue;
             }
+
+            AddAnchor(plate, into);
+            foreach (var stacked in plate.StackedRoots)
+            {
+                AddAnchor(stacked, into);
+            }
+        }
+    }
+
+    private static void AddAnchor(UIRoot3D plate, List<Entity> into)
+    {
+        if (!into.Contains(plate.Anchor))
+        {
+            into.Add(plate.Anchor);
         }
     }
 
