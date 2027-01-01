@@ -453,8 +453,8 @@ All packages share one version and are released together.
 ## Contributing
 
 Questions go to [Discussions](https://github.com/AdamantiumStudio/AdamantiumUI/discussions), bug reports and ideas
-to [issues](https://github.com/AdamantiumStudio/AdamantiumUI/issues/new/choose). How to build the repository and
-send a change is in
+to [issues](https://github.com/AdamantiumStudio/AdamantiumUI/issues/new/choose). Pull requests from outside the team
+are not accepted. How to build the repository is in
 [CONTRIBUTING.md](https://github.com/AdamantiumStudio/AdamantiumUI/blob/main/CONTRIBUTING.md).
 
 ## License

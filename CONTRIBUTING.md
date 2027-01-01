@@ -1,15 +1,13 @@
 # Contributing to Adamantium UI
 
-Adamantium UI is in alpha: the API changes between releases, and so may the code a change touches. Bug reports, fixes
-and ideas are all welcome.
+Adamantium UI is in alpha: the API changes between releases. Bug reports and ideas are welcome. The code is open to read,
+build and use under its license, but it is written by the team alone: pull requests from outside are not accepted.
 
-## Before you start
+## Questions, bugs and ideas
 
 - **Questions** go to [Discussions](https://github.com/AdamantiumStudio/AdamantiumUI/discussions).
 - **Bugs and ideas** go to [issues](https://github.com/AdamantiumStudio/AdamantiumUI/issues/new/choose). Search
-  first: a comment on an existing issue helps more than a second one.
-- **Anything larger than a small fix** - a new control, a new public API, a change in how something works - starts as
-  an issue, so the approach is agreed on before the work is done.
+  first: a comment on an existing issue helps more than a second one. Steps that reproduce a bug help more than a patch.
 
 ## Building
 
@@ -64,6 +62,8 @@ yourself for a change in rendering. Close the sandbox first: while it runs, the 
 
 ## Pull requests
 
+Only the team opens them. This and what follows is how it works:
+
 - Branch from `main` and target `main`, one change per pull request.
 - The `build` check must pass: it builds both solutions with `-warnaserror` and runs the tests that need no GPU.
 - A fix comes with a test that fails without it, wherever the defect can be reproduced in one.
@@ -94,8 +94,3 @@ Match the code around the change. In new and changed code:
 - A new dependency without an issue first: its license must be compatible with Apache-2.0, and it goes into
   [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
 - Demo content in the project templates: they create what every application keeps, and nothing to delete.
-
-## License
-
-A contribution is licensed under [Apache-2.0](LICENSE), as section 5 of the license says; there is no separate
-agreement to sign.
