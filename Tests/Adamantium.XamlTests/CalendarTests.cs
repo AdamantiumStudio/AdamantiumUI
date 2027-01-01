@@ -1317,15 +1317,19 @@ public class CalendarTests
     [Test]
     public void AJapaneseDecade_IsYearsOfItsEra()
     {
+        var today = DateTime.Today;
         var calendar = Shown(new Calendar
         {
-            Language = "ja-JP", CalendarSystem = CalendarSystem.Japanese, DisplayDate = October, DisplayMode = CalendarMode.Decade,
+            Language = "ja-JP", CalendarSystem = CalendarSystem.Japanese, DisplayDate = today,
+            DisplayMode = CalendarMode.Decade,
         });
 
         Assert.Multiple(() =>
         {
             Assert.That(calendar.HeaderText, Does.StartWith("令和"));
-            Assert.That(calendar.CalendarButtons.Single(c => c.IsCurrent).Content, Is.EqualTo("令和8年"));
+            // The era's first year is 2019.
+            Assert.That(calendar.CalendarButtons.Single(c => c.IsCurrent).Content,
+                Is.EqualTo($"令和{today.Year - 2018}年"));
         });
     }
 
