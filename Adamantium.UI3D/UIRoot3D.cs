@@ -150,8 +150,8 @@ public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost, IAdornerHost
         internal set => SetReadOnlyValue(PointsPerMeterProperty, value);
     }
 
-    /// <summary>Whether it gathers with the others that do into a stack where they overlap on the screen: one of them
-    /// is shown, for all (<see cref="Stacked"/>).</summary>
+    /// <summary>Whether it gathers with the others of its type that do into a stack where they overlap on the screen:
+    /// one of them is shown, for all (<see cref="Stacked"/>).</summary>
     public bool Stacks
     {
         get => GetValue<bool>(StacksProperty);
@@ -167,6 +167,10 @@ public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost, IAdornerHost
 
     /// <summary>Which of a stack is the one shown: the highest, of equals the nearest.</summary>
     public virtual double StackRank => 0;
+
+    /// <summary>How much of its width, in points, says what is stacked under it - a count, say. No part of what overlaps:
+    /// shown, it would gather more, and gone, let them go again. At its end, away from its point.</summary>
+    public virtual double StackMarkWidth => 0;
 
     /// <summary>Whether what it marks is covered from the camera, as the root itself finds it: it hides then, unless
     /// the universe is told otherwise (<see cref="UIRoot3DOptions.HidesCovered"/>).</summary>

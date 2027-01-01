@@ -18,8 +18,9 @@ internal sealed class RootStacks
     private readonly HashSet<UIRoot3D> _told = [];
 
     /// <summary>Takes the roots stacked under others out of <paramref name="shown"/> and adds them to
-    /// <paramref name="hidden"/>; none when not <paramref name="stacks"/>.</summary>
-    public void Gather(List<ShownRoot> shown, List<UIRoot3D> hidden, bool stacks)
+    /// <paramref name="hidden"/>; none when not <paramref name="stacks"/>. Whether any stack is other than it was.
+    /// </summary>
+    public bool Gather(List<ShownRoot> shown, List<UIRoot3D> hidden, bool stacks)
     {
         _candidates.Clear();
         _leaders.Clear();
@@ -67,16 +68,26 @@ internal sealed class RootStacks
         }
 
         shown.RemoveAll(root => _under.ContainsKey(root.Root));
-        Tell();
+        return Tell();
     }
 
-    private void Tell()
+    /// <summary>The root has left the view: nothing is stacked under it, nor it under another.</summary>
+    public void Forget(UIRoot3D root)
     {
+        root.Stacked = [];
+        _told.Remove(root);
+        _under.Remove(root);
+    }
+
+    private bool Tell()
+    {
+        var changed = false;
         foreach (var root in _told)
         {
             if (!_members.ContainsKey(root))
             {
                 root.Stacked = [];
+                changed = true;
             }
         }
 
@@ -87,14 +98,22 @@ internal sealed class RootStacks
             if (!members.Select(static member => member.Root).SequenceEqual(leader.Stacked))
             {
                 leader.Stacked = [.. members.Select(static member => member.Root)];
+                changed = true;
             }
         }
+
+        return changed;
     }
 
     private bool TryFindLeader(ShownRoot root, out UIRoot3D leader)
     {
         foreach (var candidate in _leaders)
         {
+            if (candidate.Root.GetType() != root.Root.GetType())
+            {
+                continue;
+            }
+
             var gap = _under.TryGetValue(root.Root, out var before) && ReferenceEquals(before, candidate.Root)
                 ? PartingGap
                 : 0;

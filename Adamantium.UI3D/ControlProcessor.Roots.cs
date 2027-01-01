@@ -140,6 +140,7 @@ public sealed partial class ControlProcessor
                 _overlay = null;
                 foreach (var root in _roots)
                 {
+                    _stacks.Forget(root);
                     root.Output = null;
                 }
 
@@ -348,6 +349,7 @@ public sealed partial class ControlProcessor
             {
                 _overlay.Children.Remove(root);
                 _roots.RemoveAt(index);
+                _stacks.Forget(root);
                 if (ReferenceEquals(root.Output, Window))
                 {
                     root.Output = null;
@@ -447,10 +449,16 @@ public sealed partial class ControlProcessor
 
             root.StandAt(place.Bounds.X, place.Bounds.Y, MoveInDepthTo(depth, projection), standing);
             _shownRoots.Add(new ShownRoot(root, root.ShowsThroughWalls, point.Depth,
-                new Rect(place.Bounds.X, place.Bounds.Y, size.Width, size.Height), _shownRoots.Count));
+                new Rect(place.Bounds.X, place.Bounds.Y, size.Width - root.StackMarkWidth, size.Height),
+                _shownRoots.Count));
         }
 
-        _stacks.Gather(_shownRoots, _hiddenRoots, _options.Stacks);
+        // Told after this frame's layout: what the stacks say of themselves shows in the next one.
+        if (_stacks.Gather(_shownRoots, _hiddenRoots, _options.Stacks))
+        {
+            _frames?.Invalidate(Window);
+        }
+
         foreach (var root in _hiddenRoots)
         {
             root.Visibility = Visibility.Hidden;

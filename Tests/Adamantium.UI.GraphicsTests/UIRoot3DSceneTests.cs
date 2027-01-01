@@ -315,6 +315,50 @@ public class UIRoot3DSceneTests
         });
     }
 
+    // The count makes the plate touch a third of a higher rank: gathered under it, it would lose the count and part again.
+    [Test]
+    public void AStack_StaysAsItIs_WhenItsCountReachesAnotherPlate()
+    {
+        var probe = AddPlate(WorldPosition.Zero, Red);
+        Draw("root3d-count-probe.png");
+        var meter = probe.PointsPerMeter;
+        probe.Stacks = false;
+        var low = AddCounted(-20 / meter, 0);
+        var middle = AddCounted(0, 1);
+        var high = AddCounted(50 / meter, 2);
+        Draw("root3d-count.png");
+        var counts = new List<(int Middle, int High)>();
+
+        for (var frame = 0; frame < 6; frame++)
+        {
+            RunFrame();
+            counts.Add((middle.Stacked.Count, high.Stacked.Count));
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(middle.Stacked, Is.EqualTo(new[] { low }));
+            Assert.That(counts.Distinct().ToArray(), Is.EqualTo(new[] { (1, 0) }), "the same every frame");
+        });
+    }
+
+    [Test]
+    public void APlateOfWhatIsCovered_Hides_UnlessToldNotTo()
+    {
+        var plate = AddCounted(0, 0);
+        plate.Cover();
+        Draw("root3d-covered.png");
+        var hidden = plate.Visibility;
+        _universe.Satellites.Get<UIRoot3DOptions>().HidesCovered = false;
+        Draw("root3d-covered-shown.png");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(hidden, Is.EqualTo(Visibility.Hidden));
+            Assert.That(plate.Visibility, Is.EqualTo(Visibility.Visible));
+        });
+    }
+
     [Test]
     public void APlateOfAHiddenEntity_IsNotDrawn()
     {
@@ -921,6 +965,18 @@ public class UIRoot3DSceneTests
         entity.AddComponent(root);
         _universe.EntityWorld.EntityManager.AddEntity(entity, _universe.EntityWorld.MainScene);
         return root;
+    }
+
+    // Starting at its point, which stands so many meters to the right on the screen.
+    private CountedPlate AddCounted(double right, double rank)
+    {
+        var across = _output.Camera.Right;
+        var entity = new Entity(null, "Counted");
+        entity.Transform.Position = new WorldPosition(across.X * right, across.Y * right, across.Z * right);
+        var plate = new CountedPlate(rank);
+        entity.AddComponent(plate);
+        _universe.EntityWorld.EntityManager.AddEntity(entity, _universe.EntityWorld.MainScene);
+        return plate;
     }
 
     private void AddCube(WorldPosition position, float size)

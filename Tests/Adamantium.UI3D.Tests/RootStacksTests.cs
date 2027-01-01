@@ -87,6 +87,42 @@ public class RootStacksTests
         });
     }
 
+    // One of another kind hidden under it would be missing from what it opens.
+    [Test]
+    public void RootsOfAnotherType_DoNotStack()
+    {
+        var label = new RankedRoot(1, 50);
+        var other = new UIRoot3D { Stacks = true };
+
+        Assert.That(Gather(true, At(label, 0), At(other, 0)), Is.EqualTo(new[] { label, other }));
+    }
+
+    // In another view it may stand alone: the count of this one's stack must not go with it.
+    [Test]
+    public void ARootForgotten_HasNothingStackedUnderIt()
+    {
+        var one = new RankedRoot(1, 50);
+        Gather(true, At(one, 0), At(new RankedRoot(0, 50), 0));
+
+        _stacks.Forget(one);
+
+        Assert.That(one.Stacked, Is.Empty);
+    }
+
+    // What changed is laid out in the next frame: a universe drawing on demand is asked for it, and only then.
+    [Test]
+    public void Gathering_SaysWhetherAnyStackChanged()
+    {
+        var one = At(new RankedRoot(1, 50), 0);
+        var other = At(new RankedRoot(0, 50), 0);
+
+        var gathered = _stacks.Gather([one, other], _hidden, true);
+        var still = _stacks.Gather([one, other], _hidden, true);
+        var parted = _stacks.Gather([one, other], _hidden, false);
+
+        Assert.That(new[] { gathered, still, parted }, Is.EqualTo(new[] { true, false, true }));
+    }
+
     [Test]
     public void ANearerRootSeenThroughWalls_IsDrawnOverAFartherOne()
     {
