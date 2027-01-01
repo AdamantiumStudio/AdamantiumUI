@@ -297,12 +297,12 @@ public class UIRoot3DSceneTests
     {
         var near = AddPlate(WorldPosition.Zero, Red);
         var far = AddPlate(new WorldPosition(0.3, 0, 6), Green);
-        near.Stacks = true;
-        far.Stacks = true;
+        near.CanStack = true;
+        far.CanStack = true;
 
         Draw("root3d-stacked.png");
         var stacked = far.Visibility;
-        var under = near.Stacked;
+        var under = near.StackedRoots;
         _universe.Satellites.Get<UIRoot3DOptions>().Stacks = false;
         Draw("root3d-unstacked.png");
 
@@ -311,7 +311,7 @@ public class UIRoot3DSceneTests
             Assert.That(stacked, Is.EqualTo(Visibility.Hidden));
             Assert.That(under, Is.EqualTo(new[] { far }));
             Assert.That(far.Visibility, Is.EqualTo(Visibility.Visible));
-            Assert.That(near.Stacked, Is.Empty);
+            Assert.That(near.StackedRoots, Is.Empty);
         });
     }
 
@@ -322,7 +322,7 @@ public class UIRoot3DSceneTests
         var probe = AddPlate(WorldPosition.Zero, Red);
         Draw("root3d-count-probe.png");
         var meter = probe.PointsPerMeter;
-        probe.Stacks = false;
+        probe.CanStack = false;
         var low = AddCounted(-20 / meter, 0);
         var middle = AddCounted(0, 1);
         var high = AddCounted(50 / meter, 2);
@@ -332,12 +332,12 @@ public class UIRoot3DSceneTests
         for (var frame = 0; frame < 6; frame++)
         {
             RunFrame();
-            counts.Add((middle.Stacked.Count, high.Stacked.Count));
+            counts.Add((middle.StackedRoots.Count, high.StackedRoots.Count));
         }
 
         Assert.Multiple(() =>
         {
-            Assert.That(middle.Stacked, Is.EqualTo(new[] { low }));
+            Assert.That(middle.StackedRoots, Is.EqualTo(new[] { low }));
             Assert.That(counts.Distinct().ToArray(), Is.EqualTo(new[] { (1, 0) }), "the same every frame");
         });
     }

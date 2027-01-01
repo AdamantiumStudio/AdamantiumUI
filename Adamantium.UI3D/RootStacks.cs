@@ -2,8 +2,8 @@ using Adamantium.UI.Core;
 
 namespace Adamantium.UI3D;
 
-/// <summary>The roots that stack (<see cref="UIRoot3D.Stacks"/>) gathered where they overlap on the screen: one of each
-/// stack is shown, told of the rest (<see cref="UIRoot3D.Stacked"/>), which are not.</summary>
+/// <summary>The roots that stack (<see cref="UIRoot3D.CanStack"/>) gathered where they overlap on the screen: one of
+/// each stack is shown, told of the rest (<see cref="UIRoot3D.StackedRoots"/>), which are not.</summary>
 internal sealed class RootStacks
 {
     /// <summary>How far apart, in points, roots already stacked come before they part: what nears and parts by a hair
@@ -29,7 +29,7 @@ internal sealed class RootStacks
         {
             foreach (var root in shown)
             {
-                if (root.Root.Stacks)
+                if (root.Root.CanStack)
                 {
                     _candidates.Add(root);
                 }
@@ -74,7 +74,7 @@ internal sealed class RootStacks
     /// <summary>The root has left the view: nothing is stacked under it, nor it under another.</summary>
     public void Forget(UIRoot3D root)
     {
-        root.Stacked = [];
+        root.StackedRoots = [];
         _told.Remove(root);
         _under.Remove(root);
     }
@@ -86,7 +86,7 @@ internal sealed class RootStacks
         {
             if (!_members.ContainsKey(root))
             {
-                root.Stacked = [];
+                root.StackedRoots = [];
                 changed = true;
             }
         }
@@ -95,9 +95,9 @@ internal sealed class RootStacks
         foreach (var (leader, members) in _members)
         {
             _told.Add(leader);
-            if (!members.Select(static member => member.Root).SequenceEqual(leader.Stacked))
+            if (!members.Select(static member => member.Root).SequenceEqual(leader.StackedRoots))
             {
-                leader.Stacked = [.. members.Select(static member => member.Root)];
+                leader.StackedRoots = [.. members.Select(static member => member.Root)];
                 changed = true;
             }
         }

@@ -18,21 +18,21 @@ internal sealed class CountedPlate : UIRoot3D
     public CountedPlate(double rank)
     {
         StackRank = rank;
-        Stacks = true;
+        CanStack = true;
         Content = _body;
         HorizontalAlignment = HorizontalAlignment.Right;
     }
 
     public override double StackRank { get; }
 
-    public override double StackMarkWidth => Stacked.Count > 0 ? Count : 0;
+    public override double StackMarkWidth => StackedRoots.Count > 0 ? Count : 0;
 
     public void Cover() => IsCovered = true;
 
     protected override void OnPropertyChanged(AdamantiumPropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
-        if (e.Property == StackedProperty)
+        if (e.Property == StackedRootsProperty)
         {
             _body.Width = OwnWidth + StackMarkWidth;
         }

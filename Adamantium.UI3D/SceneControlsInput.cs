@@ -74,7 +74,7 @@ internal sealed class SceneControlsInput : IInputOverlay, IControlsPicking
     {
         if (TryFindShownOn(camera, out var shown)
             && shown.Overlay.TryGetPlateAt(PointOf(shown.Output, pixel), out var plate)
-            && plate.Stacked.Count == 0)
+            && plate.StackedRoots.Count == 0)
         {
             entity = plate.Anchor;
             return true;

@@ -127,7 +127,7 @@ internal sealed class SceneOverlay : Panel, IRootVisualComponent
             }
 
             AddAnchor(plate, into);
-            foreach (var stacked in plate.Stacked)
+            foreach (var stacked in plate.StackedRoots)
             {
                 AddAnchor(stacked, into);
             }

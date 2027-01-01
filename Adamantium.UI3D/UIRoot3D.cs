@@ -49,11 +49,12 @@ public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost, IAdornerHost
     public static readonly AdamantiumProperty PointsPerMeterProperty = AdamantiumProperty.RegisterReadOnly(
         nameof(PointsPerMeter), typeof(double), typeof(UIRoot3D), new PropertyMetadata(0d));
 
-    public static readonly AdamantiumProperty StacksProperty = AdamantiumProperty.Register(nameof(Stacks), typeof(bool),
-        typeof(UIRoot3D), new PropertyMetadata(false));
+    public static readonly AdamantiumProperty CanStackProperty = AdamantiumProperty.Register(nameof(CanStack),
+        typeof(bool), typeof(UIRoot3D), new PropertyMetadata(false));
 
-    public static readonly AdamantiumProperty StackedProperty = AdamantiumProperty.RegisterReadOnly(nameof(Stacked),
-        typeof(IReadOnlyList<UIRoot3D>), typeof(UIRoot3D), new PropertyMetadata(Array.Empty<UIRoot3D>()));
+    public static readonly AdamantiumProperty StackedRootsProperty = AdamantiumProperty.RegisterReadOnly(
+        nameof(StackedRoots), typeof(IReadOnlyList<UIRoot3D>), typeof(UIRoot3D),
+        new PropertyMetadata(Array.Empty<UIRoot3D>()));
 
     private Entity _owner;
     private Entity _anchor;
@@ -151,18 +152,18 @@ public class UIRoot3D : View, IComponent, IEntityOwner, IPopupHost, IAdornerHost
     }
 
     /// <summary>Whether it gathers with the others of its type that do into a stack where they overlap on the screen:
-    /// one of them is shown, for all (<see cref="Stacked"/>).</summary>
-    public bool Stacks
+    /// one of them is shown, for all (<see cref="StackedRoots"/>).</summary>
+    public bool CanStack
     {
-        get => GetValue<bool>(StacksProperty);
-        set => SetValue(StacksProperty, value);
+        get => GetValue<bool>(CanStackProperty);
+        set => SetValue(CanStackProperty, value);
     }
 
     /// <summary>The roots stacked under it, not shown while they are; none while it stands alone.</summary>
-    public IReadOnlyList<UIRoot3D> Stacked
+    public IReadOnlyList<UIRoot3D> StackedRoots
     {
-        get => GetValue<IReadOnlyList<UIRoot3D>>(StackedProperty);
-        internal set => SetReadOnlyValue(StackedProperty, value);
+        get => GetValue<IReadOnlyList<UIRoot3D>>(StackedRootsProperty);
+        internal set => SetReadOnlyValue(StackedRootsProperty, value);
     }
 
     /// <summary>Which of a stack is the one shown: the highest, of equals the nearest.</summary>

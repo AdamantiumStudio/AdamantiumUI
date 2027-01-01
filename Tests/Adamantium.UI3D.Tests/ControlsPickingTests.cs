@@ -84,7 +84,7 @@ public class ControlsPickingTests
         var under = new Entity(null, "Under");
         var stacked = new UIRoot3D();
         under.AddComponent(stacked);
-        _plate.Stacked = [stacked];
+        _plate.StackedRoots = [stacked];
         var framed = new List<Entity>();
 
         var picked = _input.TryPickAt(_camera, Pixel(150, 120), out _);

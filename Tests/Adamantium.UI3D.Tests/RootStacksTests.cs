@@ -30,8 +30,8 @@ public class RootStacksTests
         Assert.Multiple(() =>
         {
             Assert.That(shown, Is.EquivalentTo(new[] { planet, far }));
-            Assert.That(planet.Stacked, Is.EqualTo(new[] { moon }));
-            Assert.That(far.Stacked, Is.Empty);
+            Assert.That(planet.StackedRoots, Is.EqualTo(new[] { moon }));
+            Assert.That(far.StackedRoots, Is.Empty);
             Assert.That(_hidden, Is.EqualTo(new[] { moon }));
         });
     }
@@ -65,7 +65,7 @@ public class RootStacksTests
             Assert.That(apartBefore, Is.EqualTo(2), "never stacked");
             Assert.That(justApart, Is.EqualTo(1), "stacked still");
             Assert.That(wellApart, Is.EqualTo(2), "parted");
-            Assert.That(one.Stacked, Is.Empty);
+            Assert.That(one.StackedRoots, Is.Empty);
         });
     }
 
@@ -74,7 +74,7 @@ public class RootStacksTests
     {
         var one = new RankedRoot(1, 50);
         var other = new RankedRoot(0, 50);
-        var plain = new RankedRoot(0, 50) { Stacks = false };
+        var plain = new RankedRoot(0, 50) { CanStack = false };
         var on = Gather(true, At(one, 0), At(other, 0), At(plain, 0));
 
         var off = Gather(false, At(one, 0), At(other, 0), At(plain, 0));
@@ -83,7 +83,7 @@ public class RootStacksTests
         {
             Assert.That(on, Is.EqualTo(new[] { one, plain }));
             Assert.That(off, Is.EqualTo(new[] { one, other, plain }));
-            Assert.That(one.Stacked, Is.Empty);
+            Assert.That(one.StackedRoots, Is.Empty);
         });
     }
 
@@ -92,7 +92,7 @@ public class RootStacksTests
     public void RootsOfAnotherType_DoNotStack()
     {
         var label = new RankedRoot(1, 50);
-        var other = new UIRoot3D { Stacks = true };
+        var other = new UIRoot3D { CanStack = true };
 
         Assert.That(Gather(true, At(label, 0), At(other, 0)), Is.EqualTo(new[] { label, other }));
     }
@@ -106,7 +106,7 @@ public class RootStacksTests
 
         _stacks.Forget(one);
 
-        Assert.That(one.Stacked, Is.Empty);
+        Assert.That(one.StackedRoots, Is.Empty);
     }
 
     // What changed is laid out in the next frame: a universe drawing on demand is asked for it, and only then.

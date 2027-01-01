@@ -13,6 +13,6 @@ public sealed class UIRoot3DOptions
     /// <summary>Whether a root hides while what it marks is covered (<see cref="UIRoot3D.IsCovered"/>).</summary>
     public bool HidesCovered { get; set; } = true;
 
-    /// <summary>Whether roots that stack (<see cref="UIRoot3D.Stacks"/>) gather into one where they overlap.</summary>
+    /// <summary>Whether roots that stack (<see cref="UIRoot3D.CanStack"/>) gather into one where they overlap.</summary>
     public bool Stacks { get; set; } = true;
 }

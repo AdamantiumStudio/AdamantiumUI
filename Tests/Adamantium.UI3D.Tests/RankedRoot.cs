@@ -7,7 +7,7 @@ internal sealed class RankedRoot : UIRoot3D
     {
         StackRank = rank;
         CameraDistance = distance;
-        Stacks = true;
+        CanStack = true;
     }
 
     public override double StackRank { get; }
