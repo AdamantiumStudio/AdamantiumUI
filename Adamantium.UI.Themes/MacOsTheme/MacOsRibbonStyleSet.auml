@@ -1588,6 +1588,13 @@
             </MultiTrigger.Conditions>
             <Setter TargetName="ActionArea" Property="Background" Value="{TemplateBinding BackgroundPointerOver}"/>
         </MultiTrigger>
+        <MultiTrigger>
+            <MultiTrigger.Conditions>
+                <Condition Property="IsPressed" Value="true"/>
+                <Condition Property="IsPointerOverDropDown" Value="false"/>
+            </MultiTrigger.Conditions>
+            <Setter TargetName="ActionArea" Property="Background" Value="{TemplateBinding BackgroundPressed}"/>
+        </MultiTrigger>
         <!-- Held open, not switched on - the same distinction the drop-down button makes above. -->
         <!-- A split button that is a toggle lights its body while its command is on, as a checked toggle does. -->
         <MultiTrigger>
@@ -1761,6 +1768,24 @@
         <PropertyTrigger Property="IsChecked" Value="true">
             <Setter TargetName="InnerBorder" Property="Background" Value="{ResourceReference ControlFillColorTertiary}"/>
             <Setter TargetName="InnerBorder" Property="BorderBrush" Value="Transparent"/>
+        </PropertyTrigger>
+    </Style>
+
+    <!-- A command of the bar with a list beside it, for a bar whose owner draws its items by a template of its own. -->
+    <Style Selector="RibbonSplitButton.QuickAccessButton">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BackgroundPointerOver" Value="{ResourceReference SubtleFillColorSecondary}"/>
+        <Setter Property="BackgroundPressed" Value="{ResourceReference SubtleFillColorTertiary}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="CornerRadius" Value="{ResourceReference CornerRadiusDefault}"/>
+        <Setter Property="Padding" Value="6 0"/>
+        <Setter Property="Height" Value="22"/>
+        <!-- The arrow as dim as the icon beside it, on whatever the bar lies; no shade under the pointer. -->
+        <PropertyTrigger Property="IsEnabled" Value="false">
+            <Setter TargetName="ActionArea" Property="Background" Value="Transparent"/>
+            <Setter TargetName="PART_DropDownArea" Property="Background" Value="Transparent"/>
+            <Setter TargetName="DropDownGlyph" Property="Stroke" Value="{TemplateBinding Foreground}"/>
+            <Setter TargetName="DropDownGlyph" Property="Opacity" Value="0.25"/>
         </PropertyTrigger>
     </Style>
 
